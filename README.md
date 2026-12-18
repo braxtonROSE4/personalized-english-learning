@@ -2,7 +2,7 @@
 
 用自己的词库和文章练英语。English Practice 是一款 Mac 应用，支持离线查词、听写、阅读和间隔复习。
 
-[下载 macOS 版（Apple Silicon，arm64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-arm64.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)
+[下载 Apple Silicon 版（arm64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-arm64.zip)　[下载 Intel 版（x86_64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-x86_64.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)
 
 假设你能用英语演示产品，却不知道怎么回答客户的一个问题。
 
@@ -19,7 +19,7 @@
 | Mac 机型 | 架构 | 安装包 |
 | --- | --- | --- |
 | Apple Silicon（M 系列） | `arm64` | [English-Practice-1.7.0-macos-arm64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-arm64.zip) |
-| Intel | `x86_64` | 暂未提供 |
+| Intel | `x86_64` | [English-Practice-1.7.0-macos-x86_64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-x86_64.zip) |
 
 1. 下载并解压对应的安装包，将「英语练习」拖入「应用程序」。
 2. 在「应用程序」中双击「英语练习」。如果看到欢迎页，直接跳到[第一次使用](#第一次使用)。
@@ -99,6 +99,6 @@
 
 ## 语音、AI 和学习数据
 
-- 默认使用 macOS 系统语音。macOS 14 及以上可在「设置」里选择「自然语音」。如果本机没有可用模型，确认后才会下载约 4.03 GB 的文件。
+- 两个版本都默认使用 macOS 系统语音。使用 Apple Silicon 且运行 macOS 14 或更高版本的 Mac，还可以在「设置」里选择「自然语音」。如果本机没有可用模型，确认后才会下载约 4.03 GB 的文件。
 - 日常学习、查词和复习可以离线使用。通过「设置」里的「AI 助手」可连接已安装并登录的 Codex、Claude Code 或 DeepSeek Harness。使用「询问 Agent」时，所选文字和问题会交给你选择的工具，可能消耗账号额度。
 - 词库、笔记和学习记录保存在当前 Mac 用户的本地目录，不会自动同步到其他设备。更新时只需替换应用。需要备份时，请先退出应用，再复制 `~/Library/Application Support/SikaiEnglish/` 目录。
