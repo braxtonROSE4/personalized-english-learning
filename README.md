@@ -2,7 +2,9 @@
 
 用自己的词库和文章练英语。English Practice 是一款 Mac 应用，支持离线查词、听写、阅读和间隔复习。
 
-[下载 Apple Silicon 版（arm64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-arm64.zip)　[下载 Intel 版（x86_64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-x86_64.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)　[从源码构建](#从源码构建)
+> **仅限个人免费学习和自用。** 你可以修改源码供自己使用，也可以分享官方链接。未经事先书面授权，禁止以商业为目的下载或使用、提供付费下载、转售、二次分发和组织内部部署。[查看完整许可](LICENSE)
+
+[下载 Apple Silicon 版（arm64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.1/English-Practice-1.7.1-macos-arm64.zip)　[下载 Intel 版（x86_64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.1/English-Practice-1.7.1-macos-x86_64.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)　[从源码构建](#从源码构建)
 
 假设你能用英语演示产品，却不知道怎么回答客户的一个问题。
 
@@ -18,10 +20,10 @@
 
 | Mac 机型 | 架构 | 安装包 |
 | --- | --- | --- |
-| Apple Silicon（M 系列） | `arm64` | [English-Practice-1.7.0-macos-arm64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-arm64.zip) |
-| Intel | `x86_64` | [English-Practice-1.7.0-macos-x86_64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-x86_64.zip) |
+| Apple Silicon（M 系列） | `arm64` | [English-Practice-1.7.1-macos-arm64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.1/English-Practice-1.7.1-macos-arm64.zip) |
+| Intel | `x86_64` | [English-Practice-1.7.1-macos-x86_64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.1/English-Practice-1.7.1-macos-x86_64.zip) |
 
-1. 下载并解压对应的安装包，将「英语练习」拖入「应用程序」。
+1. 下载并解压对应的安装包，阅读「个人使用许可.txt」，再把「英语练习」拖入「应用程序」。
 2. 在「应用程序」中双击「英语练习」。如果看到欢迎页，直接跳到[第一次使用](#第一次使用)。
 
 ### 首次打开时提示无法验证怎么办
@@ -139,4 +141,10 @@ python3 -B tests/smoke.py dist/*.zip
 
 构建时会自动还原词典。单独查看词典可运行 `python3 -B scripts/dictionary_data.py restore dictionary.sqlite`。修改词典后，用 `python3 -B scripts/dictionary_data.py export dictionary.sqlite` 重新生成七个压缩文件。导出会覆盖仓库里的词典数据。
 
-源码沿用仓库的 [Apache License 2.0](LICENSE)。第三方代码、词典语料和字体各自保留原许可。具体来源和授权说明收录在 [NOTICE](NOTICE)、[词典数据说明](resources/Dictionary-Sources.txt) 和[词库数据说明](resources/Vocabulary-Sources.txt) 中。
+## 使用许可
+
+从 1.7.1 起，项目自有内容采用[个人使用许可](LICENSE)。源码公开供个人学习和修改。分享时请发送本仓库或[发布页](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)的链接。未经事先书面授权，请勿将安装包或修改版上传到网盘、下载站或应用商店，即使免费提供也不可以。
+
+新许可不撤销[此前按 Apache License 2.0 发布的内容](https://github.com/braxtonROSE4/personalized-english-learning/blob/2eb1f5274d188c930cda2e1a681879ec7ad4292c/LICENSE)已经授予的权利，也不限制 GitHub 服务条款允许的站内查看和 Fork。你自己导入的词库、文章和学习记录不受本项目许可限制。
+
+第三方代码、词典语料和字体各自保留原许可。具体来源和授权说明收录在 [NOTICE](NOTICE)、[词典数据说明](resources/Dictionary-Sources.txt) 和[词库数据说明](resources/Vocabulary-Sources.txt) 中。

@@ -14,7 +14,7 @@ from dictionary_data import restore
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
 DIST = ROOT / "dist"
-VERSION = "1.7.0"
+VERSION = plistlib.loads((ROOT / "app/macos/Info.plist").read_bytes())["CFBundleShortVersionString"]
 PYTHON = {
     "arm64": ("aarch64", "718a87bf84d81cb81355488ca37be1f66c2252304be2090721016948de96e7ca"),
     "x86_64": ("x86_64", "2a84ac3dff6892d857b3bf7fc00f88335ed97f4ac4577e0651a56cc7f13239d7"),
@@ -73,7 +73,8 @@ for _key, _value in build_time_vars.items():
 def package(arch, work, dictionary):
     print(f"Building {arch}", flush=True)
     work.mkdir()
-    app = work / "英语练习.app"
+    package_dir = work / "package"
+    app = package_dir / "英语练习.app"
     contents = app / "Contents"
     exe = contents / "MacOS/Practice"
     exe.parent.mkdir(parents=True)
@@ -95,7 +96,9 @@ def package(arch, work, dictionary):
     run("codesign", "--force", "--sign", "-", app)
     run("codesign", "--verify", "--strict", "--deep", app)
     name = f"English-Practice-{VERSION}-macos-{arch}.zip"
-    run("ditto", "-c", "-k", "--keepParent", "--norsrc", "--noextattr", app, work / name)
+    shutil.copyfile(ui / "LICENSE", package_dir / "个人使用许可.txt")
+    shutil.copyfile(ui / "NOTICE", package_dir / "NOTICE.txt")
+    run("ditto", "-c", "-k", "--norsrc", "--noextattr", package_dir, work / name)
     (work / name).replace(DIST / name)
     return DIST / name
 

@@ -1,7 +1,11 @@
 English Practice
 
-The project code is distributed under the Apache License 2.0. Third-party
-components and data retain their respective licenses.
+The project-owned portions of this release are offered for personal,
+non-commercial use under the Personal Use Only License in LICENSE.
+Commercial downloads, paid access, resale, redistribution and organizational
+deployment require prior written permission, subject to the exceptions in LICENSE.
+Rights previously granted under Apache License 2.0 remain in effect.
+Third-party components and data retain their respective licenses.
 
 The following paths are relative to Contents/Resources in the packaged app.
 In the source tree, the data and font notices are in resources/ and the

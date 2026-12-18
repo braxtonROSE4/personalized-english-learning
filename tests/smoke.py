@@ -1,6 +1,7 @@
 """Verify a locally built ZIP in an empty home directory. No model or account required."""
 import json
 import os
+import plistlib
 import subprocess
 import sys
 import tempfile
@@ -79,6 +80,17 @@ def check(archive):
         app = folder / "英语练习.app"
         subprocess.run(["codesign", "--verify", "--deep", "--strict", app], check=True)
         ui = app / "Contents/Resources"
+        root = Path(__file__).resolve().parents[1]
+        info = plistlib.loads((app / "Contents/Info.plist").read_bytes())
+        version = info["CFBundleShortVersionString"]
+        assert archive.name == f"English-Practice-{version}-macos-{arch}.zip"
+        for name, visible in [("LICENSE", "个人使用许可.txt"), ("NOTICE", "NOTICE.txt")]:
+            expected = (root / name).read_bytes()
+            assert (folder / visible).read_bytes() == expected
+            assert (ui / name).read_bytes() == expected
+        assert (ui / "fsrs/LICENSE").read_bytes() == (root / "app/service/fsrs/LICENSE").read_bytes()
+        for source in (root / "resources").glob("*.txt"):
+            assert (ui / source.name).read_bytes() == source.read_bytes()
         python = ui / "runtime/bin/python3.13"
         for binary in [app / "Contents/MacOS/Practice", python, *ui.rglob("*.so"), *ui.rglob("*.dylib")]:
             assert subprocess.check_output(["lipo", "-archs", binary], text=True).strip() == arch
