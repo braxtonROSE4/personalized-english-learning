@@ -2,7 +2,7 @@
 
 用自己的词库和文章练英语。English Practice 是一款 Mac 应用，支持离线查词、听写、阅读和间隔复习。
 
-[下载 Mac 安装包（Apple 芯片）](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest/download/English-Practice-Mac-Apple-Silicon.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)
+[下载 macOS 版（Apple Silicon，arm64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-arm64.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)
 
 假设你能用英语演示产品，却不知道怎么回答客户的一个问题。
 
@@ -14,9 +14,14 @@
 
 ## 安装
 
-需要一台配备 Apple 芯片的 Mac，系统为 macOS 13 或更高版本。暂不支持 Intel Mac 和 Windows。
+打开苹果菜单 →「关于本机」，查看「芯片」或「处理器」。当前版本需要 macOS 13 或更高版本，暂不支持 Windows。
 
-1. [下载安装包](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest/download/English-Practice-Mac-Apple-Silicon.zip)，解压后将「英语练习」拖入「应用程序」。
+| Mac 机型 | 架构 | 安装包 |
+| --- | --- | --- |
+| Apple Silicon（M 系列） | `arm64` | [English-Practice-1.7.0-macos-arm64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-arm64.zip) |
+| Intel | `x86_64` | 暂未提供 |
+
+1. 下载并解压对应的安装包，将「英语练习」拖入「应用程序」。
 2. 在「应用程序」中双击「英语练习」。如果看到欢迎页，直接跳到[第一次使用](#第一次使用)。
 
 ### 首次打开时提示无法验证怎么办
