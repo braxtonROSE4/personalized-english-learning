@@ -1,0 +1,54 @@
+#dictionaryOpen kbd{margin-left:auto;font:12px var(--ui);color:var(--muted)}
+#dictionary{position:fixed;inset:12px 12px 12px auto;margin:0;padding:0;width:min(570px,68vw);height:calc(100vh - 24px);max-height:none;box-shadow:0 12px 50px #392e1e28;overflow:hidden}
+#dictionary[open]{display:flex;flex-direction:column}
+#dictionary::backdrop{background:#352e221f;backdrop-filter:none}
+#dictionary header{padding:14px 23px 17px;border-bottom:1px solid var(--line)}
+#dictionary header strong{font:600 19px var(--serif)}
+#dictionary header small{margin-left:auto}
+#dictionary button{font-size:14px;padding:5px 9px;color:var(--deep);gap:5px;line-height:1.45}
+#dictionary button:disabled{opacity:.3}
+#dictionary button svg{width:18px;height:18px}
+#dictionary form{display:flex;align-items:center;gap:9px;margin-top:10px}
+#dictionary input{padding:8px 12px;background:white;border:1px solid #cfc8bc;border-radius:10px;font-size:16px;line-height:24px;flex:1;min-width:0}
+#dictionary input:focus{outline:2px solid #8ecaea66;outline-offset:1px;border-color:var(--blue)}
+#dictionary form button{background:var(--action);font-weight:600;padding:10px 18px;color:var(--action-ink)}
+#dictionary form button:hover{background:var(--action-hover)}
+#dictBody{overflow:auto;overscroll-behavior:contain;padding:20px 25px 32px;line-height:1.55;flex:1}
+#dictBody h2{font:600 35px/1.16 var(--serif);letter-spacing:-.025em;max-width:100%}
+#dictBody h3{font:600 15px/1.4 var(--ui);color:var(--ink);margin:0 0 9px}
+#dictBody section{border-top:1px solid var(--line);padding:16px 0 0;margin:17px 0 0}
+#dictBody .dictPlay{border-radius:50%;width:30px;height:30px;background:var(--pool);padding:0}
+#dictBody .dictPlay:hover{background:#c1e3f2}
+#dictBody .dictLink{background:var(--sky-wash);border:1px solid #cfe5ee;border-radius:7px;font-size:15px;padding:3px 9px;overflow-wrap:anywhere;text-align:left}
+#dictBody .dictLink:hover{background:var(--pool)}
+#dictBody .row{gap:7px}
+#dictBody .dictJump{margin:10px -6px 0;gap:2px}
+#dictBody .dictJump button{font-size:13px;font-weight:500;padding:4px 7px}
+#dictBody .dictHint{background:var(--action-wash);padding:11px 14px;margin-top:12px;border-radius:10px;color:#304623;font-size:14px}
+#dictBody ol{list-style:none;counter-reset:point;margin:12px 0 0;padding:0}
+#dictBody li{counter-increment:point;position:relative;padding-left:32px;margin:13px 0}
+#dictBody li:before{content:counter(point);position:absolute;top:1px;left:0;border-radius:50%;background:var(--butter);color:#714e0b;width:22px;text-align:center;font:600 13px/22px var(--ui)}
+#dictBody li b{font-weight:600}
+#dictBody .dictPos{color:var(--muted);font-size:13px;margin-right:8px}
+#dictBody .dictPattern{color:var(--deep);font-size:15px;font-weight:500;margin:4px 0 0}
+#dictBody .dictSentence{font:500 19px/1.32 var(--serif);margin:5px 0 2px}
+#dictBody .dictSentence button{vertical-align:middle;padding:2px 4px}
+#dictBody .dictSentence svg{width:16px;height:16px}
+#dictBody mark{background:transparent;color:var(--deep);font-weight:700}
+#dictBody .dictCN{color:var(--text);font-size:14px}
+#dictBody .dictFamily{display:grid;grid-template-columns:fit-content(48%) 1fr;gap:9px 12px;align-items:center;font-size:14px;margin-top:8px}
+#dictBody .dictFamily button{justify-self:start}
+#dictBody details{margin-top:12px;font-size:14px}
+#dictBody summary{color:var(--deep);font-size:14px;font-weight:500}
+#dictBody .dictEntry{margin:13px 0}
+#dictBody .dictCredit{font-size:11px;color:var(--muted);line-height:1.4;display:block;margin-top:3px}
+#dictBody .dictAsk{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:20px}
+#dictBody .dictAsk button{border:1px solid var(--line)}
+#dictBody .dictAnswer{white-space:pre-wrap;line-height:1.8;font-size:14px;margin-top:10px}
+#dictBody .dictEmpty{margin-top:20px}
+#dictBody .dictEmpty p{font-size:15px;color:var(--text);margin-bottom:15px}
+@media(max-height:656px){
+  #dictionary header{padding:8px 18px 12px}
+  #dictBody{padding:16px 20px 24px}
+}
+#dictBody .dictNote{font-size:13px;color:var(--deep);margin-top:6px}#dictBody .dictNote small{font-size:12px}

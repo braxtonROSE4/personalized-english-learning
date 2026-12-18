@@ -1,0 +1,1 @@
+py-fsrs 6.3.4, https://github.com/open-spaced-repetition/py-fsrs (MIT). Scheduler only. Structural pattern matching translated to conditionals for Python 3.9. Self imported under TYPE_CHECKING. No change to model, parameters or math.

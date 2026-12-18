@@ -1,0 +1,12 @@
+English Practice vocabulary data
+
+The general and exam collections combine the existing course and base vocabulary by normalized spelling. IELTS and TOEFL membership follows existing ECDICT tags. The collections are study selections, not official test lists. Definitions and examples include original material, WordNet and attributed Tatoeba sentences. See Dictionary-Sources.txt and the accompanying license files.
+
+GIST, Glossary of Multilingual AI Scientific Terminology.
+Jiarui Liu, Iman Ouzzani, Wenkai Li, Lechen Zhang, Tianyue Ou, Houda Bouamor, Zhijing Jin and Mona Diab. Towards Global AI Inclusivity: A Large-Scale Multilingual Terminology Dataset (GIST).
+https://arxiv.org/abs/2412.18367
+https://huggingface.co/datasets/Jerry999/multilingual-terminology
+Chinese.csv at 0a4c2be4f2c49a7fc8d0bbb074c31616112fd7c9
+SHA-256 6a636a0a69c3b94c3b30d66b52df2158a412e848d5144713429b0487d719590d
+License: Apache 2.0 (GIST-Apache-2.0.txt).
+Changes in study-packs.json: selected English and Chinese terms, normalized spelling and spacing, filtered domain and duplicates, added topic labels and changed the study order. The introductory AI explanations and examples are original.

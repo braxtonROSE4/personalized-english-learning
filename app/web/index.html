@@ -1,0 +1,625 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>英语练习</title>
+<link rel="stylesheet" href="paper.css"><link rel="stylesheet" href="practice.css">
+<link rel="stylesheet" href="capture.css"><link rel="stylesheet" href="lists.css"><link rel="stylesheet" href="help.css">
+<link rel="stylesheet" href="dictionary.css">
+<script defer src="dictionary.js"></script>
+<script defer src="capture.js"></script>
+<script defer src="sky.js"></script>
+</head><body>
+<aside>
+  <header>
+    <div class="view"><canvas class="sky" aria-hidden="true"></canvas></div>
+    <b>English</b>
+  </header>
+  <nav data-label="Main navigation" aria-label="Main navigation"></nav>
+</aside><main>…</main><div id="toast" role="status"></div><div id="err" role="alert"></div><dialog></dialog><dialog id="past" data-label="Previous questions" aria-label="Previous questions"></dialog>
+<script>
+'use strict'
+const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog'),esc=x=>String(x??'').replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]))
+const icons={today:'M3 5h18v16H3zM7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5',practice:'m5 3 15 9-15 9Z',book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',guide:'M9 18h6m-5 3h4M9 15c0-3-4-3-4-8a7 7 0 0 1 14 0c0 5-4 5-4 8',bookmark:'M5 3h14v18l-7-5-7 5Z',audio:'M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8m3-11q7 7 0 14',time:'M12 3a9 9 0 1 0 .01 0M12 7v5l4 2',next:'M4 12h16m-6-6 6 6-6 6',note:'M4 4h10M4 4v16h16V10M9 15l1-4L19 2l3 3-9 9Z',refresh:'M20 11a8 8 0 1 0-1 6m1-12v6h-6'}
+const ico=n=>'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="'+icons[n]+'"/></svg>'
+// Present independent facts as separate text runs, keeping their content intact.
+const meta=(...values)=>'<span class="meta">'+values.filter(v=>v!=null&&v!=='').map(v=>'<span>'+esc(v)+'</span>').join(' ')+'</span>'
+const withCount=(label,n)=>label+(inChinese()?'（'+num(n)+'）':' ('+num(n)+')')
+const creditText=source=>String(source||'').split(/\s+·\s+/).join(inChinese()?'，':', ')
+const btn=(label,act,cl='',value='',title='')=>'<button class="'+cl+'" data-do="'+act+'" data-v="'+esc(value)+'" '+(title?'title="'+esc(title)+'" aria-label="'+esc(title)+'"':'')+'>'+label+'</button>'
+const track=(n,t)=>'<div class="track"><i style="width:'+Math.min(100,n*100/(t||1))+'%"></i></div>'
+icons.read='M4 4h16v16H4zM8 8h8m-8 4h8m-8 4h5'
+const pages={today:'My Progress',vocab:'Vocabulary',practice:'Practice',read:'Reading',us:'American Slang and Expressions',more:'Extra words',book:'Notebook',guide:'Help',settings:'Settings'}
+let C,S,P,K,page='today',stage='due',state={},key,mode,kind,locked=false,running=false,elapsed=0,toastID,drill,search='',filter='All',offset=0,freePractice=false
+const opts=['Fill in','Choose','Dictation','Recall','Dialogue']
+const notebooks=['Word notebook','Sentence notebook']
+const num=n=>n.toLocaleString('en-US'),topic=k=>C[k].t
+const send=async(action,x={})=>{let r=JSON.parse(await window.webkit.messageHandlers.practice.postMessage({action,...x}));if(r.error)throw Error(L(r.error));return r.ok}
+function error(e){$('#err').innerHTML=esc(e.message||e)+' '+btn(L('Reload'),'refresh','border');locked=false}
+window.onunhandledrejection=e=>error(e.reason)
+window.onerror=m=>error(m)
+function toast(t){clearTimeout(toastID);$('#toast').textContent=t;toastID=setTimeout(()=>$('#toast').textContent='',2350)}
+function save(k,v){P[k]=v;return send('save',{key:k,val:v})}
+const say=t=>btn(ico('audio')+L('Listen'),'say','listen',t)
+const exampleSound=t=>t?btn(ico('audio'),'say','icon exampleSound',t,L('Play sentence')):''
+const voiceOf=()=>P.voice==='male'?'male':'female'
+async function speak(t){
+ let shown=false
+ const wait=setTimeout(()=>{shown=true;toast(L('Preparing the voice…'))},700)
+ try{return await send('speak',{text:t,voice:voiceOf()})}finally{clearTimeout(wait);if(shown&&$('#toast').textContent===L('Preparing the voice…'))$('#toast').textContent=''}
+}
+const favorite=k=>btn(ico('bookmark'),'star','icon '+(P[k]?.star?'saved':''),k,P[k]?.star?L('Unsave'):inChinese()?'收藏': 'Saved')
+const note=k=>btn(ico('note')+(P[k]?.note?L('My note'):L('Note')),'note','quiet',k)
+const dayLabel=()=>new Date(S.date+'T12:00:00').toLocaleDateString(uiLanguage,{month:'long',day:'numeric',weekday:'long'})
+icons.vocab='M3 5h7q2 0 2 2v14q0-2-2-2H3ZM21 5h-7q-2 0-2 2v14q0-2 2-2h7ZM6 9h3m-3 4h3m6-4h3m-3 4h3'
+icons.dictionary='M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13Zm5 11.5L21 21'
+icons.us=icons.audio
+icons.more='M3 18 9 4l6 14M5 13h8m6-5v8m-4-4h8'
+const navigationGroups=[
+ {id:'dailyTitle',title:'Daily Learning',links:['today','vocab','practice','read']},
+ {id:'extraTitle',title:'Extra',links:['us','more']},
+ {id:'toolsTitle',title:'Study Tools',links:['dictionary','book','guide','settings']}
+]
+function shell(){
+ const nav=$('nav')
+ const link=id=>id==='dictionary'?'<button id="dictionaryOpen" aria-label="'+L('Dictionary')+'" aria-keyshortcuts="Meta+K" aria-haspopup="dialog">'+ico('dictionary')+L('Dictionary')+'<kbd aria-hidden="true">⌘K</kbd></button>':btn(ico(id)+L(pages[id]),'nav',page===id?'on':'',id)
+ nav.innerHTML=navigationGroups.map(({id,title,links})=>
+   '<section aria-labelledby="'+id+'"><h2 id="'+id+'">'+L(title)+'</h2>'+links.map(link).join('')+'</section>'
+ ).join('')
+ nav.querySelector('.on').setAttribute('aria-current','page')
+ const shortcut=(page==='read'&&!articleID||page==='vocab'&&!listSession)?
+   btn(ico('upload')+L('Import'),'openImport','border quick-import',page):''
+ main.innerHTML='<div class="split"><div><div class="small">'+dayLabel()+'</div><h1>'+L(pages[page])+'</h1></div><div class="row">'+shortcut+btn(ico('refresh'),'refresh','icon','',L('Refresh'))+'<div id="timer" class="mono"></div></div></div><div id="body"></div>';focusTimer.mount()
+}
+function render(){
+ voiceSettings.queue([])
+ shell()
+ articlePlayer.sync()
+ if(page=='today')today()
+ if(page==='settings')renderSettings()
+ if(page==='vocab')renderVocabulary()
+ if(page==='practice')practice()
+ if(page=='book')book()
+ if(page=='us')usPage()
+ if(page=='more')extraWords()
+ if($('#exercise')&&!$('#exercise .paper'))$('#exercise .panel')?.insertAdjacentHTML('afterbegin',previousButton())
+ if(page=='guide')guide()
+ if(page=='read')lab()
+}
+function topicLabel(name){
+ if(name=='US English')return L(pages.us)
+ if(name=='Today')return L('Studied today')
+ return L(name)
+}
+function groupOption(name,selected){
+ return '<option value="'+esc(name)+'"'+(name===selected?' selected':'')+'>'+esc(topicLabel(name))+'</option>'
+}
+const isFreePractice=()=>page==='practice'&&freePractice
+function practice(){
+ const switcher='<div class="practice-modes" role="group" aria-label="'+L('Practice mode')+'">'+
+   btn(L('Today’s practice'),'practiceMode',freePractice?'':'active','daily')+
+   btn(L('Free practice'),'practiceMode',freePractice?'active':'','free')+'</div>'
+ if(!freePractice)return lesson(switcher)
+ const groups=['Focus',...notebooks,...levels,'Speaking','All','Today','Saved','Phrases','Missed','Both','IELTS','TOEFL',...new Set(K.map(topic).filter(t=>t!='Phrases'))]
+ let types=opts
+ if(notebooks.includes(drill.group)){
+   const entries=K.filter(k=>matches(k,drill.group))
+   types=['Auto',...opts.filter(type=>entries.some(k=>supportsExercise(k,type)))]
+ }
+ const choices=groups.map(name=>groupOption(name,drill.group)).join('')
+ const exercises=types.map(type=>btn(L(type),'type',drill.kind===type?'current':'',type)).join('')
+ const controls=types.length>1?'<div class="steps" role="group" aria-label="'+L('Exercise type')+'">'+exercises+'</div>':''
+ $('#body').innerHTML=switcher+'<div class="scope"><label for="group">'+L('Practice from')+'</label><select id="group">'+choices+'</select></div>'+
+   controls+'<div id="exercise"></div>'
+ if(!drill.keys.length){
+   $('#exercise').innerHTML='<div class="panel">'+L('No matching exercises. Choose another source or exercise type.')+'</div>'
+   return
+ }
+ if(drill.pos>=drill.keys.length){
+   $('#exercise').innerHTML='<div class="panel"><h2>'+L('Round complete')+'</h2><p>'+meta(topicLabel(drill.group),drill.pos+(inChinese()?' 题已完成':' completed'))+'</p>'+btn(L('Next round'),'again','solid')+'</div>'
+   return
+ }
+ key=drill.keys[drill.pos]
+ mode=''
+ kind=drill.kind
+ if(kind==='Auto')kind=isWord(key)?'Recall':'Fill in'
+ task()
+}
+function matches(k,t){
+ let c=C[k]
+ if(t=='Word notebook')return isWord(k)&&!!(P[k]?.noted||P[k]?.star)
+ if(t=='Sentence notebook')return !isWord(k)&&(P[k]?.noted||P[k]?.star)
+ if(t=='Phrases')return c.custom=='phrase'&&P[k]?.star
+ if(c.custom=='phrase'&&t=='Note')return !!P[k]?.note
+ if(wordLevels.includes(t))return isWord(k)&&statusOf(k)===levels[wordLevels.indexOf(t)]
+ if(levels.includes(t))return statusOf(k)==t
+ if(t=='Focus')return rank(k)<5
+ if(t=='All')return true
+ if(t=='Speaking')return !c.quick
+ if(t=='Saved')return P[k]?.star
+ if(t=='Note')return P[k]?.note
+ if(t=='Today')return S.last[k]?.[0]==S.date
+ if(t=='Missed')return (P.errors||[]).includes(k)||S.weak.includes(k)
+ return t==c.t||t==c.exam||(c.exam=='Both'&&['IELTS','TOEFL'].includes(t))
+}
+function shuffle(arr){for(let n=arr.length-1;n>0;n--){let i=Math.floor(Math.random()*(n+1));[arr[n],arr[i]]=[arr[i],arr[n]]}return arr}
+function supportsExercise(k,type){
+ const card=C[k]
+ if(type==='Auto')return true
+ if(card.spoken)return false
+ if(type==='Dialogue')return !!card.dialog
+ if(type==='Fill in'||type==='Choose')return canGap(k)
+ if(type==='Recall')return !card.custom&&!card.usageCard
+ return type==='Dictation'&&!card.usageCard
+}
+function make(t,g,random=false,first=null){
+ const notebook=notebooks.includes(g)
+ let keys=(g==='Focus'&&activePack()||K).filter(k=>{
+   if(g==='Focus'?rank(k)>=5:!matches(k,g))return false
+   if(notebook)return supportsExercise(k,t)
+   if(t==='Dialogue')return !!C[k].dialog
+   return !['Choose','Fill in'].includes(t)||canGap(k)||g==='Missed'
+ })
+ if(random)shuffle(keys)
+ if(g=='Focus')keys.sort((a,b)=>rank(a)-rank(b)||Number(P.round?.includes(a)||0)-Number(P.round?.includes(b)||0))
+ if(g=='Focus'&&!random)keys=keys.filter(k=>rank(k)<3||!P.round?.includes(k))
+ if(first)keys=[first,...keys.filter(k=>k!=first)]
+ return {kind:t,group:g,builtin:P.builtin,keys:notebook?keys:keys.slice(0,10),pos:0}
+}
+function reset(){state={};window.scrollTo(0,0);render()}
+async function setDrill(type,group,random=false,first=null){
+ if(locked)return
+ if(group==='Phrases'||group==='My additions')type='Dictation'
+ const next=make(type,group,random,first)
+ locked=true
+ try{
+   await send('save',{key:'drill',val:next})
+   P.drill=next
+   drill=next
+   page='practice'
+   freePractice=true
+   reset()
+ }finally{locked=false}
+}
+const families=[
+ ['vary variation variance variable','vary 表示发生变化，variation 泛指差异。谈测评时用 run-to-run variance 问多次运行的波动。'],
+ ['adopt adoption adopter','团队采取行动用 adopt，讨论采用情况用 adoption，最早尝试的人是 early adopters。'],
+ ['discover discovery discoverability','discover 是发现，discovery 是发现过程。想问开发者能否轻易找到产品，用 discoverability。'],
+ ['reproduce reproducible reproducibility','re- 表示再做一次，-ible 表示可以。先问能否 reproduce the issue，再谈 reproducibility。'],
+ ['rely reliable reliability','描述工具用 reliable，比较可靠性用 reliability，表示依赖用 rely on。'],
+ ['convert conversion','说访客变成用户用 convert，讨论转化率用 conversion rate。'],
+ ['verify verification verifier','verify 是核实，verification 是核实过程，verifier 指执行验证的人或程序。'],
+ ['evaluate evaluation evaluator','evaluate 是动作，evaluation 是评估过程，evaluator 是执行评估的人或程序。'],
+ ['predict prediction predictable','predict 是预测，prediction 是作出的预测，predictable 描述结果可以预料。'],
+ ['activate activation inactive','activate 是激活，activation 指激活过程。inactive user 指不活跃的用户。'],
+ ['retain retention','retain users 表示留住用户，讨论次周留存率用 week-two retention。'],
+ ['infer inference','infer 是根据证据推断。模型运行时常把 inference 和 latency 搭配使用。'],
+ ['accurate accuracy inaccurate','描述结果用 accurate，谈准确率用 accuracy，inaccurate 指不准确。'],
+ ['consistent consistency inconsistent','描述多次表现用 consistent，比较一致性用 consistency，inconsistent 指前后不一。'],
+ ['attribute attribution','attribute A to B 表示把 A 归因于 B。谈营销渠道归因用 attribution。'],
+ ['maintain maintenance maintainer','maintain 是维护，maintenance 是维护工作，maintainer 常指开源项目维护者。'],
+ ['integrate integration','问如何接入用 integrate with，问接入过程用 integration。'],
+ ['automate automation automatic','要自动完成某一步用 automate。自动化是 automation，描述自动触发用 automatic。'],
+ ['compete competitive competitor competition','compete with 表示与对方竞争，competitor 指竞争者，competitive 指有竞争力的。'],
+ ['sustain sustainable sustainability','sustain 是维持，sustainable 是能维持下去的，sustainability 描述可持续性。'],
+ ['assume assumption','提出前提可以说 assume，指出一个未经验证的假设可以说 test that assumption。'],
+ ['practice practical impractical','practice 可以指实践，practical 描述方案可行，impractical 表示难以实行。'],
+ ['execute execution','execute 是执行，execution 是执行过程。谈运行耗时可以用 execution time。'],
+ ['permit permission','permit 是允许，permission 是许可。请求授权用 ask for permission。'],
+ ['confirm confirmation','表示确认用 confirm，等待用户确认用 wait for confirmation。']
+]
+const family=c=>families.find(([ws])=>ws.split(' ').includes(c.w))
+function source(c){
+ if(c.src==='GIST'||c.src==='WordNet'||c.dictExample)return '<small>'+esc(creditText(c.src))+'</small>'
+ if(c.url)return '<small>'+L('Examples adapted for this lesson')+'</small>'
+ if(c.listTerm)return '<small>'+L('Vocabulary Lists')+'</small>'
+ if(c.src=='ECDICT')return '<small>'+L('Extended vocabulary from ECDICT')+'</small>'
+ if(c.custom)return '<small>'+L('Saved from')+' '+esc(creditText(L(c.src)))+'</small>'
+ let m=c.src.match(/^\[(.+)\]\((https:\/\/tatoeba.org\/en\/sentences\/show\/\d+)\)$/)
+ return m?'<small><a href="'+esc(m[2])+'">Tatoeba ('+esc(m[1])+')</a>　'+(m[1]=='CC0'?'CC0':'<a href="https://creativecommons.org/licenses/by/2.0/fr/">CC BY 2.0 FR</a>')+'</small>':'<small>'+L('Original practice example')+'</small>'
+}
+let reading=[],personalReading=[],articleID='',skipped=0,shown=false
+const levels=['Familiar','Unfamiliar','Unknown']
+const wordLevels=levels.map(label=>label+' words')
+const tr={'句式':'Sentence','听写':'Spelling','口语表达':pages.us,'搭配':'Usage','填空':'Fill in','独立':'Familiar','提示':'Unfamiliar','眼熟':'Unfamiliar','不会':'Unknown','识义':'Meaning','提取':'Speaking','换景':'New context','听辨':'Listening','发音':'Pronunciation'}
+function statusOf(k){
+ const m=P[k]?.mark,h=S.last[k]
+ if(m&&(!h||m.date>=h[0]))return m.value=='Unsure'?'Unfamiliar':m.value
+ return h?tr[h[1]]:''
+}
+function rank(k){
+ const status=statusOf(k)
+ if(status=='Unknown')return 0
+ if(status=='Unfamiliar')return 1
+ if((P.errors||[]).includes(k)||S.weak.includes(k))return 2
+ if(status=='Familiar')return 5
+ return P[k]?.star?3:4
+}
+function english(c){if(c.custom)return esc(c.en?.[0]||L('Saved from')+' '+creditText(L(c.src)));return esc(c.en?.[0]||c.ex[0]||'Explain the idea in context.')}
+const englishText=text=>text&&!/\p{Script=Han}/u.test(text)?text:''
+function chineseHelp(text,tip=''){return text?'<details class="zh"><summary>'+L('Chinese help')+'</summary><p lang="zh">'+esc(text)+'</p>'+(tip?'<p lang="zh">'+esc(tip)+'</p>':'')+'</details>':''}
+function support(c){return c.custom?'':chineseHelp(c.z,c.tip)}
+function detail(c){
+ const f=family(c)
+ return '<div class="line"><div class="row"><h2>'+esc(c.w)+'</h2>'+say(c.w)+'<small>'+esc(L(c.exam)||'')+'</small></div><p class="lead">'+english(c)+'</p>'+((c.en||[]).length>1?'<details><summary>'+L('Other dictionary senses')+'</summary>'+c.en.slice(1).map(t=>'<p>'+esc(t)+'</p>').join('')+'</details>':'')+support(c)+c.ex.map(t=>'<div class="sentence">'+esc(t)+' '+btn(ico('audio'),'say','icon',t,L('Play sentence'))+'</div>').join('')+(P['单词/'+c.w]?.capture?.context?'<p class="sentence">'+esc(P['单词/'+c.w].capture.context)+'</p>':'')+source(c)+(f?'<div class="detail"><b>'+L('Word family')+'</b><p>'+meta(...f[0].split(' '))+'</p>'+chineseHelp(f[1])+'</div>':'')+(c.chunk&&c.form?'<div class="detail"><b>'+L('Common phrase')+'</b><p class="sentence">'+esc(c.chunk)+'</p><details><summary>'+L('Try a different context')+'</summary><p>'+esc(c.form[0])+'</p><p class="sentence">'+esc(c.form[2])+'</p></details></div>':'')+'</div>'
+}
+function guide(){
+ const sections=[
+  ['today',[L('Choose Vocabulary, Practice or Reading in Today’s Learning Plan to pick up where you left off. Open Learning Stats to change your six-month goal or explore your vocabulary, speaking and reading results. Reviews shows what is due and how often you answered independently. Each reading question counts toward your daily progress. Darker blue squares show days with more answers. Each expression or sentence pattern counts once, even if you practice it again.'),
+    L('Use Previous to revisit up to 200 completed questions. Back to study returns to your current question without changing your score or draft.')]],
+  ['vocab',[L('Review words and sentences, learn new words and see how they work in context.'),
+    L('Explore American slang and expressions or study extra words whenever you like. Extra words count toward your vocabulary goal.'),
+    L('Your ratings help set the next review date. Words you forget come back sooner. If you miss a question and get it right later that day, the earlier review date still applies.')]],
+  ['practice',[L('Choose an activity in Today’s practice, or use Free practice to pick your own material. In Notebook, select Practice this notebook to start a round with your saved entries.'),
+    L('After a gap or choice, rate the whole sentence. The small word buttons are optional. Tap again to cancel. The large buttons submit and advance. The dates show your next scheduled review. Wrong answers and uncertain ratings go to your Notebook.'),
+    L('Listen to both parts, switch scenes and answer out loud. Check the example before rating your own recall. This app does not record your voice.')]],
+  ['read',[L('Read today’s article and answer the three questions. You can revisit past articles in the reading library.')]],
+  ['book',[L('Use the word and sentence notebooks to review saved items. Select a word and press ⌘K to look it up. Right-click to save it or add a note.')]]
+ ]
+ renderHelp(sections)
+}
+const answers=a=>P['reading-'+a.id]?.answers||[]
+const score=a=>answers(a).filter((v,i)=>v===a.quiz[i][2]).length
+const article=a=>reading.find(x=>x.id==a)||personalReading.find(x=>x.id==a)
+const linked=a=>a.words.map(w=>'单词/'+w).filter(k=>C[k]&&!C[k].extra)
+function readingCard(a,assigned){
+ const count=answers(a).length
+ const label=count===3?L('Review'):count?L('Continue'):L('Read')
+ const status=!a.quiz.length?L('Original article'):count===3?(inChinese()?'答对 '+score(a)+' 题，共 3 题':score(a)+' of 3 correct'):count+(inChinese()?' / 3 题已答':' / 3 answered')
+ const heading=assigned?L('Today’s reading'):a.topic
+ return '<article class="panel reading-card'+(assigned?' assigned':'')+'">'+
+   '<div class="split"><span class="pill">'+esc(L(heading))+'</span><small>'+meta(a.added,num(a.body.trim().split(/\s+/).length)+' '+L('words'))+'</small></div>'+
+   '<h2 class="tight">'+esc(a.title)+'</h2><p class="small">'+esc(a.personal?a.source||L('My imports'):creditText(a.source))+'</p>'+
+   '<div class="split"><span>'+status+'</span>'+btn(label,'article',assigned?'solid':'border',a.id)+'</div></article>'
+}
+function lab(){
+ const a=article(articleID)
+ articlePlayer.sync()
+ if(!a){
+   const current=todayArticle()
+   const library=[...personalReading,...reading].filter(item=>item.id!==current?.id)
+   $('#body').innerHTML=(current?readingCard(current,true):'<p class="tight">'+L('No reading assigned today.')+'</p>')+
+     (skipped?'<p>'+L('Some lessons could not be loaded.')+'</p>':'')+
+     (library.length?'<h3 class="library-title">'+L('Reading library')+'</h3>'+library.map(item=>readingCard(item,false)).join(''):'')
+   return
+ }
+ let n=answers(a).length, q=a.quiz[n], done=n==3, record=P['reading-'+a.id]||{}
+ const back=btn(L('‹ All readings'),'article','quiet','')
+ const source=a.url?'<a href="'+esc(a.url)+'">'+L('Open original ↗')+'</a>':''
+ const byline=a.source?'<small>'+(a.personal?'':L('Adapted exercise based on')+' ')+esc(a.personal?a.source:creditText(a.source))+'</small>':''
+ const text='<article class="paper"><div class="split article-heading"><span class="pill">'+esc(L(a.topic))+'</span>'+
+   '<button class="listen" id="articleListen" type="button">'+ico('audio')+L('Listen to article')+'</button></div>'+
+   '<h2 class="tight">'+esc(a.title)+'</h2>'+byline+a.body.split(/\n+/).map(t=>'<p class="reading">'+esc(t)+'</p>').join('')+chineseHelp(a.zh)+'</article>'
+ const followUp=a.quiz.length?'<div class="panel" id="questions"><div class="split"><h3>'+(done?(inChinese()?'首次答对 '+score(a)+' 题，共 3 题':score(a)+' of 3 correct on your first try'):L('Check your reading'))+'</h3><div class="row">'+previousButton()+'<small>'+n+' / 3</small></div></div>'+track(n,3)+answers(a).map((ans,i)=>'<div class="'+(ans==a.quiz[i][2]?'positive':'negative')+'"><b>'+esc(a.quiz[i][0])+'</b><p>'+L('You chose')+' '+esc(a.quiz[i][1][ans])+'</p><p>'+esc(a.quiz[i][3])+'</p></div>').join('')+(done?'<h3 class="line">'+L('Your 60-second summary')+'</h3><p>'+L('State the main idea, one piece of evidence and one limitation. Say it out loud first.')+'</p><textarea id="retell" rows="3" placeholder="'+L('Optional summary notes')+'">'+esc(record.note||'')+'</textarea><div class="buttons">'+btn(L('Save notes'),'retell','border')+btn(L('Back to')+' '+L(pages.today),'continue','border')+'</div>':'<div id="question"><h3 class="tight">'+esc(q[0])+'</h3>'+q[1].map((s,i)=>btn(esc(s),'quiz','border pick',i)).join('')+'</div>')+'</div>':
+   '<section class="panel"><h3>'+L('Reading notes')+'</h3><textarea id="retell" aria-label="'+L('Reading notes')+'" rows="3">'+esc(record.note||'')+
+   '</textarea><div class="buttons">'+btn(L('Save notes'),'retell','border')+'</div></section>'
+ const sentences=a.words.length?(Intl.Segmenter?Array.from(new Intl.Segmenter('en',{granularity:'sentence'}).segment(a.body),s=>s.segment.trim()):a.body.split(/(?<=[.!?])\s+/)):[]
+ const words=a.words.map(w=>{
+   const k='单词/'+w.toLowerCase()
+   const link=C[k]&&!C[k].extra?btn(esc(w),'note','border',k):btn(esc(w),'lookupTerm','border',w)
+   const rx=wordRx(w)
+   const sentence=sentences.find(t=>rx.test(t))
+   return '<div class="topicSound">'+link+btn(ico('audio'),'say','icon',w,(inChinese()?'朗读':'Listen to ')+w)+
+     (sentence?btn(L('Play sentence'),'say','quiet',sentence):'')+'</div>'
+ }).join('')
+ $('#body').innerHTML='<div class="split tight">'+back+source+'</div>'+text+followUp+
+   (words?'<div class="panel"><h3>'+L('Words from this topic')+'</h3><div class="buttons">'+words+'</div></div>':'')
+ $('#articleListen').onclick=articlePlayer.playOrPause
+ articlePlayer.sync()
+}
+async function extra(a,v){
+ if(a=='article'){articleID=v;reset()}
+ if(a=='showLevel'){page='book';offset=0;search='';filter=v;reset()}
+ if(a=='quiz'){
+  let x=article(articleID), k='reading-'+articleID
+  if(!x?.quiz.length||answers(x).length>=x.quiz.length)return
+  locked=true
+  try{
+    const record=P[k]||{}
+    const answerDates=[...readingDates(record),S.date]
+    const updated={...record,answers:[...answers(x),Number(v)],date:S.date,answerDates}
+    const saved=await send('save',{key:k,val:updated})
+    if(saved.recentStudy)P.recentStudy=saved.recentStudy
+    P[k]=updated
+    lab()
+    $('#questions').scrollIntoView({block:'center'})
+  }finally{locked=false}
+ }
+ if(a=='retell'){let k='reading-'+articleID;await save(k,{...P[k],note:$('#retell').value});toast(L('Note saved'))}
+}
+
+// A read-only view over completed items. The live exercise stays mounted, including its draft and choices.
+const pastDialog=$('#past')
+let pastIndex=0
+function previousButton(){
+ return P.recentStudy?.length?btn(L('‹ Previous'),'previous','previous-button','',L('Review the previous question')):''
+}
+function showPrevious(index){
+ const items=P.recentStudy||[], entry=items[index]
+ if(!entry)return
+ pastIndex=index
+ const c=C[entry.k], a=entry.article?article(entry.article):null
+ const quiz=a?.quiz?.[entry.question]
+ const title=entry.article?'Reading':entry.label||stepNames[entry.source.split('/').pop()]||tr[entry.skill]||'Review'
+ const info=[]
+ let subject='',example='',audio=''
+ if(quiz){
+   subject=quiz[0]
+   example=quiz[3]
+   info.push([L('Your answer'),quiz[1][entry.choice]],[L('Answer'),quiz[1][quiz[2]]])
+ }else if(c){
+   subject=c.w
+   audio=c.w
+   if(c.usageCard){
+     example=c.ex[0]
+     audio=example
+   }else if(c.spoken){
+     example=entry.example||c.ex[0]
+     audio=example
+   }else example=entry.example||c.ex?.[0]
+   if(entry.prompt)info.push([L('Prompt'),entry.prompt])
+   if(entry.guess!=null)info.push([L('Your answer'),entry.guess||L('Skipped')])
+   if(entry.correct!=null)info.push([L('Result'),entry.correct?L('Correct'):L('Incorrect')])
+   const rating=(labelsBySkill[entry.skill]||levels)[levels.indexOf(entry.mark)]||entry.mark
+   if(rating)info.push([L('Your rating'),L(rating)])
+ }else{
+   subject=entry.article?L('Reading question'):L('Past exercise')
+   example=L('This item is no longer in your library.')
+ }
+ const control=(text,dir,blocked)=>'<button class="border" data-do="pastMove" data-v="'+dir+'"'+(blocked?' disabled':'')+'>'+text+'</button>'
+ const controls=control(L('‹ Previous'),1,index===items.length-1)+control(L('Next ›'),-1,index===0)
+ const content='<header class="split"><span class="pill">'+esc(entry.source==='list'?title:L(title))+'</span><small>'+shortDate(entry.day)+'</small></header>'+
+   '<h2 id="pastTitle">'+esc(subject)+'</h2>'+
+   (c&&!quiz?'<p class="past-meaning">'+(entry.meaning?esc(entry.meaning):english(c))+'</p>':'')+
+   (example?'<p class="sentence">'+esc(example)+'</p>':'')+(audio?say(audio):'')+
+   '<dl>'+info.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+esc(value)+'</dd></div>').join('')+'</dl>'
+ pastDialog.innerHTML='<section aria-live="polite">'+content+'</section><footer>'+controls+btn(L('Back to study'),'pastClose','solid')+'</footer>'
+ if(!pastDialog.open)pastDialog.showModal()
+ pastDialog.scrollTop=0
+}
+
+function task(){
+ let c=listCard(key)||C[key],free=isFreePractice(),reveal=state.reveal,graded=kind=='正式',visible=!graded||reveal,question='',controls=''
+ let type=graded?mode:kind
+ const label=studyingList()?esc(currentList().name):free?((drill.pos+1)+' / '+drill.keys.length):page==='more'?L(pages.more):L(stepNames[stage])
+ if(type=='句式')type='Fill in'
+ if(type=='听写')type='Dictation'
+ if(c.spoken)type='口语表达'
+ if((c.custom||!canGap(key))&&['Fill in','Choose'].includes(type))type=c.custom?'Dictation':'Recall'
+ if(c.custom&&type=='Recall')type='Dictation'
+ if(c.usageCard&&type=='Recall')type='Fill in'
+ if(type=='Dictation'&&c.usageCard)type='Fill in'
+ state.type=type
+ if(type=='口语表达')return speakTurn(c)
+ const b=()=>formGap(c)
+ if(['Fill in','Choose'].includes(type)){
+   let [gap,answer]=b();state.answer=answer
+   question='<div class="cue"><b>'+(type=='Fill in'?L('Fill the gap'):L('Choose the best fit'))+'</b> '+esc((englishText(c.en?.[0])||L('Use the context')).split(wordRx(c.w)).join('…'))+'</div><div class="eng">'+gap.replace('　</span>',reveal?esc(answer)+'</span>':'　</span>')+'</div>'
+   if(type=='Choose'){
+    if(!state.choices){
+      let pool=(activePack()||K).filter(k=>!C[k].custom&&topic(k)==c.t&&k!=key).map(k=>C[k].w)
+      if(pool.length<3)pool=(activePack()||K).slice(0,120).map(k=>C[k].w).filter(w=>w!=answer)
+      state.choices=shuffle([answer,...(answer=='assure'?['ensure','insure','assume']:shuffle(unique(pool).filter(w=>w!=answer)).slice(0,3))])
+    }
+    controls='<div class="options">'+state.choices.map((t,i)=>btn('<span class="key">'+(i+1)+'</span>'+esc(t),'answer','border',t)).join('')+'</div>'
+   }
+ }else if(type=='Dictation'||type=='听辨'){
+   state.answer=c.w
+   question='<div class="cue">'+(type=='Dictation'?L('Listen and spell the word. Replay as needed.'):L('Listen and explain the meaning in your own words.'))+'</div>'+say(c.w)
+ }else if(type=='Dialogue'){
+   let d=c.more?.[drill.pos%c.more.length]||c.dialog;state.dialog=d
+   question='<div class="cue">'+L('Answer naturally, then take a follow-up.')+'</div><div class="eng">'+esc(d[0])+'</div>'+say(d[0])+(state.follow?'<div class="detail">'+L('Follow-up')+'<p class="sentence">'+esc(d[2])+'</p>'+say(d[2])+'</div>':'')
+   if(!state.follow)controls=btn(L('Next question'),'follow','solid')
+ }else if(type=='识义'||type=='发音'){
+   question='<p class="cue">'+(type=='识义'?L(c.translation?'What does this term mean?':'What does this word mean here?'):L('Say it first, then listen.'))+'</p><div class="eng word">'+esc(c.w)+'</div>'+say(c.w)+'<p class="sentence">'+esc(c.ex[0]||'')+exampleSound(c.ex[0])+'</p>'
+ }else{
+   question='<p class="cue">'+(mode=='换景'?L('Use the expression in a different situation.'):L('Say a full sentence using the expression that fits.'))+'</p><h2>'+english(c)+'</h2>'
+   if(c.dialog)question+=btn(ico('audio')+L('Listen to the opener'),'say','listen',c.dialog[0])
+ }
+ if(type=='Dictation'||type=='Fill in')controls='<form class="row" id="check"><input class="answer" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="'+L('Type your answer')+'" aria-label="'+L('Your answer')+'" required>'+ '<button class="solid" type="submit">'+L('Check ↵')+'</button></form>'+btn(L('Show answer'),'answer','quiet tight','')
+ if(graded&&mode=='识义'&&!reveal){
+   if(P.listening&&!state.show)question='<p class="cue">'+L('Listen without looking. What does the word mean?')+'</p>'+say(c.w)+btn(L('Show word'),'see','quiet')
+   const toggle='<button class="quiet" data-do="listening" role="switch" aria-checked="'+!!P.listening+'">'+L('Listen first')+'<span class="switch-track" aria-hidden="true"></span></button>'
+   question='<div class="split listen-setting">'+question.replace('</p>','</p>'+toggle+'</div>')
+ }
+ if(!controls)controls=btn(L('Reveal ↵'),'reveal','solid')
+ const layout=({'识义':'meaning','发音':'meaning','Fill in':'gap','Choose':'choice','听辨':'sound','Dictation':'sound','Dialogue':'dialogue'})[type]||'recall'
+ let notes=P[key]?.note
+ let feedback=''
+ if(reveal){
+   if(state.correct!=null)feedback='<div class="'+(state.correct?'positive':'negative')+'">'+(state.correct?L('Correct'):(state.guess?(inChinese()?'你的答案是 ':'You wrote ')+esc(state.guess)+(inChinese()?'。':'. '):'')+(inChinese()?'正确答案是 ':'Expected ')+esc(state.answer)+(inChinese()?'。已存入笔记本，方便复习。':'. Saved to your Notebook for review.'))+'</div>'
+   if(graded&&c.dialog&&mode!='识义'&&type!='Dictation')feedback+='<div class="detail">'+L('Try this follow-up')+'<p class="sentence">'+esc(c.dialog[2])+'</p>'+say(c.dialog[2])+'<details><summary>'+L('Example exchange')+'</summary><p>'+esc(c.dialog[0])+'</p><p>'+esc(c.dialog[1])+'</p></details></div>'
+   if(type=='Dialogue')feedback+='<div class="detail">'+L('One possible response')+'<p class="sentence">'+esc(state.dialog[1])+'</p>'+say(state.dialog[1])+'</div>'
+   controls=feedback+gradeControls(c);feedback=''
+
+   if(c.pattern)feedback+='<p class="sentence"><b>'+esc(c.pattern)+'</b></p>'
+   if(c.url)feedback+='<p><a href="'+esc(c.url)+'">'+esc(c.title)+' ↗</a> <small>'+L('Adapted practice')+'</small></p>'
+   if(layout==='meaning'){
+     question=question.replace('<p class="sentence">','<p class="answer-meaning">'+english(c)+'</p><p class="sentence">')
+     feedback+='<details class="word-detail"><summary>'+L('More examples and notes')+'</summary>'+detail(c)+'</details>'
+   }else feedback+=detail(c)
+ }
+ if(graded&&!reveal&&mode=='识义')controls=btn(L('Show meaning ↵'),'reveal','border')+gradeControls(c)
+ $('#exercise').innerHTML='<div class="paper exercise-'+layout+(reveal?' revealed':'')+'"><div class="split exercise-head"><div class="row"><span class="pill">'+esc(L(tr[type]||type))+'</span><span class="small">'+esc(topicLabel(c.t))+'</span><span class="small">'+label+'</span></div><div class="row study-tools">'+previousButton()+(!c.extra&&(reveal||!graded)?favorite(key)+note(key):'')+'</div></div><div class="prompt">'+question+'</div>'+controls+feedback+(reveal&&notes?'<p class="detail">'+L('My note')+'　'+esc(notes)+'</p>':'')+'</div><div class="split hint"><span>'+L('Ratings save and advance automatically.')+'</span>'+(free?btn(L('New round'),'again','quiet'):btn(L('Notebook'),'nav','quiet','book'))+'</div>'
+ voiceSettings.prepare(c)
+ previewDates($('#exercise'))
+ if($('.answer'))$('.answer').focus({preventScroll:true})
+}
+function book(){
+ $('#body').innerHTML='<div class="row" style="margin-top:22px"><input id="search" class="flex" aria-label="'+L('Look up')+'" type="search" placeholder="'+L('Search words, phrases and notes')+'" value="'+esc(search)+'"><select id="filter">'+['All','Word notebook','Sentence notebook','Focus',...levels,...(wordLevels.includes(filter)?wordLevels:[]),'Speaking','Today','Saved','Phrases','Note','Missed','Both','IELTS','TOEFL',...new Set(K.map(topic).filter(t=>t!='Phrases'))].map(t=>groupOption(t,filter)).join('')+'</select></div><div id="libraryLinks" class="buttons">'+btn(L('Saved words'),'library','quiet','Saved')+btn(L('Phrases'),'library','quiet','Phrases')+'<small>'+L('Right-click any word or select a phrase to save it.')+'</small></div><div class="panel" id="list"></div>';notebookBar();list()
+}
+function list(){
+ let query=search.trim().toLowerCase(),all=K.filter(k=>(matches(k,filter)||(filter=='All'&&query&&C[k].custom=='phrase'&&P[k]?.star))&&[C[k].w,C[k].z,...(C[k].en||[]),...(C[k].usageCard?C[k].ex:[]),C[k].chunk,P[k]?.note,P[k]?.capture?.context].join(' ').toLowerCase().includes(query))
+ if(filter.includes('notebook'))all.sort((a,b)=>(P[b].noted||'').localeCompare(P[a].noted||''))
+ if(filter=='Phrases'||filter=='Saved')all.sort((a,b)=>(P[b]?.savedAt||0)-(P[a]?.savedAt||0))
+ let exact=all.indexOf('单词/'+query)
+ if(exact>0)all.unshift(...all.splice(exact,1))
+ bookOrder=all
+ $('#list').innerHTML='<div class="split"><small>'+(inChinese()?'找到 ':'Found ')+num(all.length)+' '+(inChinese()?(filter=='Phrases'?'个短语':'个单词'):(filter=='Phrases'?'phrases':'words'))+'</small>'+(['Saved','Phrases'].includes(filter)&&all.length?btn((inChinese()?filter=='Phrases'?'练习短语':'练习收藏的单词':'Practice '+(filter=='Phrases'?'phrases':'saved words')),'reviewClips','border',filter):'')+(filter=='Missed'?btn(L('Practice missed words'),'wrong','border'):'')+'</div>'+all.slice(offset,offset+20).map(k=>{
+ let c=C[k],l=S.last[k],note=P[k]?.note
+ const history=l?'<small>'+meta(l[0],L(tr[l[2]]),L(tr[l[1]]),l[3]?L('Next review')+' '+l[3]:L('Completed'))+'</small>':''
+ return '<div class="entry"><div><b>'+esc(c.w)+'</b>　'+(c.usageCard?esc(c.ex[0]):english(c))+(P[k]?.miss?'<small>'+meta(L('Your answer'),P[k].miss.guess||L('Skipped'),P[k].miss.date)+'</small>':'')+(isWord(k)&&sets().some(i=>C[i]?.parent==k)?'<small>'+L('Sentence practice saved')+'</small>':'')+'<small>'+meta(topicLabel(c.t),L(c.exam))+'</small>'+history+(note?'<p>'+esc(note)+'</p>':'')+'</div>'+say(c.w)+(statusOf(k)?'<span class="chip">'+L(statusOf(k))+'</span>':'')+favorite(k)+btn(L('View'),'note','border',k)+'</div>'}).join('')+'<div class="split buttons">'+(offset?btn(L('Previous'),'prev','border'):'<span></span>')+(offset+20<all.length?btn(L('Next'),'more','border'):'')+'</div>'
+}
+function notes(k){notebookModal(k,false)}
+async function handle(a,v){
+ if(locked)return
+ if(pastDialog.open){
+   if(a==='pastClose')pastDialog.close()
+   if(a==='pastMove')showPrevious(pastIndex+Number(v))
+   if(a==='say')return speak(v)
+   return
+ }
+ if(a==='choosePack')return imports.picker()
+ if(a==='openImport')return imports.open(v)
+ if(a==='lookupTerm')return openDictionary(v)
+ if(a==='language')return changeLanguage(v)
+ if(a==='voice'){
+   const voice=v==='male'?'male':'female'
+   locked=true
+   try{
+     await send('save',{key:'voice',val:voice})
+     P.voice=voice
+   }finally{locked=false}
+   document.querySelectorAll('[data-do="voice"]').forEach(b=>{const on=b.dataset.v===voiceOf();b.setAttribute('aria-pressed',on)})
+   return speak('This is the voice you will hear.')
+ }
+ if(a.startsWith('vl-'))return listAction(a,v)
+ if(a==='previous')return showPrevious(0)
+ if(a=='wordMark')return toggleWord(Number(v))
+ if(a=='speakStep'){
+    if($('#myReply'))state.draft=$('#myReply').value
+    if(state.speaking=='check'&&v=='try')state.draft=''
+    state.speaking=v;state.reveal=v=='check';task();return
+ }
+ if(a==='weeks'){
+   weekOffset=Math.min(0,weekOffset+Number(v))
+   renderActivity()
+   return
+ }
+ if(a==='progressView')return showProgress(v)
+ if(a==='reviewToday'){
+   activeListId=''
+   stage='due'
+   return handle('nav','vocab')
+ }
+ if(a=='related'){
+   const k=dlg.dataset.k
+   await save(k,{...P[k],note:dlg.querySelector('textarea').value.trim()})
+   dlg.close();notes(v);return
+ }
+ if(a==='continue')return handle('nav','today')
+ if(a==='practiceMode'){
+   freePractice=v==='free'
+   reset()
+   return
+ }
+ if(a=='restartUS'||a=='phrase'){spokenList=a=='phrase'?[v]:K.filter(k=>C[k].spoken);spokenPos=0;reset();return}
+ if(a=='notebookDrill')return setDrill('Auto',v,true)
+ if(['article','showLevel','quiz','retell'].includes(a))return extra(a,v)
+ if(a=='listening'){await save('listening',!P.listening);state.show=false;task();return}
+ if(a=='see'){state.show=true;task();return}
+ if(a=='say')return speak(v)
+ if(a=='refresh'){if(running)await timeSave();if(dlg.open)dlg.close();return load()}
+ if(a=='library'){filter=v;offset=0;search='';book();return}
+ if(a=='reviewClips')return setDrill('Dictation',v,true)
+ if(a==='nav'||a==='lesson'){
+   if(v==='vocab'){
+     listSession=null;listQuery='';listOffset=0
+     if(a==='lesson')activeListId=''
+     await checkListChanges()
+   }
+   page=v
+   freePractice=false
+   if(page==='read')articleID=a==='lesson'?P.course.article:''
+   if(a==='lesson')stage=''
+   if(page==='today'){weekOffset=0;progressView='plan'}
+   offset=0
+   if(['read','today','vocab','practice','us','more'].includes(v)&&reading[0]?.added!==S.date){
+     locked=true
+     try{
+       const fresh=await send('feed')
+       if(fresh.articles[0]?.added===S.date&&fresh.articles[0]?.id!==reading[0]?.id){
+         await timeSave()
+         await load()
+         if(page==='read'&&a==='lesson'){
+           articleID=P.course.article
+           reset()
+         }
+         return
+       }
+     }finally{locked=false}
+   }
+   reset()
+   return
+ }
+ if(a==='stage'){stage=v;reset();return}
+ if(a=='timer')return focusTimer.toggle()
+ if(a=='star'){let b=!P[v]?.star;await save(v,{...P[v],star:b,savedAt:Date.now()});toast(b?L('Saved'):L('Removed from saved words'));if(page=='book')book();else document.querySelectorAll('[data-do="star"]').forEach(el=>{el.classList.toggle('saved',b);el.title=b?L('Unsave'):inChinese()?'收藏':'Saved';el.setAttribute('aria-label',el.title)});return}
+ if(a=='note')return notebookModal(v,!!$('#exercise'))
+ if(a=='close')return dlg.close()
+ if(a=='one'||a=='save'){let k=dlg.dataset.k;await save(k,{...P[k],note:dlg.querySelector('textarea').value.trim()});dlg.close();if(a=='one'&&C[k].spoken){page='us';spokenList=[k];spokenPos=0;reset();return}if(a=='one')return setDrill(C[k].custom?'Dictation':canGap(k)?'Fill in':'Recall',C[k].custom=='phrase'?'Phrases':'All',false,k);toast('Note saved');if(page=='book')book();else if($('#exercise')&&state.reveal)task();return}
+ if(a=='type')return setDrill(v,drill.group)
+ if(a=='again'){let prev=drill.keys;save('round',prev);return setDrill(drill.kind,drill.group,true)}
+ if(a=='follow'){state.follow=true;task();return}
+ if(a=='prev'||a=='more'){offset+=a=='prev'?-20:20;list();window.scrollTo(0,0);return}
+ if(a=='errors'){page='book';offset=0;search='';filter='Missed';reset();return}
+ if(a=='wrong')return setDrill('Fill in','Missed')
+ if(a=='grade')return commitRating(key,Number(v),'exercise')
+ if(a=='answer'){
+  if(state.reveal)return
+  state.guess=v;state.correct=v.toLowerCase().trim().replace(/\s+/g,' ')==state.answer.toLowerCase()
+  if(!state.correct){locked=true;try{await recordMiss()}finally{locked=false}}
+  state.reveal=true;task();return
+ }
+ if(a=='reveal'){if(C[key]?.spoken)state.speaking='check';state.reveal=true;task();return}
+}
+window.addEventListener('focus',()=>{if(S&&new Date(Date.now()+28800000).toISOString().slice(0,10)!=S.date&&!dlg.open){if(pastDialog.open)pastDialog.close();running=false;load()}})
+document.addEventListener('click',e=>{let b=e.target.closest('[data-do]');if(!b||e.detail>1&&['mark','grade'].includes(b.dataset.do))return;if(b.dataset.do=='mark'){commitRating(b.closest('.ratings').dataset.word,Number(b.dataset.v));return}handle(b.dataset.do,b.dataset.v)})
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id=='check')handle('answer',$('.answer').value)})
+document.addEventListener('input',e=>{if(e.target.id=='search'){search=e.target.value;offset=0;list()}})
+document.addEventListener('change',e=>{
+ if(e.target.id==='listPicker'&&!locked)return selectVocabularyList(e.target.value)
+ if(e.target.id==='vocabularyTarget')return changeGoal(Number(e.target.value))
+ if(e.target.id==='group'){
+   const group=e.target.value
+   const type=notebooks.includes(group)?'Auto':drill.kind==='Auto'?'Fill in':drill.kind
+   setDrill(type,group,true)
+ }
+ if(e.target.id==='filter'){filter=e.target.value;offset=0;book()}
+})
+document.addEventListener('keydown',e=>{
+ if(pastDialog.open||listDialog.open||document.querySelector('#agentDialog[open],#capture[open],#dictionary[open],#importDialog[open]')||e.isComposing||e.repeat||e.metaKey||e.ctrlKey||dlg.open||!$('#exercise')||e.target.matches('input,select,textarea,summary')||e.target.matches('button')&&e.key=='Enter')return
+ let v=e.key
+ if(e.shiftKey&&$('.wordbar')&&/^Digit[1-3]$/.test(e.code)){e.preventDefault();toggleWord(Number(e.code.slice(-1))-1);return}
+ if(v=='Enter'){
+   let b=$('#exercise [data-do="next"],#exercise [data-do="follow"],#exercise [data-do="reveal"]')
+   if(b){e.preventDefault();b.click()}
+ }
+ if(/^[1-4]$/.test(v)){
+   let b=document.querySelectorAll($('#exercise [data-do="grade"]')?'#exercise [data-do="grade"]':'#exercise .options button')[Number(v)-1]
+   if(b){e.preventDefault();b.click()}
+ }
+})
+async function load(initialStage){
+ locked=true;$('#err').textContent=''
+ try{
+  let res=await send('load')
+  setVocabularyLists(res.lists)
+  builtins=res.packs||{}
+  C=res.cards;S=res.stats;P=res.prefs;applyLanguage();K=Object.keys(C).filter(k=>!C[k].extra)
+  personalReading=res.personalReading||[];reading=res.reading.articles;skipped=res.reading.skipped
+  if(P.course?.date!==S.date){progressView='plan';articleID='';freePractice=false;stage='';weekOffset=0}
+  drill=P.drill
+  if(drill?.group==='Focus'&&drill.builtin!==P.builtin)drill=null
+  if(!drill?.keys?.every(k=>C[k]))drill=make('Fill in','Focus')
+  else if(notebooks.includes(drill.group)){
+    if(drill.keys.some(k=>!supportsExercise(k,drill.kind)))drill={...drill,kind:'Auto'}
+  }else if(!opts.includes(drill.kind))drill=make('Fill in','Focus')
+  const firstVisit=res.fresh
+  startCourse()
+  if(initialStage==="focus")stage=initialStage
+  focusTimer.restore()
+  reset()
+  if(firstVisit)imports.welcome()
+ }finally{locked=false}
+}
+</script><script src="zh-CN.js"></script><script src="focus.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="assistant.js"></script><script src="course.js"></script><script src="review.js"></script><script src="lists.js"></script><script src="help.js"></script><script src="reader.js"></script><script>document.addEventListener('DOMContentLoaded',load,{once:true})
+</script></body></html>

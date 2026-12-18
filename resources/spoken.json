@@ -1,0 +1,14 @@
+[
+["stuff like this","Point to an example on screen and explain what you automate.","We built the tool to handle stuff like this.","Very casual. This points to the example in front of you.","Can your agent fill out this form?"],
+["Fair enough","Acknowledge a reasonable objection before responding.","Fair enough. Let's run it on your data.","Conversational. A flat tone can sound dismissive.","Your benchmark doesn't reflect our workflow."],
+["I'm good","Politely turn down an offer.","I'm good, thanks. I've already got access.","Casual. Add thanks to soften it.","Want me to send another invite?"],
+["run it by","Ask to check an idea with someone first.","Let me run it by our engineers before I give you a date.","Common in US workplaces. The person comes after by.","Can you promise a fix by Friday?"],
+["I'm down","Accept an informal suggestion from a teammate.","I'm down. Want to try it after lunch?","Casual and enthusiastic. With a client, try That works for me.","Want to test the new build together?"],
+["Works for me","Accept a proposed time or plan.","Works for me. I'll send an invite.","Informal agreement. Useful on calls and in chat.","Could we move the demo to Thursday?"],
+["My bad","Take responsibility for a small mistake.","My bad. I sent you the staging link.","Very casual. Give a fuller apology for a serious issue.","Is this the right URL?"],
+["give it a shot","Suggest trying something without committing yet.","Let's give it a shot with one account first.","Relaxed and encouraging.","Should we switch every customer over today?"],
+["on the same page","Check that everyone understands the plan the same way.","Just so we're on the same page, we're testing the login flow first.","Useful before confirming a decision.","Which part are we testing first?"],
+["walk me through","Ask someone to explain their process step by step.","Could you walk me through what happened after you clicked Run?","Natural in a customer interview. Pause and let them explain.","I tried it yesterday and got stuck."],
+["off the top of my head","Give a rough answer without checking the numbers.","Off the top of my head, I'd say about ten teams.","Flag that you are estimating. Follow up if accuracy matters.","How many teams asked for this?"],
+["keep me posted","Ask a colleague to send updates as things change.","Keep me posted on how the rollout goes.","Friendly and brief. Add a deadline if you need one.","We're rolling it out to five teams tomorrow."]
+]

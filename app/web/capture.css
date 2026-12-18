@@ -1,0 +1,37 @@
+/* Native selection covers the gaps between blocks in WebKit. Keep it on
+   editable fields and on selectable labels rendered as anonymous flex items. */
+.study-selection::selection,.study-selection ::selection{background:transparent}
+.study-selection :is(input:focus,textarea:focus,.pill,.chip,.pick,.options button,button[data-do=note].border)::selection{background:#f6e1a8}
+::highlight(study-selection){background-color:#f6e1a8;color:var(--ink)}
+:is(button,button *,.paper:not(.revealed) .blank)::highlight(study-selection){background-color:transparent;color:inherit}
+.study-selection :is(button,button *)::selection{color:inherit}
+.options button,.pick,button[data-do=note].border{-webkit-user-select:text;user-select:text}
+.options button .key{-webkit-user-select:none;user-select:none}
+#capture{position:fixed;inset:auto;margin:0;padding:14px 17px 17px;width:min(390px,95vw);max-height:calc(100vh - 24px);box-shadow:0 18px 60px #2a30342d,0 2px 8px #62513818;border:1px solid #d8d1c6;border-radius:16px}
+#capture::backdrop{background:#10284010;backdrop-filter:none}
+#capture .capHead button,#capture .capSwitch button{padding:3px 8px;font-size:13px;color:var(--deep)}
+.capHead .row{gap:2px}
+#capture .capSwitch{margin-top:6px;display:flex;gap:5px}
+#capture .capSwitch button[aria-pressed=true]{background:var(--action);font-weight:600}
+#capText{font:600 23px/1.3 var(--serif);margin-top:7px;max-height:110px;overflow:auto;white-space:pre-wrap}
+#capture .capActions{display:flex;gap:8px;margin:14px 0}
+#capture .capActions button{padding:9px 5px;background:var(--action);color:var(--deep);font-size:14px;flex:1}
+#capture .capActions button:first-child:hover,#capture .capSwitch button[aria-pressed=true]:hover{background:var(--action-hover)}
+#capture .capActions button:first-child:active,#capture .capSwitch button[aria-pressed=true]:active{background:var(--action-active)}
+#capture .capActions button+button{background:var(--apricot);color:#725014}
+#capture .capActions button+button:hover{background:#efdcab}
+#capture textarea{padding:9px 12px;display:block;min-height:64px;max-height:145px;font-size:14px}
+#capture textarea:focus{outline:2px solid #1a6b9229;outline-offset:1px;border-color:#6c9db5}
+#capture .capSend{margin-top:10px}
+#capture .capSend small{font-size:12px}
+#capture .solid{padding:7px 15px;font-size:14px}
+#capStatus:not(:empty),#capResult{margin-top:12px;border-top:1px solid var(--line);padding:10px 0 0;color:var(--deep);font-size:14px}
+#capResult{white-space:pre-wrap;overflow:auto;max-height:30vh;color:var(--ink);line-height:1.75;user-select:text}
+#capSave button{width:100%;margin-top:12px;font-size:14px}
+.captureTip{position:sticky;display:block;bottom:0;background:#87d8fa;color:var(--action-ink);padding:8px;text-align:center;border-radius:9px}
+#capture .solid{min-width:88px}
+#libraryLinks{margin-top:8px}
+#capture .capTerm{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#capture [data-cap="lookup"]{flex:none;font-size:13px;background:var(--pool);color:var(--deep);padding:6px 9px;gap:5px;margin-top:6px}
+#capture [data-cap="lookup"]:hover{background:#c3e3f1}
+#capture [data-cap="lookup"] svg{width:16px;height:16px}

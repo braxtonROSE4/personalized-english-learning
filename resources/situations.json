@@ -1,0 +1,154 @@
+{
+  "run the numbers": [
+    "Do the calculations before making a decision.",
+    "Your team is considering sponsoring a developer conference. The lead wants to know how many new customers would cover the fee.",
+    "How many new customers would we need to cover the sponsorship fee?",
+    "Say you will use the average profit per customer and report back tomorrow.",
+    "I'll run the numbers using our average profit per customer and get back to you tomorrow.",
+    "Use this when you need to calculate something before answering. If you know, say what data you will use."
+  ],
+  "i wouldn't bank on it": [
+    "Say you would not rely on something happening.",
+    "Your colleague hopes to use a customer quote in Monday’s launch, but the customer has not confirmed it.",
+    "Do you think we'll have that customer quote in time for Monday's launch?",
+    "Explain that the quote may not arrive on time and suggest preparing a version without it.",
+    "I wouldn't bank on it. Let's have a version ready without the quote.",
+    "Use this to raise a concern gently. Follow up with a backup plan."
+  ],
+  "what's driving the cost": [
+    "Ask which factors contribute most to a cost.",
+    "Your team is planning a developer tutorial, and the production quote is higher than expected.",
+    "The video quote came in way above budget. Should we cut the second episode?",
+    "Ask what is contributing most to the cost and whether you could do fewer rounds of edits.",
+    "Before we cut an episode, can we find out what's driving the cost? Could we do fewer rounds of edits?",
+    "Use this to ask about the breakdown of a cost before deciding what to cut."
+  ],
+  "fyi": [
+    "Share an update for someone’s information.",
+    "Tell your colleague that the tests are running again and that they do not need to do anything.",
+    "Should I send the customer the report?",
+    "Tell your colleague you already sent the report this morning.",
+    "FYI, I already sent it this morning.",
+    "This is common in email and chat. Say the three letters aloud, and keep your tone light when correcting someone."
+  ],
+  "just a heads-up": [
+    "Give someone advance notice about something that might affect them.",
+    "A colleague is about to share their screen. Warn them that the demo account will sign out in ten minutes.",
+    "Can I use the demo link from yesterday?",
+    "Tell your colleague that yesterday’s demo link has expired.",
+    "Just a heads-up, that link expired last night.",
+    "Use this for an early warning. For a simple update, you can also say FYI."
+  ],
+  "differ across": [
+    "Vary from one group to another.",
+    "Explain that test results vary by browser version.",
+    "Do users from every channel stick around equally long?",
+    "Explain that retention rates vary a lot by acquisition channel.",
+    "Retention rates differ across channels quite a bit.",
+    "After across, name the groups you are comparing."
+  ],
+  "stuff like that": [
+    "Other things of the same kind.",
+    "Casually give a few examples of tasks you automate.",
+    "What do you track after a launch?",
+    "Casually list metrics such as signups and activations.",
+    "Signups, activations, stuff like that.",
+    "Use this after a few examples in casual conversation."
+  ],
+  "stuff like this": [
+    "Things like the example in front of you.",
+    "Point to the form on screen and explain that your tool can handle this kind of task.",
+    "Do people really copy these rows by hand?",
+    "Point to the steps on screen and explain that this is the kind of work you automate.",
+    "Yeah, that's why we automate stuff like this.",
+    "Use this when both speakers can see the example."
+  ],
+  "fair enough": [
+    "Acknowledge that someone has a reasonable point.",
+    "Acknowledge the customer’s concern, then suggest a test with their own data.",
+    "I'd rather try it before signing a contract.",
+    "Acknowledge the concern, then suggest a week-long trial.",
+    "Fair enough. How about a week-long trial?",
+    "Use a friendly tone and follow up with a next step."
+  ],
+  "i'm good": [
+    "Politely decline an offer.",
+    "Decline a repeat offer and say you already have access.",
+    "Want me to stay on the call while you set it up?",
+    "Politely decline the offer and say you can take it from here.",
+    "I'm good, thanks. I can take it from here.",
+    "When someone offers help, adding thanks makes this warmer."
+  ],
+  "run it by": [
+    "Ask someone what they think before making a decision.",
+    "Tell the customer you want to check with an engineer first.",
+    "Can we publish those numbers today?",
+    "Say you need to show the numbers to the team first.",
+    "Let me run it by the team first.",
+    "After by, name the person whose opinion you want."
+  ],
+  "i'm down": [
+    "Accept an invitation casually.",
+    "A colleague invites you to test a new version together. Say you would like to join.",
+    "Want to grab coffee after the demo?",
+    "Accept the invitation and suggest three o’clock.",
+    "I'm down. Does three work for you?",
+    "Use this in casual conversation with friends or colleagues you know well."
+  ],
+  "works for me": [
+    "Agree to a suggested time or arrangement.",
+    "Accept the proposed time for a demo.",
+    "Can we do a quick call at two?",
+    "Confirm that two o’clock is fine with you.",
+    "Two works for me.",
+    "Use this to confirm an arrangement quickly."
+  ],
+  "my bad": [
+    "Take responsibility for a small mistake.",
+    "Acknowledge that you sent the wrong link, then share the correct one.",
+    "I can't see the attachment.",
+    "Acknowledge that you forgot to attach the file.",
+    "My bad. I forgot to attach it.",
+    "Use this for small mistakes. For serious mistakes, apologize more formally."
+  ],
+  "give it a shot": [
+    "Try something to see how it goes.",
+    "Suggest trying the idea with one account first.",
+    "What if we cut the onboarding form in half?",
+    "Suggest testing the shorter form with one group first.",
+    "Let's give it a shot with one group first.",
+    "This expresses willingness to try something without committing to a full rollout."
+  ],
+  "on the same page": [
+    "Share the same understanding.",
+    "Check that everyone agrees to test the sign-in flow first.",
+    "Are we still shipping on Friday?",
+    "Confirm that Friday is the launch date for the beta.",
+    "Just so we're on the same page, Friday is the beta launch.",
+    "When confirming an arrangement, say what you understand the plan to be."
+  ],
+  "walk me through": [
+    "Explain or show me something step by step.",
+    "Ask the user to describe what happens after they click Run, in order.",
+    "Our team still does this manually.",
+    "Ask them to show you their current process step by step.",
+    "Could you walk me through your current process?",
+    "In an interview, pause after asking so the other person can explain the process."
+  ],
+  "off the top of my head": [
+    "Give an answer from memory without checking.",
+    "Estimate from memory how many teams mentioned this request.",
+    "How long does a typical run take?",
+    "Estimate from memory that a typical run takes about two minutes.",
+    "Off the top of my head, about two minutes.",
+    "Use this to signal that your answer is an estimate."
+  ],
+  "keep me posted": [
+    "Keep me informed as things develop.",
+    "Ask a colleague to update you as the rollout progresses.",
+    "We're meeting their engineering team tomorrow.",
+    "Ask for an update after the meeting.",
+    "Keep me posted on how it goes.",
+    "Use this when you want to hear how something develops."
+  ]
+}

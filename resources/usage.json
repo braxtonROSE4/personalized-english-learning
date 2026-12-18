@@ -1,0 +1,3839 @@
+{
+  "vary": {
+    "family": [
+      "vary",
+      "variation",
+      "variance",
+      "variable"
+    ]
+  },
+  "variation": {
+    "family": [
+      "vary",
+      "variation",
+      "variance",
+      "variable"
+    ]
+  },
+  "variance": {
+    "family": [
+      "vary",
+      "variation",
+      "variance",
+      "variable"
+    ],
+    "translation": "n. 波动、方差、差异",
+    "brief": "n. 波动",
+    "uses": [
+      [
+        "名词 · 波动",
+        "run-to-run variance",
+        "How much run-to-run variance did you see?",
+        "你观察到多次运行之间的结果波动有多大？"
+      ]
+    ]
+  },
+  "variable": {
+    "family": [
+      "vary",
+      "variation",
+      "variance",
+      "variable"
+    ]
+  },
+  "adopt": {
+    "family": [
+      "adopt",
+      "adoption",
+      "adopter"
+    ]
+  },
+  "adoption": {
+    "family": [
+      "adopt",
+      "adoption",
+      "adopter"
+    ],
+    "translation": "n. 采用、收养",
+    "brief": "n. 采用",
+    "uses": [
+      [
+        "名词 · 采用",
+        "drive adoption",
+        "Did the free trial drive adoption among small teams?",
+        "免费试用有没有让更多小团队开始使用产品？"
+      ]
+    ]
+  },
+  "adopter": {
+    "family": [
+      "adopt",
+      "adoption",
+      "adopter"
+    ]
+  },
+  "discover": {
+    "family": [
+      "discover",
+      "discovery",
+      "discoverability"
+    ]
+  },
+  "discovery": {
+    "family": [
+      "discover",
+      "discovery",
+      "discoverability"
+    ]
+  },
+  "discoverability": {
+    "family": [
+      "discover",
+      "discovery",
+      "discoverability"
+    ],
+    "translation": "n. 容易被发现的程度",
+    "brief": "n. 容易被发现的程度",
+    "uses": [
+      [
+        "名词 · 容易被发现的程度",
+        "improve discoverability",
+        "Clear labels improve the discoverability of new features.",
+        "清晰的标签让用户更容易发现新功能。"
+      ]
+    ]
+  },
+  "reproduce": {
+    "family": [
+      "reproduce",
+      "reproducible",
+      "reproducibility",
+      "reproduction",
+      "reproductive"
+    ],
+    "translation": "v. 复现、复制、繁殖",
+    "brief": "v. 复现",
+    "uses": [
+      [
+        "动词 · 复现问题",
+        "reproduce a bug / an issue",
+        "Can you reproduce the bug in a fresh profile?",
+        "换一个全新的浏览器配置，你还能复现这个问题吗？"
+      ],
+      [
+        "动词 · 复制图文",
+        "reproduce an image",
+        "May I reproduce this image in my report?",
+        "我能在报告里转载这张图片吗？"
+      ],
+      [
+        "动词 · 繁殖",
+        "reproduce rapidly",
+        "These plants reproduce rapidly in warm weather.",
+        "这些植物在温暖的天气里繁殖得很快。"
+      ]
+    ]
+  },
+  "reproducible": {
+    "family": [
+      "reproduce",
+      "reproducible",
+      "reproducibility",
+      "reproduction",
+      "reproductive"
+    ],
+    "translation": "adj. 可复现的、可复制的",
+    "brief": "adj. 可复现的",
+    "uses": [
+      [
+        "形容词 · 可复现的",
+        "be reproducible on + 平台",
+        "The bug is only reproducible on Windows.",
+        "这个问题只能在 Windows 上复现。"
+      ]
+    ]
+  },
+  "reproducibility": {
+    "family": [
+      "reproduce",
+      "reproducible",
+      "reproducibility",
+      "reproduction",
+      "reproductive"
+    ],
+    "translation": "n. 可复现性",
+    "brief": "n. 可复现性",
+    "uses": [
+      [
+        "名词 · 可复现性",
+        "improve reproducibility",
+        "We published our test setup to improve reproducibility.",
+        "为了让别人更容易复现结果，我们公开了测试配置。"
+      ]
+    ]
+  },
+  "rely": {
+    "family": [
+      "rely",
+      "reliable",
+      "reliability",
+      "reliably",
+      "unreliable"
+    ]
+  },
+  "reliable": {
+    "family": [
+      "rely",
+      "reliable",
+      "reliability",
+      "reliably",
+      "unreliable"
+    ],
+    "uses": [
+      [
+        "形容词 · 可靠的",
+        "a reliable way to do something",
+        "Is there a reliable way to detect a failed run?",
+        "有没有可靠的方法识别失败的运行？"
+      ]
+    ]
+  },
+  "reliability": {
+    "family": [
+      "rely",
+      "reliable",
+      "reliability",
+      "reliably",
+      "unreliable"
+    ]
+  },
+  "convert": {
+    "family": [
+      "convert",
+      "conversion"
+    ],
+    "translation": "v. 转换、转化、改信",
+    "brief": "v. 转换"
+  },
+  "conversion": {
+    "family": [
+      "convert",
+      "conversion"
+    ],
+    "translation": "n. 转化、转换、改信",
+    "brief": "名词 · 转化、转换",
+    "uses": [
+      [
+        "名词 · 转化",
+        "conversion from A to B",
+        "We track conversion from trial to paid plans.",
+        "我们会追踪用户从试用到付费的转化情况。"
+      ],
+      [
+        "名词 · 转换",
+        "file conversion",
+        "The image lost detail during file conversion.",
+        "转换文件时，图片丢失了一些细节。"
+      ]
+    ]
+  },
+  "verify": {
+    "family": [
+      "verify",
+      "verification",
+      "verifier"
+    ]
+  },
+  "verification": {
+    "family": [
+      "verify",
+      "verification",
+      "verifier"
+    ]
+  },
+  "verifier": {
+    "family": [
+      "verify",
+      "verification",
+      "verifier"
+    ]
+  },
+  "evaluate": {
+    "family": [
+      "evaluate",
+      "evaluation",
+      "evaluator",
+      "evaluative"
+    ],
+    "uses": [
+      [
+        "动词 · 评估",
+        "evaluate something against a standard",
+        "We evaluate each model against the same benchmark.",
+        "我们用同一套基准测试评估每个模型。"
+      ]
+    ]
+  },
+  "evaluation": {
+    "family": [
+      "evaluate",
+      "evaluation",
+      "evaluator",
+      "evaluative"
+    ]
+  },
+  "evaluator": {
+    "family": [
+      "evaluate",
+      "evaluation",
+      "evaluator",
+      "evaluative"
+    ]
+  },
+  "predict": {
+    "family": [
+      "predict",
+      "prediction",
+      "predictable"
+    ]
+  },
+  "prediction": {
+    "family": [
+      "predict",
+      "prediction",
+      "predictable"
+    ]
+  },
+  "predictable": {
+    "family": [
+      "predict",
+      "prediction",
+      "predictable"
+    ]
+  },
+  "activate": {
+    "family": [
+      "activate",
+      "activation",
+      "inactive",
+      "act",
+      "action",
+      "active",
+      "actively",
+      "activity"
+    ]
+  },
+  "activation": {
+    "family": [
+      "activate",
+      "activation",
+      "inactive",
+      "act",
+      "action",
+      "active",
+      "actively",
+      "activity"
+    ],
+    "translation": "n. 激活",
+    "brief": "n. 激活"
+  },
+  "inactive": {
+    "family": [
+      "activate",
+      "activation",
+      "inactive",
+      "act",
+      "action",
+      "active",
+      "actively",
+      "activity"
+    ]
+  },
+  "retain": {
+    "family": [
+      "retain",
+      "retention"
+    ]
+  },
+  "retention": {
+    "family": [
+      "retain",
+      "retention"
+    ],
+    "translation": "n. 留存、保留、记忆力",
+    "brief": "n. 留存",
+    "uses": [
+      [
+        "名词 · 留存",
+        "improve user retention",
+        "Did the new onboarding flow improve user retention?",
+        "新的引导流程提高了用户留存率吗？"
+      ],
+      [
+        "名词 · 记忆",
+        "long-term retention",
+        "Short quizzes help with long-term retention.",
+        "小测验有助于长期记忆。"
+      ]
+    ]
+  },
+  "infer": {
+    "family": [
+      "infer",
+      "inference"
+    ]
+  },
+  "inference": {
+    "family": [
+      "infer",
+      "inference"
+    ],
+    "translation": "n. 推断、模型推理",
+    "brief": "n. 推断"
+  },
+  "accurate": {
+    "family": [
+      "accurate",
+      "accuracy",
+      "inaccurate"
+    ],
+    "brief": "形容词 · 准确的",
+    "translation": "adj. 准确的、精确的"
+  },
+  "accuracy": {
+    "family": [
+      "accurate",
+      "accuracy",
+      "inaccurate"
+    ]
+  },
+  "inaccurate": {
+    "family": [
+      "accurate",
+      "accuracy",
+      "inaccurate"
+    ]
+  },
+  "consistent": {
+    "family": [
+      "consistent",
+      "consistency",
+      "inconsistent"
+    ]
+  },
+  "consistency": {
+    "family": [
+      "consistent",
+      "consistency",
+      "inconsistent"
+    ]
+  },
+  "inconsistent": {
+    "family": [
+      "consistent",
+      "consistency",
+      "inconsistent"
+    ]
+  },
+  "attribute": {
+    "family": [
+      "attribute",
+      "attribution"
+    ],
+    "uses": [
+      [
+        "动词 · 把结果归因于某个原因",
+        "attribute A to B",
+        "We can't attribute the increase to ads alone.",
+        "我们不能把增长全归功于广告。"
+      ],
+      [
+        "名词 · 属性、特征",
+        "a key attribute of something",
+        "Patience is a key attribute of a good coach.",
+        "耐心是优秀教练的重要特质。"
+      ]
+    ],
+    "brief": "动词 · 归因于"
+  },
+  "attribution": {
+    "family": [
+      "attribute",
+      "attribution"
+    ],
+    "translation": "n. 归因、署名",
+    "brief": "n. 归因"
+  },
+  "maintain": {
+    "family": [
+      "maintain",
+      "maintenance",
+      "maintainer"
+    ]
+  },
+  "maintenance": {
+    "family": [
+      "maintain",
+      "maintenance",
+      "maintainer"
+    ]
+  },
+  "maintainer": {
+    "family": [
+      "maintain",
+      "maintenance",
+      "maintainer"
+    ]
+  },
+  "integrate": {
+    "family": [
+      "integrate",
+      "integration"
+    ]
+  },
+  "integration": {
+    "family": [
+      "integrate",
+      "integration"
+    ]
+  },
+  "automate": {
+    "family": [
+      "automate",
+      "automation",
+      "automatic"
+    ]
+  },
+  "automation": {
+    "family": [
+      "automate",
+      "automation",
+      "automatic"
+    ]
+  },
+  "automatic": {
+    "family": [
+      "automate",
+      "automation",
+      "automatic"
+    ]
+  },
+  "compete": {
+    "family": [
+      "compete",
+      "competitive",
+      "competitor",
+      "competition"
+    ]
+  },
+  "competitive": {
+    "family": [
+      "compete",
+      "competitive",
+      "competitor",
+      "competition"
+    ]
+  },
+  "competitor": {
+    "family": [
+      "compete",
+      "competitive",
+      "competitor",
+      "competition"
+    ]
+  },
+  "competition": {
+    "family": [
+      "compete",
+      "competitive",
+      "competitor",
+      "competition"
+    ]
+  },
+  "sustain": {
+    "family": [
+      "sustain",
+      "sustainable",
+      "sustainability"
+    ]
+  },
+  "sustainable": {
+    "family": [
+      "sustain",
+      "sustainable",
+      "sustainability"
+    ]
+  },
+  "sustainability": {
+    "family": [
+      "sustain",
+      "sustainable",
+      "sustainability"
+    ]
+  },
+  "assume": {
+    "family": [
+      "assume",
+      "assumption"
+    ]
+  },
+  "assumption": {
+    "family": [
+      "assume",
+      "assumption"
+    ]
+  },
+  "practice": {
+    "family": [
+      "practice",
+      "practical",
+      "impractical"
+    ]
+  },
+  "practical": {
+    "family": [
+      "practice",
+      "practical",
+      "impractical"
+    ]
+  },
+  "impractical": {
+    "family": [
+      "practice",
+      "practical",
+      "impractical"
+    ]
+  },
+  "execute": {
+    "family": [
+      "execute",
+      "execution"
+    ]
+  },
+  "execution": {
+    "family": [
+      "execute",
+      "execution"
+    ]
+  },
+  "permit": {
+    "family": [
+      "permit",
+      "permission"
+    ]
+  },
+  "permission": {
+    "family": [
+      "permit",
+      "permission"
+    ]
+  },
+  "confirm": {
+    "family": [
+      "confirm",
+      "confirmation"
+    ]
+  },
+  "confirmation": {
+    "family": [
+      "confirm",
+      "confirmation"
+    ]
+  },
+  "resilient": {
+    "family": [
+      "resilient",
+      "resilience",
+      "resiliency"
+    ],
+    "translation": "adj. 遇到困难后能很快恢复的、有弹性的",
+    "brief": "adj. 遇到困难后能很快恢复的",
+    "uses": [
+      [
+        "形容词 · 遇到冲击后能恢复的",
+        "be resilient to something",
+        "The system is resilient to short network outages.",
+        "网络短暂中断后，系统能恢复正常。"
+      ]
+    ]
+  },
+  "resilience": {
+    "family": [
+      "resilient",
+      "resilience",
+      "resiliency"
+    ],
+    "translation": "n. 恢复能力、弹性",
+    "brief": "n. 恢复能力",
+    "uses": [
+      [
+        "名词 · 恢复能力",
+        "build resilience",
+        "Rest helps athletes build resilience.",
+        "休息有助于提高运动员的恢复能力。"
+      ]
+    ]
+  },
+  "resiliency": {
+    "family": [
+      "resilient",
+      "resilience",
+      "resiliency"
+    ],
+    "translation": "n. 恢复能力、弹性",
+    "brief": "n. 恢复能力"
+  },
+  "reproduction": {
+    "family": [
+      "reproduce",
+      "reproduction",
+      "reproductive",
+      "reproducible",
+      "reproducibility"
+    ],
+    "translation": "n. 复制、复制品、生殖",
+    "brief": "名词 · 复制、繁殖"
+  },
+  "reproductive": {
+    "family": [
+      "reproduce",
+      "reproduction",
+      "reproductive",
+      "reproducible",
+      "reproducibility"
+    ],
+    "brief": "形容词 · 繁殖的、生殖的"
+  },
+  "deploy": {
+    "family": [
+      "deploy",
+      "deployment",
+      "redeploy",
+      "redeployment"
+    ],
+    "translation": "v. 部署、调动",
+    "brief": "v. 部署",
+    "uses": [
+      [
+        "动词 · 部署",
+        "deploy something to production",
+        "We deploy changes to production every Friday.",
+        "我们每周五把改动部署到生产环境。"
+      ]
+    ]
+  },
+  "deployment": {
+    "family": [
+      "deploy",
+      "deployment",
+      "redeploy",
+      "redeployment"
+    ],
+    "translation": "n. 部署、调动",
+    "brief": "n. 部署",
+    "uses": [
+      [
+        "名词 · 部署",
+        "roll back a deployment",
+        "We rolled back the deployment after the test failed.",
+        "测试失败后，我们回滚了这次部署。"
+      ]
+    ]
+  },
+  "redeploy": {
+    "family": [
+      "deploy",
+      "deployment",
+      "redeploy",
+      "redeployment"
+    ]
+  },
+  "redeployment": {
+    "family": [
+      "deploy",
+      "deployment",
+      "redeploy",
+      "redeployment"
+    ]
+  },
+  "analyze": {
+    "family": [
+      "analyze",
+      "analysis",
+      "analytical",
+      "analyst",
+      "analytically",
+      "analytics"
+    ]
+  },
+  "analysis": {
+    "family": [
+      "analyze",
+      "analysis",
+      "analytical",
+      "analyst",
+      "analytically"
+    ]
+  },
+  "analytical": {
+    "family": [
+      "analyze",
+      "analysis",
+      "analytical",
+      "analyst",
+      "analytically",
+      "analytics"
+    ]
+  },
+  "analyst": {
+    "family": [
+      "analyze",
+      "analysis",
+      "analytical",
+      "analyst",
+      "analytically",
+      "analytics"
+    ]
+  },
+  "analytically": {
+    "family": [
+      "analyze",
+      "analysis",
+      "analytical",
+      "analyst",
+      "analytically"
+    ]
+  },
+  "create": {
+    "family": [
+      "create",
+      "creation",
+      "creative",
+      "creativity",
+      "creatively",
+      "creator"
+    ]
+  },
+  "creation": {
+    "family": [
+      "create",
+      "creation",
+      "creative",
+      "creativity",
+      "creatively",
+      "creator"
+    ]
+  },
+  "creative": {
+    "family": [
+      "create",
+      "creation",
+      "creative",
+      "creativity",
+      "creatively",
+      "creator"
+    ]
+  },
+  "creativity": {
+    "family": [
+      "create",
+      "creation",
+      "creative",
+      "creativity",
+      "creatively",
+      "creator"
+    ]
+  },
+  "creatively": {
+    "family": [
+      "create",
+      "creation",
+      "creative",
+      "creativity",
+      "creatively",
+      "creator"
+    ]
+  },
+  "creator": {
+    "family": [
+      "create",
+      "creation",
+      "creative",
+      "creativity",
+      "creatively",
+      "creator"
+    ]
+  },
+  "develop": {
+    "family": [
+      "develop",
+      "development",
+      "developer",
+      "developmental"
+    ]
+  },
+  "development": {
+    "family": [
+      "develop",
+      "development",
+      "developer",
+      "developmental"
+    ]
+  },
+  "developer": {
+    "family": [
+      "develop",
+      "development",
+      "developer",
+      "developmental"
+    ]
+  },
+  "developmental": {
+    "family": [
+      "develop",
+      "development",
+      "developer",
+      "developmental"
+    ]
+  },
+  "evaluative": {
+    "family": [
+      "evaluate",
+      "evaluation",
+      "evaluator",
+      "evaluative"
+    ]
+  },
+  "derive": {
+    "family": [
+      "derive",
+      "derivation",
+      "derivative",
+      "derived"
+    ],
+    "uses": [
+      [
+        "动词 · 从某处获得",
+        "derive A from B",
+        "We derive these figures from usage data.",
+        "我们根据使用数据算出这些数字。"
+      ],
+      [
+        "动词 · 源于",
+        "derive from something",
+        "Many English words derive from Latin.",
+        "很多英语单词源自拉丁语。"
+      ]
+    ]
+  },
+  "derivation": {
+    "family": [
+      "derive",
+      "derivation",
+      "derivative",
+      "derived"
+    ]
+  },
+  "derivative": {
+    "family": [
+      "derive",
+      "derivation",
+      "derivative",
+      "derived"
+    ]
+  },
+  "derived": {
+    "family": [
+      "derive",
+      "derivation",
+      "derivative",
+      "derived"
+    ]
+  },
+  "decide": {
+    "family": [
+      "decide",
+      "decision",
+      "decisive",
+      "decisively",
+      "indecisive"
+    ]
+  },
+  "decision": {
+    "family": [
+      "decide",
+      "decision",
+      "decisive",
+      "decisively",
+      "indecisive"
+    ]
+  },
+  "decisive": {
+    "family": [
+      "decide",
+      "decision",
+      "decisive",
+      "decisively",
+      "indecisive"
+    ]
+  },
+  "decisively": {
+    "family": [
+      "decide",
+      "decision",
+      "decisive",
+      "decisively",
+      "indecisive"
+    ]
+  },
+  "indecisive": {
+    "family": [
+      "decide",
+      "decision",
+      "decisive",
+      "decisively",
+      "indecisive"
+    ]
+  },
+  "efficient": {
+    "family": [
+      "efficient",
+      "efficiency",
+      "efficiently",
+      "inefficient"
+    ]
+  },
+  "efficiency": {
+    "family": [
+      "efficient",
+      "efficiency",
+      "efficiently",
+      "inefficient"
+    ]
+  },
+  "efficiently": {
+    "family": [
+      "efficient",
+      "efficiency",
+      "efficiently",
+      "inefficient"
+    ]
+  },
+  "inefficient": {
+    "family": [
+      "efficient",
+      "efficiency",
+      "efficiently",
+      "inefficient"
+    ]
+  },
+  "engage": {
+    "family": [
+      "engage",
+      "engaged",
+      "engagement",
+      "engaging"
+    ]
+  },
+  "engaged": {
+    "family": [
+      "engage",
+      "engaged",
+      "engagement",
+      "engaging"
+    ]
+  },
+  "engagement": {
+    "family": [
+      "engage",
+      "engaged",
+      "engagement",
+      "engaging"
+    ],
+    "translation": "n. 参与、约定、订婚",
+    "brief": "n. 参与",
+    "uses": [
+      [
+        "名词 · 参与程度",
+        "measure engagement",
+        "How do you measure engagement after the first week?",
+        "第一周过后，你们怎么衡量用户参与程度？"
+      ]
+    ]
+  },
+  "engaging": {
+    "family": [
+      "engage",
+      "engaged",
+      "engagement",
+      "engaging"
+    ]
+  },
+  "optimize": {
+    "family": [
+      "optimize",
+      "optimization",
+      "optimizer"
+    ]
+  },
+  "optimization": {
+    "family": [
+      "optimize",
+      "optimization",
+      "optimizer"
+    ]
+  },
+  "optimizer": {
+    "family": [
+      "optimize",
+      "optimization",
+      "optimizer"
+    ]
+  },
+  "implement": {
+    "family": [
+      "implement",
+      "implementation"
+    ],
+    "uses": [
+      [
+        "动词 · 实现某项功能",
+        "implement a feature",
+        "How long will it take to implement this feature?",
+        "实现这个功能需要多久？"
+      ]
+    ]
+  },
+  "implementation": {
+    "family": [
+      "implement",
+      "implementation"
+    ],
+    "translation": "n. 实现、执行",
+    "brief": "n. 实现"
+  },
+  "use": {
+    "family": [
+      "use",
+      "usage",
+      "useful",
+      "useless",
+      "usable",
+      "usability",
+      "user"
+    ],
+    "exclude": [
+      "abuse",
+      "peruse"
+    ]
+  },
+  "usage": {
+    "family": [
+      "use",
+      "usage",
+      "useful",
+      "useless",
+      "usable",
+      "usability",
+      "user"
+    ]
+  },
+  "useful": {
+    "family": [
+      "use",
+      "usage",
+      "useful",
+      "useless",
+      "usable",
+      "usability",
+      "user"
+    ]
+  },
+  "useless": {
+    "family": [
+      "use",
+      "usage",
+      "useful",
+      "useless",
+      "usable",
+      "usability",
+      "user"
+    ]
+  },
+  "usable": {
+    "family": [
+      "use",
+      "usage",
+      "useful",
+      "useless",
+      "usable",
+      "usability",
+      "user"
+    ]
+  },
+  "usability": {
+    "family": [
+      "use",
+      "usage",
+      "useful",
+      "useless",
+      "usable",
+      "usability",
+      "user"
+    ]
+  },
+  "user": {
+    "family": [
+      "use",
+      "usage",
+      "useful",
+      "useless",
+      "usable",
+      "usability",
+      "user"
+    ]
+  },
+  "relevant": {
+    "family": [
+      "relevant",
+      "relevance",
+      "irrelevant"
+    ]
+  },
+  "relevance": {
+    "family": [
+      "relevant",
+      "relevance",
+      "irrelevant"
+    ]
+  },
+  "irrelevant": {
+    "family": [
+      "relevant",
+      "relevance",
+      "irrelevant"
+    ]
+  },
+  "abandon": {
+    "family": [
+      "abandon",
+      "abandonment",
+      "abandoned"
+    ],
+    "uses": [
+      [
+        "动词 · 放弃",
+        "abandon a plan",
+        "We had to abandon the original plan.",
+        "我们只好放弃原来的计划。"
+      ],
+      [
+        "名词 · 无拘无束",
+        "with abandon",
+        "The kids danced with abandon.",
+        "孩子们尽情地跳舞。"
+      ]
+    ]
+  },
+  "abandonment": {
+    "family": [
+      "abandon",
+      "abandonment",
+      "abandoned"
+    ]
+  },
+  "abandoned": {
+    "family": [
+      "abandon",
+      "abandonment",
+      "abandoned"
+    ]
+  },
+  "happy": {
+    "family": [
+      "happy",
+      "happily",
+      "happiness",
+      "unhappy",
+      "unhappiness"
+    ]
+  },
+  "happily": {
+    "family": [
+      "happy",
+      "happily",
+      "happiness",
+      "unhappy",
+      "unhappiness"
+    ]
+  },
+  "happiness": {
+    "family": [
+      "happy",
+      "happily",
+      "happiness",
+      "unhappy",
+      "unhappiness"
+    ]
+  },
+  "unhappy": {
+    "family": [
+      "happy",
+      "happily",
+      "happiness",
+      "unhappy",
+      "unhappiness"
+    ]
+  },
+  "unhappiness": {
+    "family": [
+      "happy",
+      "happily",
+      "happiness",
+      "unhappy",
+      "unhappiness"
+    ]
+  },
+  "act": {
+    "family": [
+      "act",
+      "action",
+      "active",
+      "actively",
+      "activity",
+      "activate",
+      "activation",
+      "inactive"
+    ]
+  },
+  "action": {
+    "family": [
+      "act",
+      "action",
+      "active",
+      "actively",
+      "activity",
+      "activate",
+      "activation",
+      "inactive"
+    ]
+  },
+  "active": {
+    "family": [
+      "act",
+      "action",
+      "active",
+      "actively",
+      "activity",
+      "activate",
+      "activation",
+      "inactive"
+    ]
+  },
+  "actively": {
+    "family": [
+      "act",
+      "action",
+      "active",
+      "actively",
+      "activity",
+      "activate",
+      "activation",
+      "inactive"
+    ]
+  },
+  "activity": {
+    "family": [
+      "act",
+      "action",
+      "active",
+      "actively",
+      "activity",
+      "activate",
+      "activation",
+      "inactive"
+    ]
+  },
+  "achieve": {
+    "family": [
+      "achieve",
+      "achievement",
+      "achievable"
+    ]
+  },
+  "achievement": {
+    "family": [
+      "achieve",
+      "achievement",
+      "achievable"
+    ]
+  },
+  "achievable": {
+    "family": [
+      "achieve",
+      "achievement",
+      "achievable"
+    ]
+  },
+  "onboard": {
+    "family": [
+      "onboard",
+      "onboarding"
+    ],
+    "translation": "v. 引导新用户上手、帮助新员工入职",
+    "brief": "v. 引导新用户上手"
+  },
+  "onboarding": {
+    "family": [
+      "onboard",
+      "onboarding"
+    ],
+    "translation": "n. 新用户引导、入职培训",
+    "brief": "n. 新用户引导",
+    "uses": [
+      [
+        "名词 · 新用户引导",
+        "simplify onboarding",
+        "We simplified onboarding so teams could start sooner.",
+        "我们简化了引导流程，让团队更快上手。"
+      ]
+    ]
+  },
+  "contribute": {
+    "family": [
+      "contribute",
+      "contribution",
+      "contributor"
+    ]
+  },
+  "contribution": {
+    "family": [
+      "contribute",
+      "contribution",
+      "contributor"
+    ]
+  },
+  "contributor": {
+    "family": [
+      "contribute",
+      "contribution",
+      "contributor"
+    ]
+  },
+  "perform": {
+    "family": [
+      "perform",
+      "performance",
+      "performer"
+    ]
+  },
+  "performance": {
+    "family": [
+      "perform",
+      "performance",
+      "performer"
+    ]
+  },
+  "performer": {
+    "family": [
+      "perform",
+      "performance",
+      "performer"
+    ]
+  },
+  "define": {
+    "family": [
+      "define",
+      "definition",
+      "definite",
+      "definitely"
+    ]
+  },
+  "definition": {
+    "family": [
+      "define",
+      "definition",
+      "definite",
+      "definitely"
+    ]
+  },
+  "definite": {
+    "family": [
+      "define",
+      "definition",
+      "definite",
+      "definitely"
+    ]
+  },
+  "definitely": {
+    "family": [
+      "define",
+      "definition",
+      "definite",
+      "definitely"
+    ]
+  },
+  "significant": {
+    "family": [
+      "significant",
+      "significance",
+      "significantly",
+      "insignificant"
+    ]
+  },
+  "significance": {
+    "family": [
+      "significant",
+      "significance",
+      "significantly",
+      "insignificant"
+    ]
+  },
+  "significantly": {
+    "family": [
+      "significant",
+      "significance",
+      "significantly",
+      "insignificant"
+    ]
+  },
+  "insignificant": {
+    "family": [
+      "significant",
+      "significance",
+      "significantly",
+      "insignificant"
+    ]
+  },
+  "communicate": {
+    "family": [
+      "communicate",
+      "communication",
+      "communicative",
+      "communicator"
+    ]
+  },
+  "communication": {
+    "family": [
+      "communicate",
+      "communication",
+      "communicative",
+      "communicator"
+    ]
+  },
+  "communicative": {
+    "family": [
+      "communicate",
+      "communication",
+      "communicative",
+      "communicator"
+    ]
+  },
+  "communicator": {
+    "family": [
+      "communicate",
+      "communication",
+      "communicative",
+      "communicator"
+    ]
+  },
+  "innovate": {
+    "family": [
+      "innovate",
+      "innovation",
+      "innovative",
+      "innovator"
+    ]
+  },
+  "innovation": {
+    "family": [
+      "innovate",
+      "innovation",
+      "innovative",
+      "innovator"
+    ]
+  },
+  "innovative": {
+    "family": [
+      "innovate",
+      "innovation",
+      "innovative",
+      "innovator"
+    ]
+  },
+  "innovator": {
+    "family": [
+      "innovate",
+      "innovation",
+      "innovative",
+      "innovator"
+    ]
+  },
+  "adapt": {
+    "family": [
+      "adapt",
+      "adaptation",
+      "adaptable",
+      "adaptability"
+    ]
+  },
+  "adaptation": {
+    "family": [
+      "adapt",
+      "adaptation",
+      "adaptable",
+      "adaptability"
+    ]
+  },
+  "adaptable": {
+    "family": [
+      "adapt",
+      "adaptation",
+      "adaptable",
+      "adaptability"
+    ]
+  },
+  "adaptability": {
+    "family": [
+      "adapt",
+      "adaptation",
+      "adaptable",
+      "adaptability"
+    ]
+  },
+  "test": {
+    "family": [
+      "test",
+      "tester",
+      "testable",
+      "testing"
+    ]
+  },
+  "tester": {
+    "family": [
+      "test",
+      "tester",
+      "testable",
+      "testing"
+    ]
+  },
+  "testable": {
+    "family": [
+      "test",
+      "tester",
+      "testable",
+      "testing"
+    ]
+  },
+  "testing": {
+    "family": [
+      "test",
+      "tester",
+      "testable",
+      "testing"
+    ]
+  },
+  "learn": {
+    "family": [
+      "learn",
+      "learner",
+      "learning"
+    ]
+  },
+  "learner": {
+    "family": [
+      "learn",
+      "learner",
+      "learning"
+    ]
+  },
+  "learning": {
+    "family": [
+      "learn",
+      "learner",
+      "learning"
+    ]
+  },
+  "reliably": {
+    "family": [
+      "rely",
+      "reliable",
+      "reliability",
+      "reliably",
+      "unreliable"
+    ]
+  },
+  "unreliable": {
+    "family": [
+      "rely",
+      "reliable",
+      "reliability",
+      "reliably",
+      "unreliable"
+    ]
+  },
+  "apply": {
+    "family": [
+      "apply",
+      "application",
+      "applicant",
+      "applicable"
+    ],
+    "exclude": [
+      "appliance"
+    ]
+  },
+  "application": {
+    "family": [
+      "apply",
+      "application",
+      "applicant",
+      "applicable"
+    ]
+  },
+  "applicant": {
+    "family": [
+      "apply",
+      "application",
+      "applicant",
+      "applicable"
+    ]
+  },
+  "applicable": {
+    "family": [
+      "apply",
+      "application",
+      "applicant",
+      "applicable"
+    ]
+  },
+  "latency": {
+    "translation": "n. 延迟、潜伏期",
+    "brief": "n. 延迟",
+    "uses": [
+      [
+        "名词 · 延迟",
+        "reduce latency",
+        "We cached the results to reduce latency.",
+        "我们缓存了结果来降低延迟。"
+      ]
+    ]
+  },
+  "benchmark": {
+    "translation": "n. 基准、基准测试",
+    "brief": "n. 基准",
+    "uses": [
+      [
+        "名词 · 衡量表现的标准",
+        "set a benchmark for something",
+        "The first test set a benchmark for future releases.",
+        "首次测试为后续版本确定了比较基准。"
+      ],
+      [
+        "动词 · 对照基准测评",
+        "benchmark A against B",
+        "We benchmark each release against the previous one.",
+        "我们把每个版本和上一版做性能对比。"
+      ]
+    ]
+  },
+  "flaky": {
+    "translation": "adj. 不稳定的、不可靠的、易剥落的",
+    "brief": "adj. 不稳定的",
+    "uses": [
+      [
+        "形容词 · 时好时坏的",
+        "a flaky test",
+        "A flaky test can pass without any code changes.",
+        "不稳定的测试有时不改代码也能通过。"
+      ]
+    ]
+  },
+  "sign in": {
+    "translation": "v. 登录、签到",
+    "brief": "v. 登录",
+    "uses": [
+      [
+        "动词短语 · 登录",
+        "sign in with + 方式",
+        "Can I sign in with my work email?",
+        "能用工作邮箱登录吗？"
+      ]
+    ]
+  },
+  "sign up": {
+    "translation": "v. 注册、报名",
+    "brief": "v. 注册",
+    "uses": [
+      [
+        "动词短语 · 报名",
+        "sign up for something",
+        "I signed up for the workshop.",
+        "我报名参加了这次工作坊。"
+      ]
+    ]
+  },
+  "log in": {
+    "translation": "v. 登录",
+    "brief": "v. 登录"
+  },
+  "follow up": {
+    "translation": "v. 跟进、追问",
+    "brief": "v. 跟进",
+    "uses": [
+      [
+        "动词短语 · 跟进",
+        "follow up with someone about something",
+        "I'll follow up with Sam about the demo.",
+        "我会找 Sam 跟进演示的事。"
+      ]
+    ]
+  },
+  "roll out": {
+    "translation": "v. 推出、逐步上线",
+    "brief": "v. 推出",
+    "uses": [
+      [
+        "动词短语 · 逐步推出",
+        "roll something out to someone",
+        "We rolled the update out to ten teams.",
+        "我们向十个团队推送了这次更新。"
+      ]
+    ]
+  },
+  "trade-off": {
+    "translation": "n. 权衡、取舍",
+    "brief": "n. 权衡",
+    "uses": [
+      [
+        "名词 · 取舍",
+        "a trade-off between A and B",
+        "There's a trade-off between speed and accuracy.",
+        "速度和准确性之间需要取舍。"
+      ]
+    ]
+  },
+  "fallback": {
+    "translation": "n. 备用方案",
+    "brief": "n. 备用方案"
+  },
+  "handoff": {
+    "translation": "n. 交接、移交",
+    "brief": "n. 交接"
+  },
+  "friction": {
+    "translation": "n. 阻力、摩擦",
+    "brief": "n. 阻力"
+  },
+  "api": {
+    "translation": "n. 应用程序编程接口",
+    "brief": "n. 应用程序编程接口"
+  },
+  "ai": {
+    "translation": "n. 人工智能",
+    "brief": "n. 人工智能"
+  },
+  "llm": {
+    "translation": "n. 大语言模型、法学硕士",
+    "brief": "n. 大语言模型"
+  },
+  "session": {
+    "uses": [
+      [
+        "名词 · 登录会话",
+        "reuse a session",
+        "Can the agent reuse my existing session?",
+        "Agent 能复用我现在的登录会话吗？"
+      ],
+      [
+        "名词 · 一次活动",
+        "a training session",
+        "Our next training session starts at noon.",
+        "我们下一次训练中午开始。"
+      ]
+    ]
+  },
+  "screen": {
+    "uses": [
+      [
+        "名词 · 屏幕",
+        "share your screen",
+        "Could you share your screen for a second?",
+        "能共享一下你的屏幕吗？"
+      ],
+      [
+        "动词 · 筛选",
+        "screen someone for something",
+        "We screen applicants for relevant experience.",
+        "我们会筛选有相关经验的申请人。"
+      ],
+      [
+        "名词 · 篮球掩护",
+        "set a screen for someone",
+        "She set a screen for the point guard.",
+        "她给控球后卫做了掩护。"
+      ]
+    ]
+  },
+  "run": {
+    "uses": [
+      [
+        "动词 · 运行、执行",
+        "run a test",
+        "Let's run the test on a clean machine.",
+        "我们在干净的环境里跑一次测试吧。"
+      ],
+      [
+        "动词 · 跑步",
+        "run + 距离",
+        "I run five miles every Sunday.",
+        "我每周日跑五英里。"
+      ],
+      [
+        "动词 · 经营",
+        "run a business",
+        "They run a small design agency.",
+        "他们经营着一家小型设计公司。"
+      ],
+      [
+        "名词 · 一次运行",
+        "on the first run",
+        "The script failed on the first run.",
+        "脚本第一次运行就失败了。"
+      ]
+    ],
+    "exclude": [
+      "runnel",
+      "runproof"
+    ]
+  },
+  "bondholder": {
+    "example": "The bondholder receives interest twice a year."
+  },
+  "disorganize": {
+    "example": "A sudden change of venue could disorganize the entire event."
+  },
+  "incoherence": {
+    "example": "The editor pointed out the incoherence of the final chapter."
+  },
+  "conveyancer": {
+    "example": "Our conveyancer checked the documents before the sale."
+  },
+  "mountebank": {
+    "example": "The supposed healer turned out to be a mountebank."
+  },
+  "covariation": {
+    "example": "The chart shows covariation between temperature and demand."
+  },
+  "freeload": {
+    "example": "He expected to freeload on his friends all summer."
+  },
+  "interpellate": {
+    "example": "Members may interpellate the minister about the new policy."
+  },
+  "decile": {
+    "example": "The fastest decile of users finished in under a minute."
+  },
+  "eurocurrency": {
+    "example": "A dollar deposit in London is an example of eurocurrency."
+  },
+  "improvidence": {
+    "example": "His improvidence left him with no savings for the winter."
+  },
+  "venturer": {
+    "example": "Each joint venturer contributed an equal share of the capital."
+  },
+  "destine": {
+    "example": "Does a single mistake destine a project to fail?"
+  },
+  "schoolchild": {
+    "example": "Every schoolchild in the village knows that story."
+  },
+  "billow": {
+    "example": "We watched the sails billow in the wind."
+  },
+  "emblazon": {
+    "example": "They plan to emblazon the club logo on every shirt."
+  },
+  "windrow": {
+    "example": "The farmer raked the hay into a long windrow."
+  },
+  "perplex": {
+    "example": "The contradictory results continue to perplex the team."
+  },
+  "embroil": {
+    "example": "I didn't want to embroil her in a dispute over money."
+  },
+  "skitter": {
+    "example": "We heard something skitter across the roof."
+  },
+  "gobbler": {
+    "example": "The wild turkey we spotted was a large gobbler."
+  },
+  "framer": {
+    "example": "A local framer helped me choose a frame for the print."
+  },
+  "scrunch": {
+    "example": "Don't scrunch the receipt into a ball."
+  },
+  "haunch": {
+    "example": "The dog rested its chin on its haunch."
+  },
+  "souffle": {
+    "example": "The cheese souffle rose beautifully in the oven.",
+    "translation": "n. 舒芙蕾、杂音",
+    "brief": "n. 舒芙蕾"
+  },
+  "chomp": {
+    "example": "We watched the horses chomp on fresh grass."
+  },
+  "nonsignificant": {
+    "example": "The difference between the groups was statistically nonsignificant."
+  },
+  "skinless": {
+    "example": "The recipe calls for two skinless chicken breasts."
+  },
+  "unhook": {
+    "example": "Please unhook the trailer before you park."
+  },
+  "naysayer": {
+    "example": "Even the loudest naysayer admitted the prototype worked."
+  },
+  "encrust": {
+    "example": "Salt crystals gradually encrust the rocks along the shore."
+  },
+  "regale": {
+    "example": "She used to regale us with stories of her travels."
+  },
+  "misstate": {
+    "example": "I don't want to misstate the results of the study."
+  },
+  "enmesh": {
+    "example": "The agreement could enmesh us in a long legal dispute."
+  },
+  "underpay": {
+    "example": "Small businesses sometimes underpay their most experienced staff."
+  },
+  "congregant": {
+    "example": "A congregant volunteered to organize the donations."
+  },
+  "fluster": {
+    "example": "A tough question can fluster even an experienced speaker."
+  },
+  "anglian": {
+    "example": "The museum displays pottery from the Anglian period."
+  },
+  "bullhorn": {
+    "example": "The coach used a bullhorn to address the crowd."
+  },
+  "inquirer": {
+    "example": "The receptionist asked the inquirer to leave a number."
+  },
+  "sideburn": {
+    "example": "The barber trimmed one sideburn a little too short."
+  },
+  "preoccupy": {
+    "example": "Questions about funding still preoccupy the board."
+  },
+  "kudzu": {
+    "example": "The fence was almost hidden under a blanket of kudzu."
+  },
+  "mismanage": {
+    "example": "A small team can easily mismanage a sudden surge in orders."
+  },
+  "vicissitude": {
+    "example": "Their friendship survived every vicissitude of fortune."
+  },
+  "shantytown": {
+    "example": "A shantytown grew up beside the railway tracks."
+  },
+  "busload": {
+    "example": "A busload of fans arrived just before kickoff."
+  },
+  "bespeak": {
+    "example": "The carefully restored windows bespeak an attention to detail."
+  },
+  "pleasantry": {
+    "example": "He opened with a brief pleasantry about the weather."
+  },
+  "bleep": {
+    "example": "The station had to bleep out part of the interview."
+  },
+  "arraign": {
+    "example": "The court will arraign the defendant on Monday."
+  },
+  "underachieve": {
+    "example": "Even talented students can underachieve without support."
+  },
+  "unilateralism": {
+    "example": "The debate focused on the limits of unilateralism."
+  },
+  "worktable": {
+    "example": "She spread the drawings across the worktable."
+  },
+  "adoptee": {
+    "example": "As an adult adoptee, he wanted to trace his family history."
+  },
+  "dimness": {
+    "example": "In the dimness of the hall, I could barely see the door."
+  },
+  "quilter": {
+    "example": "An experienced quilter showed me how to join the squares."
+  },
+  "murk": {
+    "example": "A pair of headlights appeared through the murk."
+  },
+  "harangue": {
+    "example": "We had to sit through a long harangue about punctuality."
+  },
+  "columbine": {
+    "example": "A purple columbine grew beside the path."
+  },
+  "tomatillo": {
+    "example": "Peel the husk off each tomatillo before rinsing it.",
+    "pattern": "tomatillo salsa · 酸浆番茄莎莎酱"
+  },
+  "barrette": {
+    "example": "She pinned her hair back with a silver barrette."
+  },
+  "propound": {
+    "example": "The researchers propound a new theory of language acquisition."
+  },
+  "conferee": {
+    "example": "Each conferee received a copy of the agenda."
+  },
+  "tousle": {
+    "example": "A gust of wind was enough to tousle my hair."
+  },
+  "misstatement": {
+    "example": "The company corrected a misstatement in its annual report."
+  },
+  "nurturance": {
+    "example": "The study examined the role of parental nurturance."
+  },
+  "brouhaha": {
+    "example": "I missed the whole brouhaha over the name change."
+  },
+  "blessedly": {
+    "example": "The train was blessedly quiet that morning."
+  },
+  "swelter": {
+    "example": "Commuters swelter on the platform every summer."
+  },
+  "hap": {
+    "example": "By good hap, we found a room for the night."
+  },
+  "luxuriate": {
+    "example": "We had time to luxuriate in the warm water."
+  },
+  "pockmark": {
+    "example": "A small pockmark was still visible on the surface."
+  },
+  "sashay": {
+    "example": "We watched the dancers sashay across the stage."
+  },
+  "dinette": {
+    "example": "The apartment has a small dinette next to the kitchen."
+  },
+  "ennoble": {
+    "example": "The poet believed that honest work could ennoble us."
+  },
+  "giblet": {
+    "example": "The chef served the turkey with giblet gravy.",
+    "pattern": "giblet gravy · 用禽类内脏做的肉汁"
+  },
+  "hobnob": {
+    "example": "Guests had a chance to hobnob with the performers."
+  },
+  "misquote": {
+    "example": "Let me check the transcript so I don't misquote you."
+  },
+  "varmint": {
+    "example": "Something dug up my garden, but I never saw the varmint."
+  },
+  "bleary": {
+    "example": "We arrived at the airport with bleary eyes."
+  },
+  "snuffle": {
+    "example": "I could hear the dog snuffle around the door."
+  },
+  "obstructionist": {
+    "example": "Critics described the delay as an obstructionist tactic."
+  },
+  "snowfield": {
+    "example": "We crossed a wide snowfield before reaching the summit."
+  },
+  "primly": {
+    "example": "She sat primly with her hands in her lap."
+  },
+  "splutter": {
+    "example": "The engine began to splutter as we climbed the hill."
+  },
+  "chenille": {
+    "example": "The sofa was covered in soft blue chenille."
+  },
+  "skybox": {
+    "example": "We watched the game from a skybox above the stands."
+  },
+  "emaciate": {
+    "example": "Prolonged illness can emaciate an animal."
+  },
+  "crampon": {
+    "example": "One crampon came loose on the descent."
+  },
+  "overspend": {
+    "example": "It's easy to overspend when you're traveling."
+  },
+  "browny": {
+    "example": "The leaves turned a browny shade of red."
+  },
+  "scoutmaster": {
+    "example": "The scoutmaster taught us how to pitch a tent."
+  },
+  "casualness": {
+    "example": "I was surprised by the casualness of his reply."
+  },
+  "ordinariness": {
+    "example": "The ordinariness of the scene made it feel real."
+  },
+  "cornstalk": {
+    "example": "A single cornstalk stood taller than the fence."
+  },
+  "flab": {
+    "example": "The editor cut the flab from the opening paragraph."
+  },
+  "testator": {
+    "example": "The testator signed the will in front of two witnesses."
+  },
+  "avow": {
+    "example": "Few were willing to avow their support in public."
+  },
+  "militate": {
+    "example": "High costs militate against an early launch."
+  },
+  "shamble": {
+    "example": "I watched the sleepy dog shamble into the kitchen."
+  },
+  "caftan": {
+    "example": "She wore a loose cotton caftan."
+  },
+  "incontinent": {
+    "example": "The elderly dog had become incontinent."
+  },
+  "redcoat": {
+    "example": "An actor dressed as a redcoat led the tour."
+  },
+  "overstuff": {
+    "example": "Try not to overstuff the suitcase."
+  },
+  "stanchion": {
+    "example": "A rope ran from one stanchion to the next."
+  },
+  "hightail": {
+    "example": "We had to hightail it back to the station."
+  },
+  "delphinium": {
+    "example": "A tall blue delphinium grew by the wall."
+  },
+  "burgeon": {
+    "example": "New businesses began to burgeon along the waterfront."
+  },
+  "roust": {
+    "example": "It took two alarms to roust me out of bed."
+  },
+  "phobic": {
+    "example": "He became phobic about flying after a rough trip."
+  },
+  "seersucker": {
+    "example": "He wore a light seersucker jacket."
+  },
+  "potshot": {
+    "example": "The columnist took a potshot at the mayor."
+  },
+  "rhapsodize": {
+    "example": "My friends still rhapsodize about that meal."
+  },
+  "catcall": {
+    "example": "A loud catcall interrupted the speech."
+  },
+  "micrograph": {
+    "example": "The micrograph shows the structure of a single cell."
+  },
+  "snowsuit": {
+    "example": "She zipped the baby into a warm snowsuit."
+  },
+  "distend": {
+    "example": "Gas can distend the walls of the stomach."
+  },
+  "snowbound": {
+    "example": "We were snowbound in a mountain cabin for two days."
+  },
+  "underplay": {
+    "example": "We shouldn't underplay the cost of switching providers."
+  },
+  "feminize": {
+    "example": "Some speakers feminize the job title by adding a suffix."
+  },
+  "overflight": {
+    "example": "The airline requested permission for an overflight."
+  },
+  "stockpot": {
+    "example": "Bring the water to a boil in a large stockpot."
+  },
+  "conventioneer": {
+    "example": "Each conventioneer received a badge at the door."
+  },
+  "parochialism": {
+    "example": "The writer criticized the parochialism of the local press."
+  },
+  "disembody": {
+    "example": "A recording can seem to disembody a familiar voice."
+  },
+  "mystification": {
+    "example": "To my mystification, the empty folder kept reappearing."
+  },
+  "angstrom": {
+    "example": "An angstrom is one tenth of a nanometer."
+  },
+  "intuit": {
+    "example": "Users shouldn't have to intuit how the settings work."
+  },
+  "seclude": {
+    "example": "She decided to seclude herself for a week to finish the book."
+  },
+  "teakettle": {
+    "example": "The teakettle began to whistle."
+  },
+  "disparagement": {
+    "example": "Criticism of an idea need not involve personal disparagement."
+  },
+  "tippet": {
+    "example": "The old portrait shows a woman wearing a fur tippet."
+  },
+  "chiasmus": {
+    "example": "The phrase reverses the order of the words to create a chiasmus."
+  },
+  "webhook": {
+    "translation": "n. 事件通知接口",
+    "brief": "n. 事件发生时自动发送通知的接口",
+    "pattern": "trigger a webhook · 触发通知"
+  },
+  "tokenizer": {
+    "translation": "n. 分词器",
+    "brief": "n. 分词器",
+    "pattern": "use the same tokenizer · 使用同一个分词器"
+  },
+  "pretraining": {
+    "translation": "n. 预训练",
+    "brief": "n. 预训练",
+    "pattern": "during pretraining · 在预训练期间"
+  },
+  "agentic": {
+    "translation": "adj. 能自主选择后续动作的",
+    "brief": "adj. 能自主决定后续动作的",
+    "family": [
+      "agentic",
+      "agent",
+      "agency"
+    ],
+    "pattern": "an agentic workflow · 由 Agent 自主选择后续步骤的工作流"
+  },
+  "rerank": {
+    "translation": "v. 重新排序",
+    "brief": "v. 重新排列候选结果",
+    "pattern": "rerank the search results · 对搜索结果重新排序"
+  },
+  "toolchain": {
+    "translation": "n. 工具链",
+    "brief": "n. 工具链",
+    "pattern": "set up the toolchain · 搭建工具链"
+  },
+  "serverless": {
+    "translation": "adj. 无需自行管理服务器的",
+    "brief": "adj. 无需自行管理服务器的",
+    "pattern": "a serverless function · 无服务器函数"
+  },
+  "sandboxing": {
+    "translation": "n. 沙箱隔离",
+    "brief": "n. 沙箱隔离",
+    "pattern": "enable sandboxing · 启用沙箱隔离"
+  },
+  "changelog": {
+    "translation": "n. 变更记录",
+    "brief": "n. 变更记录",
+    "pattern": "check the changelog · 查看变更记录"
+  },
+  "downforce": {
+    "translation": "n. 下压力",
+    "brief": "n. 下压力",
+    "pattern": "generate more downforce · 产生更大的下压力"
+  },
+  "virality": {
+    "translation": "n. 用户主动分享带来的传播",
+    "brief": "n. 用户主动分享带来的传播",
+    "pattern": "measure virality · 衡量用户自发传播的程度"
+  },
+  "backlink": {
+    "translation": "n. 反向链接",
+    "brief": "n. 反向链接",
+    "pattern": "earn a backlink from a blog · 让一篇博客文章链接到自己的网站"
+  },
+  "sitemap": {
+    "translation": "n. 网站地图",
+    "brief": "n. 网站地图",
+    "pattern": "submit a sitemap · 提交网站地图"
+  },
+  "screencast": {
+    "translation": "n. 屏幕演示录像",
+    "brief": "n. 屏幕演示录像",
+    "pattern": "record a screencast · 录制屏幕演示"
+  },
+  "deadlift": {
+    "translation": "n. 硬拉",
+    "brief": "n. 硬拉",
+    "pattern": "a conventional deadlift · 传统硬拉"
+  },
+  "touchpoint": {
+    "translation": "n. 用户与产品的一次接触",
+    "brief": "n. 用户与产品的一次接触"
+  },
+  "cache": {
+    "translation": "n. 缓存、隐蔽的储藏处",
+    "brief": "n. 缓存",
+    "uses": [
+      [
+        "动词 · 缓存",
+        "cache the results",
+        "Can we cache the results for five minutes?",
+        "我们能把结果缓存五分钟吗？"
+      ]
+    ],
+    "family": [
+      "cache",
+      "caching",
+      "cached"
+    ]
+  },
+  "caching": {
+    "translation": "n. 缓存机制",
+    "brief": "n. 缓存机制",
+    "uses": [
+      [
+        "名词 · 缓存机制",
+        "enable caching",
+        "We enabled caching to speed up repeat visits.",
+        "我们启用了缓存，让用户再次访问时加载得更快。"
+      ]
+    ],
+    "family": [
+      "cache",
+      "caching",
+      "cached"
+    ]
+  },
+  "calisthenics": {
+    "translation": "n. 徒手健身、健身操",
+    "brief": "n. 徒手健身",
+    "uses": [
+      [
+        "名词 · 徒手健身",
+        "do calisthenics",
+        "I do calisthenics at the park before work.",
+        "我上班前会在公园做徒手训练。"
+      ]
+    ],
+    "family": [
+      "calisthenics",
+      "calisthenic"
+    ]
+  },
+  "analytics": {
+    "translation": "n. 数据分析",
+    "brief": "n. 数据分析",
+    "uses": [
+      [
+        "名词 · 数据分析",
+        "product analytics",
+        "We use product analytics to spot where users drop off.",
+        "我们通过产品数据分析找出用户在哪一步流失。"
+      ]
+    ],
+    "family": [
+      "analytics",
+      "analyze",
+      "analyst",
+      "analytical"
+    ]
+  },
+  "gassed": {
+    "translation": "adj. 筋疲力尽的",
+    "brief": "adj. 筋疲力尽的",
+    "uses": [
+      [
+        "形容词 · 累得没力气",
+        "be completely gassed",
+        "I was completely gassed after the last set.",
+        "最后一组做完我已经累瘫了。"
+      ]
+    ],
+    "family": [
+      "gassed",
+      "gas"
+    ]
+  },
+  "routing": {
+    "translation": "n. 路由选择",
+    "brief": "n. 路由选择",
+    "uses": [
+      [
+        "名词 · 路由选择",
+        "request routing",
+        "We changed how request routing works.",
+        "我们调整了请求的路由方式。"
+      ]
+    ],
+    "family": [
+      "routing",
+      "route",
+      "router"
+    ]
+  },
+  "relevant to": {
+    "translation": "prep. 与…有关",
+    "brief": "prep. 与…有关"
+  },
+  "conversion rate": {
+    "translation": "n. 转化率",
+    "brief": "n. 转化率",
+    "uses": [
+      [
+        "名词 · 转化率",
+        "improve the conversion rate",
+        "Did the shorter form improve the conversion rate?",
+        "缩短表单后，转化率提高了吗？"
+      ]
+    ]
+  },
+  "cached": {
+    "family": [
+      "cache",
+      "caching",
+      "cached"
+    ]
+  },
+  "calisthenic": {
+    "family": [
+      "calisthenics",
+      "calisthenic"
+    ]
+  },
+  "route": {
+    "family": [
+      "routing",
+      "route",
+      "router"
+    ]
+  },
+  "router": {
+    "family": [
+      "routing",
+      "route",
+      "router"
+    ]
+  },
+  "gas": {
+    "family": [
+      "gassed",
+      "gas"
+    ]
+  },
+  "agent": {
+    "family": [
+      "agentic",
+      "agent",
+      "agency"
+    ]
+  },
+  "agency": {
+    "family": [
+      "agentic",
+      "agent",
+      "agency"
+    ]
+  },
+  "bargainer": {
+    "example": "You'll need to be a tough bargainer to get a better price."
+  },
+  "profitless": {
+    "example": "The discussion soon became a profitless argument."
+  },
+  "consign": {
+    "example": "Don't consign the old laptop to the trash just yet."
+  },
+  "granulate": {
+    "example": "The machine can granulate the dried material in seconds."
+  },
+  "ingrain": {
+    "example": "Regular practice helps ingrain the new habit."
+  },
+  "whir": {
+    "example": "I could hear the whir of a fan."
+  },
+  "mortify": {
+    "example": "It would mortify me to forget her name again."
+  },
+  "sheathe": {
+    "example": "Remember to sheathe the blade after use."
+  },
+  "hereinafter": {
+    "example": "The two companies are hereinafter referred to as the partners."
+  },
+  "straggle": {
+    "example": "A few late arrivals began to straggle in."
+  },
+  "splashy": {
+    "example": "They announced the product with a splashy video."
+  },
+  "winnow": {
+    "example": "We need to winnow the list down to five names."
+  },
+  "unhinge": {
+    "example": "Even a small setback seemed to unhinge him."
+  },
+  "pervasiveness": {
+    "example": "The survey revealed the pervasiveness of the problem."
+  },
+  "nastiness": {
+    "example": "I was shocked by the nastiness of the comments."
+  },
+  "hoarsely": {
+    "example": "He whispered hoarsely from the back of the room."
+  },
+  "braise": {
+    "example": "We usually braise the meat in red wine."
+  },
+  "impute": {
+    "example": "It's unfair to impute bad motives to a colleague."
+  },
+  "eviscerate": {
+    "example": "The proposed cuts would eviscerate the research program."
+  },
+  "impassively": {
+    "example": "She listened impassively as the votes were counted."
+  },
+  "uncomprehending": {
+    "example": "He gave me an uncomprehending stare."
+  },
+  "efface": {
+    "example": "Years of rain can efface the lettering on the stone."
+  },
+  "wreathe": {
+    "example": "Clouds often wreathe the summit in the morning."
+  },
+  "sourly": {
+    "example": "He smiled sourly and changed the subject."
+  },
+  "lamely": {
+    "example": "I tried rather lamely to explain the delay."
+  },
+  "inescapably": {
+    "example": "The two decisions are inescapably linked."
+  },
+  "providential": {
+    "example": "A providential change in the weather saved our trip."
+  },
+  "overtax": {
+    "example": "Too many requests at once can overtax the server."
+  },
+  "gruffly": {
+    "example": "The driver answered gruffly and shut the door."
+  },
+  "toehold": {
+    "example": "A small contract gave us a toehold in the market."
+  },
+  "tantalizingly": {
+    "example": "We came tantalizingly close to breaking the record."
+  },
+  "benignly": {
+    "example": "The old man smiled benignly at the children."
+  },
+  "dumbly": {
+    "example": "I stared dumbly at the empty screen."
+  },
+  "listlessly": {
+    "example": "The dog lay listlessly on the porch."
+  },
+  "dinky": {
+    "example": "Our first office was a dinky room above a shop."
+  },
+  "forlornly": {
+    "example": "She looked forlornly at the last train pulling away."
+  },
+  "moralize": {
+    "example": "I came here to listen, not to moralize."
+  },
+  "thunk": {
+    "example": "The book landed with a dull thunk."
+  },
+  "inextricable": {
+    "example": "The history of the town is inextricable from that of the port."
+  },
+  "expansively": {
+    "example": "He spoke expansively about his plans for the summer."
+  },
+  "fretful": {
+    "example": "The baby grew fretful as the flight wore on."
+  },
+  "undisguised": {
+    "example": "She greeted the news with undisguised delight."
+  },
+  "palpably": {
+    "example": "The room was palpably tense before the announcement."
+  },
+  "sophisticate": {
+    "example": "He was a city sophisticate with a taste for jazz."
+  },
+  "demurely": {
+    "example": "She smiled demurely and took her seat."
+  },
+  "untrammeled": {
+    "example": "The proposal would give the board untrammeled power."
+  },
+  "daintily": {
+    "example": "The cat stepped daintily over the puddle."
+  },
+  "unbend": {
+    "example": "I tried to unbend the twisted wire."
+  },
+  "dropper": {
+    "example": "Use the dropper to transfer a little blue ink."
+  },
+  "recode": {
+    "example": "We had to recode the survey responses before the analysis."
+  },
+  "billowy": {
+    "example": "She wore a billowy white shirt.",
+    "pattern": "billowy clouds · 翻滚的云团"
+  },
+  "wanly": {
+    "example": "He smiled wanly and waved goodbye."
+  },
+  "jauntily": {
+    "example": "She walked jauntily down the street."
+  },
+  "discrepant": {
+    "example": "The two studies produced discrepant results."
+  },
+  "morosely": {
+    "example": "He stared morosely out of the window."
+  },
+  "succeed": {
+    "family": [
+      "succeed",
+      "success",
+      "successful",
+      "successfully",
+      "unsuccessful"
+    ]
+  },
+  "success": {
+    "family": [
+      "succeed",
+      "success",
+      "successful",
+      "successfully",
+      "unsuccessful"
+    ]
+  },
+  "successful": {
+    "family": [
+      "succeed",
+      "success",
+      "successful",
+      "successfully",
+      "unsuccessful"
+    ]
+  },
+  "successfully": {
+    "family": [
+      "succeed",
+      "success",
+      "successful",
+      "successfully",
+      "unsuccessful"
+    ]
+  },
+  "unsuccessful": {
+    "family": [
+      "succeed",
+      "success",
+      "successful",
+      "successfully",
+      "unsuccessful"
+    ]
+  },
+  "beauty": {
+    "family": [
+      "beauty",
+      "beautiful",
+      "beautifully",
+      "beautify"
+    ]
+  },
+  "beautiful": {
+    "family": [
+      "beauty",
+      "beautiful",
+      "beautifully",
+      "beautify"
+    ]
+  },
+  "beautifully": {
+    "family": [
+      "beauty",
+      "beautiful",
+      "beautifully",
+      "beautify"
+    ]
+  },
+  "beautify": {
+    "family": [
+      "beauty",
+      "beautiful",
+      "beautifully",
+      "beautify"
+    ]
+  },
+  "safe": {
+    "family": [
+      "safe",
+      "safety",
+      "safely",
+      "unsafe"
+    ]
+  },
+  "safety": {
+    "family": [
+      "safe",
+      "safety",
+      "safely",
+      "unsafe"
+    ]
+  },
+  "safely": {
+    "family": [
+      "safe",
+      "safety",
+      "safely",
+      "unsafe"
+    ]
+  },
+  "unsafe": {
+    "family": [
+      "safe",
+      "safety",
+      "safely",
+      "unsafe"
+    ]
+  },
+  "help": {
+    "family": [
+      "help",
+      "helpful",
+      "helpless",
+      "helpfully"
+    ]
+  },
+  "helpful": {
+    "family": [
+      "help",
+      "helpful",
+      "helpless",
+      "helpfully"
+    ]
+  },
+  "helpless": {
+    "family": [
+      "help",
+      "helpful",
+      "helpless",
+      "helpfully"
+    ]
+  },
+  "helpfully": {
+    "family": [
+      "help",
+      "helpful",
+      "helpless",
+      "helpfully"
+    ]
+  },
+  "architect": {
+    "family": [
+      "architect",
+      "architecture",
+      "architectural"
+    ]
+  },
+  "architecture": {
+    "family": [
+      "architect",
+      "architecture",
+      "architectural"
+    ]
+  },
+  "architectural": {
+    "family": [
+      "architect",
+      "architecture",
+      "architectural"
+    ]
+  },
+  "possible": {
+    "family": [
+      "possible",
+      "possibility",
+      "possibly",
+      "impossible"
+    ]
+  },
+  "possibility": {
+    "family": [
+      "possible",
+      "possibility",
+      "possibly",
+      "impossible"
+    ]
+  },
+  "possibly": {
+    "family": [
+      "possible",
+      "possibility",
+      "possibly",
+      "impossible"
+    ]
+  },
+  "impossible": {
+    "family": [
+      "possible",
+      "possibility",
+      "possibly",
+      "impossible"
+    ]
+  },
+  "strong": {
+    "family": [
+      "strong",
+      "strength",
+      "strengthen",
+      "strongly"
+    ]
+  },
+  "strength": {
+    "family": [
+      "strong",
+      "strength",
+      "strengthen",
+      "strongly"
+    ]
+  },
+  "strengthen": {
+    "family": [
+      "strong",
+      "strength",
+      "strengthen",
+      "strongly"
+    ]
+  },
+  "strongly": {
+    "family": [
+      "strong",
+      "strength",
+      "strengthen",
+      "strongly"
+    ]
+  },
+  "power": {
+    "family": [
+      "power",
+      "powerful",
+      "powerfully",
+      "powerless"
+    ]
+  },
+  "powerful": {
+    "family": [
+      "power",
+      "powerful",
+      "powerfully",
+      "powerless"
+    ]
+  },
+  "powerfully": {
+    "family": [
+      "power",
+      "powerful",
+      "powerfully",
+      "powerless"
+    ]
+  },
+  "powerless": {
+    "family": [
+      "power",
+      "powerful",
+      "powerfully",
+      "powerless"
+    ]
+  },
+  "access": {
+    "family": [
+      "access",
+      "accessible",
+      "accessibility",
+      "inaccessible"
+    ]
+  },
+  "accessible": {
+    "family": [
+      "access",
+      "accessible",
+      "accessibility",
+      "inaccessible"
+    ]
+  },
+  "accessibility": {
+    "family": [
+      "access",
+      "accessible",
+      "accessibility",
+      "inaccessible"
+    ]
+  },
+  "inaccessible": {
+    "family": [
+      "access",
+      "accessible",
+      "accessibility",
+      "inaccessible"
+    ]
+  },
+  "work": {
+    "family": [
+      "work",
+      "worker",
+      "workable"
+    ]
+  },
+  "worker": {
+    "family": [
+      "work",
+      "worker",
+      "workable"
+    ]
+  },
+  "workable": {
+    "family": [
+      "work",
+      "worker",
+      "workable"
+    ]
+  },
+  "confident": {
+    "family": [
+      "confident",
+      "confidence",
+      "confidently"
+    ]
+  },
+  "confidence": {
+    "family": [
+      "confident",
+      "confidence",
+      "confidently"
+    ]
+  },
+  "confidently": {
+    "family": [
+      "confident",
+      "confidence",
+      "confidently"
+    ]
+  },
+  "productive": {
+    "family": [
+      "productive",
+      "productivity",
+      "product",
+      "production",
+      "produce"
+    ]
+  },
+  "productivity": {
+    "family": [
+      "productive",
+      "productivity",
+      "product",
+      "production",
+      "produce"
+    ]
+  },
+  "product": {
+    "family": [
+      "productive",
+      "productivity",
+      "product",
+      "production",
+      "produce"
+    ]
+  },
+  "production": {
+    "family": [
+      "productive",
+      "productivity",
+      "product",
+      "production",
+      "produce"
+    ]
+  },
+  "produce": {
+    "family": [
+      "productive",
+      "productivity",
+      "product",
+      "production",
+      "produce"
+    ],
+    "brief": "动词 · 生产、产生"
+  },
+  "concept": {
+    "family": [
+      "concept",
+      "conceptual",
+      "conceptualize"
+    ]
+  },
+  "conceptual": {
+    "family": [
+      "concept",
+      "conceptual",
+      "conceptualize"
+    ]
+  },
+  "conceptualize": {
+    "family": [
+      "concept",
+      "conceptual",
+      "conceptualize"
+    ]
+  },
+  "program": {
+    "family": [
+      "program",
+      "programmer",
+      "programming",
+      "programmable"
+    ]
+  },
+  "programmer": {
+    "family": [
+      "program",
+      "programmer",
+      "programming",
+      "programmable"
+    ]
+  },
+  "programming": {
+    "family": [
+      "program",
+      "programmer",
+      "programming",
+      "programmable"
+    ],
+    "translation": "n. 编程、节目编排"
+  },
+  "programmable": {
+    "family": [
+      "program",
+      "programmer",
+      "programming",
+      "programmable"
+    ]
+  },
+  "secure": {
+    "family": [
+      "secure",
+      "security",
+      "securely",
+      "insecure"
+    ]
+  },
+  "security": {
+    "family": [
+      "secure",
+      "security",
+      "securely",
+      "insecure"
+    ]
+  },
+  "securely": {
+    "family": [
+      "secure",
+      "security",
+      "securely",
+      "insecure"
+    ]
+  },
+  "insecure": {
+    "family": [
+      "secure",
+      "security",
+      "securely",
+      "insecure"
+    ]
+  },
+  "reproducer": {
+    "brief": "名词 · 复制设备、放音机"
+  },
+  "effective": {
+    "brief": "形容词 · 有效的、生效的",
+    "translation": "adj. 有效的、生效的、实际的"
+  },
+  "scrape": {
+    "exclude": [
+      "scrapie"
+    ]
+  },
+  "quick": {
+    "exclude": [
+      "quicky"
+    ]
+  },
+  "screenshot": {
+    "translation": "n. 截图",
+    "pattern": "take a screenshot of the page · 给页面截图"
+  },
+  "iframe": {
+    "translation": "n. 内嵌框架",
+    "pattern": "embed an iframe · 嵌入一个框架"
+  },
+  "popup": {
+    "translation": "n. 弹出窗口",
+    "pattern": "dismiss a popup · 关闭弹窗"
+  },
+  "config": {
+    "translation": "n. 配置、配置文件",
+    "pattern": "load the config file · 加载配置文件"
+  },
+  "dropdown": {
+    "translation": "n. 下拉菜单",
+    "pattern": "select an option from the dropdown · 从下拉菜单选择一个选项"
+  },
+  "observability": {
+    "translation": "n. 可观测性",
+    "pattern": "improve system observability · 让系统内部状态更容易观测"
+  },
+  "backend": {
+    "translation": "n. 后端",
+    "pattern": "on the backend · 在后端"
+  },
+  "prefill": {
+    "translation": "n. 预填充",
+    "pattern": "prefill latency · 处理输入所需的时间"
+  },
+  "frontend": {
+    "translation": "n. 前端",
+    "pattern": "on the frontend · 在前端"
+  },
+  "multimodality": {
+    "translation": "n. 多模态性",
+    "pattern": "support multimodality · 支持多模态"
+  },
+  "stateful": {
+    "translation": "adj. 保留状态的",
+    "pattern": "a stateful service · 会保留状态的服务"
+  },
+  "inline": {
+    "translation": "adj. 行内的、内联的",
+    "pattern": "inline comments · 行内注释"
+  },
+  "debounce": {
+    "translation": "v. 防抖",
+    "pattern": "debounce user input · 等用户暂停输入后再处理"
+  },
+  "async": {
+    "translation": "adj. 异步的",
+    "pattern": "an async function · 异步函数"
+  },
+  "untrusted": {
+    "translation": "adj. 不受信任的",
+    "pattern": "untrusted input · 来源不受信任的输入"
+  },
+  "freemium": {
+    "translation": "n. 基础功能免费、高级功能收费的模式",
+    "pattern": "a freemium model · 免费增值模式"
+  },
+  "overfitting": {
+    "translation": "n. 过拟合",
+    "pattern": "reduce overfitting · 减少过拟合"
+  },
+  "quickstart": {
+    "translation": "n. 快速入门指南",
+    "pattern": "follow the quickstart guide · 按照入门指南操作"
+  },
+  "signup": {
+    "translation": "n. 注册、注册用户",
+    "pattern": "the signup flow · 注册流程"
+  },
+  "hotfix": {
+    "translation": "n. 紧急修复",
+    "pattern": "ship a hotfix · 发布紧急修复"
+  },
+  "referrer": {
+    "translation": "n. 推荐人、来源页面",
+    "pattern": "check the referrer · 查看访问来源"
+  },
+  "overcut": {
+    "translation": "n. 晚进站超越对手的策略",
+    "pattern": "try an overcut · 尝试延后进站反超"
+  },
+  "upsell": {
+    "translation": "v. 向用户推荐更高价的产品",
+    "pattern": "upsell a customer to a paid plan · 向用户推荐付费方案"
+  },
+  "plugin": {
+    "translation": "n. 插件",
+    "pattern": "install a plugin · 安装插件"
+  },
+  "fadeaway": {
+    "translation": "n. 后仰跳投",
+    "pattern": "hit a fadeaway · 命中后仰跳投"
+  },
+  "alley-oop": {
+    "translation": "n. 空中接力",
+    "pattern": "throw an alley-oop pass · 传出空接球"
+  },
+  "paywall": {
+    "translation": "n. 付费墙",
+    "pattern": "behind a paywall · 需要付费才能访问"
+  },
+  "cardio": {
+    "translation": "n. 有氧运动",
+    "pattern": "do some cardio · 做些有氧运动"
+  },
+  "push-up": {
+    "translation": "n. 俯卧撑",
+    "pattern": "do a push-up · 做一个俯卧撑"
+  },
+  "cooldown": {
+    "translation": "n. 运动后的放松、冷却时间",
+    "pattern": "a five-minute cooldown · 五分钟的放松活动"
+  },
+  "keychain": {
+    "translation": "n. 钥匙扣、钥匙串",
+    "pattern": "store a password in the keychain · 把密码保存在钥匙串中"
+  },
+  "anomaly": {
+    "pattern": "detect an anomaly · 发现异常"
+  },
+  "anti": {
+    "pattern": "an anti-war protest · 一场反战抗议（anti- 表示反对）",
+    "uses": [
+      [
+        "常用表达",
+        "an anti-war protest · 一场反战抗议（anti- 表示反对）",
+        "The anti-war movement grew quickly.",
+        "反战运动迅速扩大。"
+      ]
+    ],
+    "skipFirst": true
+  },
+  "info": {
+    "pattern": "contact info · 联系方式（info 是 information 的非正式简写）",
+    "uses": [
+      [
+        "常用表达",
+        "contact info · 联系方式（info 是 information 的非正式简写）",
+        "Could you send me the contact info?",
+        "能把联系方式发给我吗？"
+      ]
+    ],
+    "skipFirst": true
+  },
+  "leftover": {
+    "pattern": "leftover pizza · 剩下的披萨"
+  },
+  "doorbell": {
+    "pattern": "ring the doorbell · 按门铃"
+  },
+  "clientele": {
+    "pattern": "a loyal clientele · 一批忠实客户"
+  },
+  "pull-up": {
+    "pattern": "do a pull-up · 做一个引体向上",
+    "uses": [
+      [
+        "常用表达",
+        "do a pull-up · 做一个引体向上",
+        "I finally managed to do a pull-up.",
+        "我终于能做一个引体向上了。"
+      ]
+    ],
+    "skipFirst": true
+  },
+  "warm-up": {
+    "pattern": "a short warm-up · 简短的热身"
+  },
+  "tranquil": {
+    "pattern": "a tranquil lake · 平静的湖泊"
+  },
+  "memorabilia": {
+    "pattern": "sports memorabilia · 体育纪念品（常作复数）"
+  },
+  "sweetie": {
+    "pattern": "my little sweetie · 我的小宝贝（亲昵称呼）"
+  },
+  "hummingbird": {
+    "pattern": "a hummingbird feeder · 蜂鸟喂食器"
+  },
+  "bliss": {
+    "pattern": "pure bliss · 无比的幸福"
+  },
+  "blacksmith": {
+    "pattern": "a village blacksmith · 村里的铁匠"
+  },
+  "glamor": {
+    "pattern": "the glamor of Hollywood · 好莱坞的魅力"
+  },
+  "mango": {
+    "pattern": "a ripe mango · 成熟的芒果"
+  },
+  "greenery": {
+    "pattern": "lush greenery · 茂盛的绿植"
+  },
+  "macaroni": {
+    "pattern": "macaroni and cheese · 奶酪通心粉"
+  },
+  "alas": {
+    "pattern": "Alas, we were too late. · 可惜我们来晚了（书面感叹语）"
+  },
+  "nectar": {
+    "pattern": "collect nectar · 采集花蜜"
+  },
+  "hardball": {
+    "pattern": "play hardball · 采取强硬手段"
+  },
+  "businessperson": {
+    "pattern": "a successful businessperson · 成功的商人"
+  },
+  "apparatchik": {
+    "pattern": "a party apparatchik · 党内官僚（常含贬义）"
+  },
+  "chihuahua": {
+    "pattern": "a pet Chihuahua · 一只宠物吉娃娃犬"
+  },
+  "quango": {
+    "pattern": "a government-funded quango · 政府资助的准非政府组织（英式）"
+  },
+  "marijuana": {
+    "pattern": "marijuana use · 大麻使用"
+  },
+  "mosquito": {
+    "pattern": "a mosquito bite · 蚊子叮咬的包"
+  },
+  "saut": {
+    "pattern": "saut de chat · 芭蕾术语，猫跳"
+  },
+  "thyme": {
+    "pattern": "a sprig of thyme · 一小枝百里香"
+  },
+  "infantry": {
+    "pattern": "an infantry unit · 步兵部队"
+  },
+  "supernova": {
+    "pattern": "a supernova explosion · 超新星爆发"
+  },
+  "fad": {
+    "pattern": "a passing fad · 短暂的风潮"
+  },
+  "ipod": {
+    "pattern": "an iPod classic · 一台经典款 iPod"
+  },
+  "lowland": {
+    "pattern": "lowland forests · 低地森林"
+  },
+  "cayenne": {
+    "pattern": "cayenne pepper · 辣椒粉"
+  },
+  "amber": {
+    "pattern": "an amber light · 琥珀色的灯"
+  },
+  "cocky": {
+    "pattern": "sound cocky · 听上去很自负"
+  },
+  "bravado": {
+    "pattern": "a show of bravado · 虚张声势"
+  },
+  "jasmine": {
+    "pattern": "jasmine tea · 茉莉花茶"
+  },
+  "quasar": {
+    "pattern": "a distant quasar · 遥远的类星体"
+  },
+  "diaphragm": {
+    "pattern": "the camera diaphragm · 相机的光圈"
+  },
+  "jukebox": {
+    "pattern": "play a song on the jukebox · 用点唱机放一首歌"
+  },
+  "mozzarella": {
+    "pattern": "fresh mozzarella · 新鲜的马苏里拉奶酪"
+  },
+  "meaty": {
+    "pattern": "a meaty discussion · 内容充实的讨论"
+  },
+  "ouch": {
+    "pattern": "Ouch, that hurts. · 哎哟，真疼（感叹语）"
+  },
+  "ebony": {
+    "pattern": "an ebony handle · 乌木手柄"
+  },
+  "jerky": {
+    "pattern": "jerky movements · 不连贯的动作"
+  },
+  "perestroika": {
+    "pattern": "the era of perestroika · 苏联改革时期"
+  },
+  "azalea": {
+    "pattern": "an azalea bush · 一丛杜鹃花"
+  },
+  "gourd": {
+    "pattern": "a dried gourd · 一个干葫芦"
+  },
+  "hubris": {
+    "pattern": "an act of hubris · 傲慢自大的行为"
+  },
+  "payday": {
+    "pattern": "until payday · 直到发薪日"
+  },
+  "lilac": {
+    "pattern": "a lilac dress · 淡紫色的连衣裙"
+  },
+  "anorexia": {
+    "pattern": "anorexia nervosa · 神经性厌食症"
+  },
+  "lasagna": {
+    "pattern": "a slice of lasagna · 一块千层面"
+  },
+  "jittery": {
+    "pattern": "feel jittery · 感到紧张不安"
+  },
+  "meningitis": {
+    "pattern": "bacterial meningitis · 细菌性脑膜炎"
+  },
+  "sneaky": {
+    "pattern": "a sneaky move · 偷偷摸摸的举动"
+  },
+  "magnolia": {
+    "pattern": "a magnolia tree · 一棵木兰树"
+  },
+  "finisher": {
+    "pattern": "a strong finisher · 擅长最后冲刺的选手"
+  },
+  "dour": {
+    "pattern": "a dour expression · 阴沉的表情"
+  },
+  "pistachio": {
+    "pattern": "pistachio ice cream · 开心果冰淇淋"
+  },
+  "intelligentsia": {
+    "pattern": "the urban intelligentsia · 城市知识分子群体"
+  },
+  "emphysema": {
+    "pattern": "pulmonary emphysema · 肺气肿"
+  },
+  "tuber": {
+    "pattern": "a potato tuber · 马铃薯块茎"
+  },
+  "nay": {
+    "pattern": "vote nay · 投反对票"
+  },
+  "askew": {
+    "pattern": "hang askew · 挂歪了"
+  },
+  "mon": {
+    "pattern": "Mon to Fri · 周一至周五（Mon 是 Monday 的简写）"
+  },
+  "mammalian": {
+    "pattern": "mammalian cells · 哺乳动物细胞"
+  },
+  "hologram": {
+    "pattern": "a security hologram · 防伪全息图"
+  },
+  "yea": {
+    "pattern": "yea or nay · 赞成还是反对"
+  },
+  "nirvana": {
+    "pattern": "attain nirvana · 达到涅槃境界"
+  },
+  "evacuee": {
+    "pattern": "a flood evacuee · 因洪水撤离的人"
+  },
+  "nonmember": {
+    "pattern": "a nonmember fee · 非会员费用"
+  },
+  "plankton": {
+    "pattern": "feed on plankton · 以浮游生物为食"
+  },
+  "ewe": {
+    "pattern": "a ewe and her lamb · 母羊和它的小羊"
+  },
+  "silica": {
+    "pattern": "silica gel · 硅胶"
+  },
+  "cashew": {
+    "pattern": "a cashew nut · 一颗腰果"
+  },
+  "placenta": {
+    "pattern": "the human placenta · 人类胎盘"
+  },
+  "hydrangea": {
+    "pattern": "a blue hydrangea · 一株蓝色绣球花"
+  },
+  "dreamily": {
+    "pattern": "gaze dreamily · 出神地凝望"
+  },
+  "dyslexia": {
+    "pattern": "a student with dyslexia · 有阅读障碍的学生"
+  },
+  "mullah": {
+    "pattern": "a local mullah · 当地的毛拉"
+  },
+  "butternut": {
+    "pattern": "butternut squash · 奶油南瓜"
+  },
+  "persimmon": {
+    "pattern": "a ripe persimmon · 熟透的柿子"
+  },
+  "scaly": {
+    "pattern": "scaly skin · 有鳞的皮肤"
+  },
+  "geisha": {
+    "pattern": "a geisha in Kyoto · 京都的一位艺伎"
+  },
+  "hogan": {
+    "pattern": "a traditional hogan · 纳瓦霍人的传统住宅"
+  },
+  "crouton": {
+    "pattern": "a garlic crouton · 一块蒜香烤面包丁"
+  },
+  "pinto": {
+    "pattern": "a pinto horse · 花斑马"
+  },
+  "tibia": {
+    "pattern": "the tibia and fibula · 胫骨和腓骨"
+  },
+  "politburo": {
+    "pattern": "a member of the politburo · 政治局成员"
+  },
+  "cellulite": {
+    "pattern": "the appearance of cellulite · 皮肤呈现的橘皮外观"
+  },
+  "berm": {
+    "pattern": "an earthen berm · 一条土堤"
+  },
+  "hag": {
+    "pattern": "an old hag · 对年长女性的侮辱性说法"
+  },
+  "phytoplankton": {
+    "pattern": "marine phytoplankton · 海洋浮游植物"
+  },
+  "brackish": {
+    "pattern": "brackish water · 半咸水"
+  },
+  "entreaty": {
+    "pattern": "an earnest entreaty · 恳切的请求"
+  },
+  "brassy": {
+    "pattern": "a brassy sound · 响亮刺耳的声音"
+  },
+  "flax": {
+    "pattern": "flax seeds · 亚麻籽"
+  },
+  "menagerie": {
+    "pattern": "a traveling menagerie · 巡回动物展"
+  },
+  "mod": {
+    "pattern": "a game mod · 游戏模组"
+  },
+  "buckskin": {
+    "pattern": "a buckskin jacket · 鹿皮夹克"
+  },
+  "ersatz": {
+    "pattern": "ersatz coffee · 咖啡替代品"
+  },
+  "tiara": {
+    "pattern": "a diamond tiara · 钻石冠饰"
+  },
+  "hedgehog": {
+    "pattern": "a hedgehog curled up in a ball · 蜷成一团的刺猬"
+  },
+  "lemony": {
+    "pattern": "a lemony flavor · 柠檬味"
+  },
+  "enrollee": {
+    "pattern": "a new enrollee · 新加入的人"
+  },
+  "savannah": {
+    "pattern": "the African savannah · 非洲稀树草原"
+  },
+  "afro": {
+    "pattern": "wear an Afro · 留蓬松的圆形卷发"
+  },
+  "antifreeze": {
+    "pattern": "add antifreeze · 加入防冻液"
+  },
+  "matchstick": {
+    "pattern": "a wooden matchstick · 一根木制火柴梗"
+  },
+  "eczema": {
+    "pattern": "a flare-up of eczema · 湿疹发作"
+  },
+  "roundness": {
+    "pattern": "the roundness of the moon · 月亮的圆润外形"
+  },
+  "penne": {
+    "pattern": "penne pasta · 通心笔尖面"
+  },
+  "blase": {
+    "pattern": "be blasé about success · 对成功不以为意（常拼作 blasé）"
+  },
+  "acetaminophen": {
+    "pattern": "a product containing acetaminophen · 含对乙酰氨基酚的产品"
+  },
+  "wisteria": {
+    "pattern": "a wisteria vine · 一株紫藤"
+  },
+  "fructose": {
+    "pattern": "high-fructose corn syrup · 高果糖玉米糖浆"
+  },
+  "tulle": {
+    "pattern": "a tulle skirt · 薄纱裙"
+  },
+  "delicatessen": {
+    "pattern": "a neighborhood delicatessen · 街边熟食店"
+  },
+  "bitty": {
+    "pattern": "an itty-bitty detail · 很小的细节（口语）"
+  },
+  "kingfisher": {
+    "pattern": "a kingfisher perched on a branch · 停在树枝上的翠鸟"
+  },
+  "claustrophobia": {
+    "pattern": "a sense of claustrophobia · 幽闭恐惧感"
+  },
+  "masa": {
+    "pattern": "masa harina · 制作玉米饼的玉米粉"
+  },
+  "bedlam": {
+    "pattern": "absolute bedlam · 一片混乱"
+  },
+  "rambler": {
+    "pattern": "a lone rambler · 独自漫步的人"
+  },
+  "diphtheria": {
+    "pattern": "a diphtheria outbreak · 白喉疫情"
+  },
+  "cos": {
+    "pattern": "cos I was late · 因为我迟到了（口语中 because 的简写）"
+  },
+  "pastrami": {
+    "pattern": "a pastrami sandwich · 烟熏牛肉三明治"
+  },
+  "carpal": {
+    "pattern": "carpal tunnel · 腕管"
+  },
+  "zinnia": {
+    "pattern": "a bright red zinnia · 鲜红的百日菊"
+  },
+  "bongo": {
+    "pattern": "a bongo drum · 邦戈鼓"
+  },
+  "esprit": {
+    "pattern": "esprit de corps · 团队精神"
+  },
+  "exoskeleton": {
+    "pattern": "an insect's exoskeleton · 昆虫的外骨骼"
+  },
+  "forsythia": {
+    "pattern": "a forsythia bush · 一丛连翘"
+  },
+  "kappa": {
+    "pattern": "the Greek letter kappa · 希腊字母 κ"
+  },
+  "linden": {
+    "pattern": "a linden tree · 一棵椴树"
+  },
+  "pussycat": {
+    "pattern": "a gentle pussycat · 一只温顺的小猫"
+  },
+  "lipoprotein": {
+    "pattern": "high-density lipoprotein · 高密度脂蛋白"
+  },
+  "elan": {
+    "pattern": "with great élan · 充满活力地（也写作 elan）"
+  },
+  "talcum": {
+    "pattern": "talcum powder · 滑石粉"
+  },
+  "aleph": {
+    "pattern": "aleph and bet · 希伯来语字母表前两个字母"
+  },
+  "hermaphrodite": {
+    "pattern": "a hermaphrodite snail · 雌雄同体的蜗牛（生物学用语）"
+  },
+  "dogleg": {
+    "pattern": "a dogleg to the left · 向左急转的弯道"
+  },
+  "progestin": {
+    "pattern": "a synthetic progestin · 合成孕激素"
+  },
+  "firebox": {
+    "pattern": "a locomotive firebox · 机车火箱"
+  },
+  "roc": {
+    "pattern": "a mythical roc · 神话中的大鹏鸟"
+  },
+  "incognito": {
+    "pattern": "travel incognito · 隐姓埋名地出行"
+  },
+  "octagon": {
+    "pattern": "a regular octagon · 正八边形"
+  },
+  "datum": {
+    "pattern": "a single datum · 单个数据点（data 的单数形式）"
+  },
+  "yahoo": {
+    "pattern": "a loud yahoo · 粗鲁吵闹的人（贬义）"
+  },
+  "taffy": {
+    "pattern": "saltwater taffy · 海盐太妃软糖"
+  },
+  "sashimi": {
+    "pattern": "a plate of sashimi · 一盘刺身"
+  },
+  "noblesse": {
+    "pattern": "noblesse oblige · 地位越高，责任越大"
+  },
+  "snapdragon": {
+    "pattern": "a yellow snapdragon · 一株黄色金鱼草"
+  },
+  "pinon": {
+    "pattern": "a piñon pine · 一种北美松树（也写作 pinon）"
+  },
+  "mimosa": {
+    "pattern": "a mimosa tree · 一棵合欢树"
+  },
+  "phonemic": {
+    "pattern": "phonemic awareness · 音素意识"
+  }
+}

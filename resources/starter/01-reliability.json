@@ -1,0 +1,49 @@
+{
+  "id": "01-reliability",
+  "title": "Would you trust a 90% success rate?",
+  "source": "Anthropic · Demystifying evals for AI agents",
+  "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents",
+  "topic": "Agent evaluation",
+  "words": [
+    "reliability",
+    "attempt",
+    "benchmark",
+    "variance"
+  ],
+  "body": "A developer tells you their browser agent passed 90% of the benchmark. Before you put that figure on a landing page, ask what counted as a pass.\n\nImagine a test with ten tasks. The team ran each task three times. On six tasks, the agent succeeded every time. On three others, it succeeded only once. It never finished the remaining task. If you count any task with at least one successful attempt, nine out of ten pass. If you require three successful runs, only six do.\n\nBoth numbers describe the same experiment. A developer exploring possible solutions might be happy to inspect three candidates and keep one. A customer who expects a report to arrive every Monday has a different question. How often will the workflow finish without a second try?\n\nAnthropic calls attention to this distinction with two metrics, pass@k and pass^k. The example above is hypothetical. For a launch, ask the team to publish the rule, the number of attempts and the first-run results. Without the order of those attempts, you still cannot tell how many tasks worked on the first try.",
+  "zh": "同一组测试，允许多次尝试和要求每次成功会得出不同结论。留意哪些数据仍然未知。",
+  "prompt": "I am a skeptical developer. Defend or revise the 90% headline. Ask me one question about my use case before you recommend a metric.",
+  "quiz": [
+    [
+      "What is the main point?",
+      [
+        "More attempts always make a product better.",
+        "A pass rate depends on the rule used to count success.",
+        "The benchmark is too small to discuss."
+      ],
+      1,
+      "The same ten tasks yield two different rates under two rules."
+    ],
+    [
+      "How many tasks passed every run?",
+      [
+        "Six",
+        "Nine",
+        "Three"
+      ],
+      0,
+      "Six tasks succeeded three times each. Three more passed only once."
+    ],
+    [
+      "What would you need to calculate first-try success?",
+      [
+        "A new model",
+        "A bigger marketing budget",
+        "The order of the successful and failed attempts"
+      ],
+      2,
+      "One success in three attempts might have occurred on any of the three runs."
+    ]
+  ],
+  "added": "2026-12-14"
+}

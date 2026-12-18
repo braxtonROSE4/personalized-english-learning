@@ -1,0 +1,24 @@
+English Practice
+
+The project code is distributed under the Apache License 2.0. Third-party
+components and data retain their respective licenses.
+
+The following paths are relative to Contents/Resources in the packaged app.
+In the source tree, the data and font notices are in resources/ and the
+scheduler notices are in app/service/fsrs/.
+
+Offline dictionary and course data: Dictionary-Sources.txt,
+Vocabulary-Sources.txt, Chinese-Wordnet-LICENSE.txt, ECDICT-LICENSE.txt,
+WordNet-LICENSE.txt and GIST-Apache-2.0.txt. The compressed dictionary
+tables in data/dictionary/ contain the same data as the packaged database.
+
+Spaced repetition scheduler: fsrs/LICENSE and fsrs/NOTICE.
+Newsreader and Young Serif fonts: newsreader-OFL.txt and youngserif-OFL.txt.
+
+The build downloads CPython 3.13.11 from Astral python-build-standalone
+(20260127). The app includes a subset of its standard library, with
+relocatable sysconfig paths. See runtime/lib/python3.13/LICENSE.txt.
+https://github.com/astral-sh/python-build-standalone/releases/tag/20260127
+
+The optional voice model is not bundled. resources/voice-assets.json lists
+the download locations and hashes for optional voice dependencies.

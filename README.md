@@ -2,7 +2,7 @@
 
 用自己的词库和文章练英语。English Practice 是一款 Mac 应用，支持离线查词、听写、阅读和间隔复习。
 
-[下载 Apple Silicon 版（arm64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-arm64.zip)　[下载 Intel 版（x86_64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-x86_64.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)
+[下载 Apple Silicon 版（arm64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-arm64.zip)　[下载 Intel 版（x86_64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.0/English-Practice-1.7.0-macos-x86_64.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)　[从源码构建](#从源码构建)
 
 假设你能用英语演示产品，却不知道怎么回答客户的一个问题。
 
@@ -102,3 +102,41 @@
 - 两个版本都默认使用 macOS 系统语音。使用 Apple Silicon 且运行 macOS 14 或更高版本的 Mac，还可以在「设置」里选择「自然语音」。如果本机没有可用模型，确认后才会下载约 4.03 GB 的文件。
 - 日常学习、查词和复习可以离线使用。通过「设置」里的「AI 助手」可连接已安装并登录的 Codex、Claude Code 或 DeepSeek Harness。使用「询问 Agent」时，所选文字和问题会交给你选择的工具，可能消耗账号额度。
 - 词库、笔记和学习记录保存在当前 Mac 用户的本地目录，不会自动同步到其他设备。更新时只需替换应用。需要备份时，请先退出应用，再复制 `~/Library/Application Support/SikaiEnglish/` 目录。
+
+## 从源码构建
+
+[下载完整源码 ZIP](https://github.com/braxtonROSE4/personalized-english-learning/archive/refs/heads/main.zip)，或用 Git 克隆仓库。只想使用应用的用户可以直接下载页面顶部的 Mac 安装包。
+
+在 Mac 上准备好 Xcode 命令行工具和 Python 3.9 或更高版本。首次构建需要联网下载对应架构的 CPython 3.13.11，脚本会校验 SHA-256 并把运行库打进应用。无需预装英语练习、配置 AI 或下载语音模型。
+
+```bash
+git clone https://github.com/braxtonROSE4/personalized-english-learning.git
+cd personalized-english-learning
+python3 -B scripts/build.py
+python3 -B tests/smoke.py dist/*.zip
+```
+
+使用源码 ZIP 时，在解压后的目录里执行最后两行。默认构建当前终端的架构，完成后在 `dist/` 目录里可以找到安装包和 `SHA256SUMS.txt`。构建脚本只在仓库的 `build/` 和 `dist/` 下生成文件，不会安装应用或改动学习记录。
+
+| 目标平台 | 构建命令 |
+| --- | --- |
+| Apple Silicon | `python3 -B scripts/build.py arm64` |
+| Intel | `python3 -B scripts/build.py x86_64` |
+| 同时生成两个安装包 | `python3 -B scripts/build.py all` |
+
+测试脚本会解压指定的本地安装包，检查签名和架构，并在临时用户目录中验证离线查词、词库切换、共享复习记录、文章导入和默认语音。测试需要能运行目标架构。比如，在 Apple Silicon 上测试 Intel 版需要 Rosetta。只测 Intel 版可运行 `python3 -B tests/smoke.py dist/*-x86_64.zip`。
+
+### 代码和数据
+
+| 路径 | 内容 |
+| --- | --- |
+| `app/macos/` | Swift 窗口、WebKit 消息处理、系统语音和文章播放 |
+| `app/web/` | HTML、CSS、JavaScript 页面和中文界面文案 |
+| `app/service/` | Python 学习服务、复习调度、导入、查词、AI 助手和语音管理 |
+| `resources/` | 内置词库、示例文章、字体、图片、语音下载清单和数据来源 |
+| `data/dictionary/` | 离线词典的七张表，每张表保存为一个 gzip 压缩的 JSON Lines 文件 |
+| `scripts/` 和 `tests/` | 双架构构建、词典转换和安装包测试 |
+
+构建时会自动还原词典。单独查看词典可运行 `python3 -B scripts/dictionary_data.py restore dictionary.sqlite`。修改词典后，用 `python3 -B scripts/dictionary_data.py export dictionary.sqlite` 重新生成七个压缩文件。导出会覆盖仓库里的词典数据。
+
+源码沿用仓库的 [Apache License 2.0](LICENSE)。第三方代码、词典语料和字体各自保留原许可。具体来源和授权说明收录在 [NOTICE](NOTICE)、[词典数据说明](resources/Dictionary-Sources.txt) 和[词库数据说明](resources/Vocabulary-Sources.txt) 中。

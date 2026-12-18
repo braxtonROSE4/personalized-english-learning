@@ -1,0 +1,20 @@
+{
+"id":"2026-12-15-browser-harness","added":"2026-12-15","source":"Browser Use · Browser Harness","url":"https://browser-use.com/browser-harness","topic":"Browser agents","title":"Did the model improve, or did the harness change?",
+"words":["harness","variance","session","equivalent","benchmark","drift"],
+"body":"A customer asks why a browser agent did better on the same benchmark this week. Before you credit the model, check the harness. That is the software that connects the model to its tools and controls what happens between actions. Browser Use reports different scores for the same model on the same set of tasks when the surrounding agent loop changes.\n\nNow imagine a demo with your own customer. One run starts with an active session. The other asks the agent to sign in. The two starting points look similar in a screenshot, but they are hardly equivalent.\n\nRepeat each setup several times and look at the variance within each group. Then compare the groups. If both scores fall next week, check for drift in the pages you are testing. A new sign-in screen could change the result even if your code stayed the same.",
+"zh":"第一段概述 Browser Use 的公开对比。后两段是练习场景，想想登录状态为什么会影响结论。",
+"quiz":[["What did Browser Use compare?",["Prices for two plans","Different agent loops with the same model","Two types of customers"],1,"The surrounding software changed."],["What makes the demo runs hard to compare?",["Only one starts signed in","They use different languages","Both use screenshots"],0,"One agent has an extra task."],["What would you check if both scores fell?",["The logo","The sales target","Changes to the test pages"],2,"The task itself might have changed."]],
+"prompt":"Tell a customer why you need another run. Ask about the sign-in state, explain one control and agree on what to send them.",
+"examples":[
+["harness","software that connects a model to its tools","Our harness resets the browser after each task.","We kept the model fixed and changed the harness."],
+["session","a period of activity with a saved sign-in state","Do we reuse the same browser session for both tests?","My session expired halfway through the demo."],
+["equivalent","the same in effect or value","A saved login and a fresh account are hardly equivalent.","Is a trial signup equivalent to an activation?"],
+["variance","how much repeated results spread out","We ran each task five times to measure the variance.","High variance makes the improvement hard to interpret."],
+["benchmark","a standard test for comparing performance","Which benchmark best reflects your daily workflow?","We added a checkout task to the benchmark."],
+["drift","a gradual change over time","We track changes in page layout to spot drift.","We monitor traffic for signs of drift after each release."]],
+"expressions":[
+["FYI","Give a teammate a quick update. They do not need to act.","FYI, the benchmark is running again.","Quick update. No action needed. Common in messages and speech. It can sound curt in a correction.","The dashboard still looks stale. Do you need me to fix it?"],
+["Just a heads-up","Warn a teammate about a change before a demo.","Just a heads-up, the demo account signs out after ten minutes.","Friendly advance warning. Use it before the surprise.","Anything I should know before I share my screen?"],
+["differ across","Explain how results vary from one group to another.","Results differ across browser versions.","A comparison pattern for reports and conversation. Name the groups after across.","Is the success rate the same on every browser?"],
+["stuff like that","Finish a short list of related examples casually.","We test logins, checkouts, stuff like that.","Casual speech. Use stuff like this for something you are showing right now.","What do you usually automate?"]]
+}

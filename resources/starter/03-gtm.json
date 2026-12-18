@@ -1,0 +1,49 @@
+{
+  "id": "03-gtm",
+  "title": "What a developer checks after a mention",
+  "source": "PostHog · Marketing handbook",
+  "url": "https://posthog.com/handbook/marketing",
+  "topic": "Developer GTM",
+  "words": [
+    "mention",
+    "adoption",
+    "activation",
+    "attribution"
+  ],
+  "body": "An AI assistant mentions your browser tool in a comparison. A teammate wants to count the mention as a recommendation. Another wants to count every subsequent signup as proof that the mention worked. Before you agree, follow the path a developer might take.\n\nPostHog describes a technical audience that judges a company through its product, website and documentation. Apply that idea to a hypothetical developer who needs to automate a report. After reading the comparison, she opens your quickstart. She checks whether she can use her own browser session, runs a sample and hits a timeout. The next decision may depend on how clearly the guide explains that failure.\n\nIn this story, the mention created an opportunity. It tells you little about whether she recommended the tool to her team. A signup tells you she went a step further. A completed task would tell you more about her experience.\n\nFor the next interview, try asking what she did immediately after hearing about the product. Leave room for a surprising answer. She may have checked the issue tracker before she read a single line of documentation.",
+  "zh": "区分被提到、被推荐和真正用起来。开发者的实际使用路径是访谈要验证的内容。",
+  "prompt": "Act as the developer who tried my browser product. Let me interview you without leading you. Reveal one unexpected detail only after I ask a good follow-up.",
+  "quiz": [
+    [
+      "What does a mention establish on its own?",
+      [
+        "Someone paid for a plan.",
+        "The product appeared in a response.",
+        "A team adopted the product."
+      ],
+      1,
+      "A reference can be neutral. It does not establish intent or adoption."
+    ],
+    [
+      "What interrupted the sample run?",
+      [
+        "A timeout",
+        "A payment request",
+        "A missing review"
+      ],
+      0,
+      "The developer hit a timeout after running the sample."
+    ],
+    [
+      "Which interview question leaves the most room for discovery?",
+      [
+        "Did the demo convince you?",
+        "Did you prefer our documentation?",
+        "What did you do next?"
+      ],
+      2,
+      "The open question lets the developer describe an unexpected path."
+    ]
+  ],
+  "added": "2026-12-14"
+}

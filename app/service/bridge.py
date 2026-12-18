@@ -1,0 +1,273 @@
+"""Local study service."""
+import sys, os, sqlite3, json, contextlib, io, re
+from pathlib import Path
+from datetime import datetime, timezone, timedelta
+os.umask(0o077)
+folder=Path.home()/'Library'/'Application Support'/'SikaiEnglish'
+res=Path(__file__).resolve().parent
+sys.path.insert(0,str(res))
+from reading import feed, enrich
+import recall, uuid, hashlib
+import vocabulary_lists as lists
+import materials, study_packs
+from learning import Library, Tutor
+lex=json.loads((res/'lex.json').read_text())
+folder.mkdir(mode=0o700,parents=True,exist_ok=True)
+db=sqlite3.connect(folder/'study.sqlite')
+db.execute('create table if not exists prefs (id text primary key, value text not null)')
+lists.setup(db)
+materials.setup(db)
+def save(k,v):
+    with db:
+        db.execute('insert or replace into prefs values (?,?)',(k,json.dumps(v,ensure_ascii=False)))
+# Keep recent questions separate from scheduling. Seed existing installations from graded attempts.
+HISTORY_LIMIT=200
+def recent_study():
+    return [dict(k=k,day=d,source=src,skill=skill,mark=mark,correct=correct)
+            for k,d,src,skill,mark,correct in db.execute('''
+              select k,day,source,skill,mark,correct from attempts
+              where source not in ('miss','word','log','library')
+              order by rowid desc limit ?''',(HISTORY_LIMIT,))]
+def prefs():
+    values={k:json.loads(v) for k,v in db.execute('select * from prefs')}
+    if 'recentStudy' not in values:values['recentStudy']=recent_study()
+    return values
+def remember(p,entry):
+    put('recentStudy',[entry]+p['recentStudy'][:HISTORY_LIMIT-1])
+import schedule as m
+catalog=json.loads((res/'course.json').read_text())
+deck=[k for k,v in catalog.items() if not v.get('extra')]
+selected=set(catalog)
+quick={k for k in deck[:8064] if catalog[k]['quick']}
+oral=set(deck[:8064])-quick
+library=Library(db,deck,lex)
+tutor=Tutor()
+recall.setup(db)
+m.initialize(db,folder,selected)
+cards={}
+def report():
+    hist=m.history(db)
+    list_first={k:datetime.fromisoformat(day).date() for k,day in db.execute(
+        "select k,min(day) from attempts where source in ('list','pack') and skill='识义' group by k")}
+    list_tests={k for k in list_first if k.startswith('单词/') or cards.get(k,{}).get('builtIn') or cards.get(k,{}).get('custom')=='word'}
+    # Exclude covered words before applying the daily limit, without seeding a second review.
+    planning=hist.copy()
+    for k in quick & list_tests:
+        planning.setdefault((k,'识义'),[(list_first[k],None)])
+    with contextlib.redirect_stdout(io.StringIO()):
+        q,o=m.plan(deck,quick,planning)
+    if m.TODAY<m.START:q,o=[],[]
+    first={};days={}; today=str(m.TODAY); studied=[]
+    for (k,mode),seq in hist.items():
+        if k not in selected:continue
+        for d,g in seq:
+            day=days.setdefault(d.isoformat(),[0,0])
+            day[0]+=1
+            day[1]+=int(g=='独立')
+            if str(d)==today:studied.append([k,mode,g])
+        if k in quick and mode=='识义' or k in oral and mode in ('提取','换景'):
+            first[k]=min(first.get(k,m.TODAY),seq[0][0])
+    recognition_tests=quick&first.keys()
+    extra_tests={k for (k,) in db.execute("select distinct k from attempts where source='more' and skill='识义'")
+                 if cards.get(k,{}).get('extended')}
+    # Words from today's article and saved words are part of New words, so their first answer counts toward the goal too.
+    focus_tests={k for (k,) in db.execute("select distinct k from attempts where source='focus' and skill='识义'")
+                 if k in quick or cards.get(k,{}).get('extended')}
+    # A scheduled answer can appear both in the practice session and the imported log.
+    activity=dict(db.execute("""
+        select a.day,count(*) from attempts a
+        where a.source!='word' and (a.source!='log' or not exists (
+            select 1 from attempts b where b.day=a.day and b.k=a.k and b.skill=a.skill
+            and (b.source in ('due','q','o') or b.source like 'due/%')
+        )) group by a.day
+    """))
+    return dict(date=today,start=m.START,end=m.END,num=m.study_day(m.TODAY),days=days,studied=studied,q=q,o=o,
+        qcount=len(recognition_tests),ocount=len(oral&first.keys()),
+        vocabulary_tested=len(recognition_tests|extra_tests|focus_tests|list_tests),activity=activity,
+        new=sum(d==m.TODAY for d in first.values()),
+        **recall.snapshot(db,today,cards))
+def put(k,v):
+    db.execute('insert or replace into prefs values (?,?)',(k,json.dumps(v,ensure_ascii=False)))
+def sentence_id(parent,line):
+    return 'usage/'+hashlib.sha256((parent+'|'+line.casefold()).encode()).hexdigest()[:32]
+def preview(x):
+    day=str(m.TODAY)
+    k=x['k']
+    if k not in cards:raise ValueError('Unknown word')
+    mode=x['mode']
+    if x.get('line') and not cards[k].get('usageCard'):
+        k=sentence_id(k,x['line'])
+        mode='句式'
+    return [recall.project(db,day,k,mode,g,x.get('correct'))[0] for g in ('独立','眼熟','不会')]
+def study(x):
+    k,mode,src=x['k'],x['mode'],x['source']
+    parent=k
+    sentence=x.get('sentence')
+    newcard=None
+    if sentence:
+        line=sentence['line']
+        answer=sentence['answer']
+        if not isinstance(line,str) or not isinstance(answer,str) or not answer.strip() or not line.strip() or len(line)>4000 or answer.casefold() not in line.casefold():raise ValueError('Invalid sentence')
+        k=sentence_id(parent,line)
+        mode='句式'
+        original=cards[parent]
+        newcard=dict(w=answer,ex=[line],t='Sentence patterns',en=original['en'][:1],z=original['z'],parent=parent,usageCard=True,exam='Context',quick=True,src=original['src'],url=original.get('url'),title=original.get('title'),pattern=original.get('pattern'))
+    mark=x['mark']; correct=x.get('correct'); day=x['date']
+    if (k not in cards and not newcard) or mode not in (*m.MODES,'句式','搭配','填空','听写','口语表达'):raise ValueError('Invalid exercise')
+    grade={'Familiar':'独立','Unfamiliar':'眼熟','Unknown':'不会'}[mark]
+    if correct is False:grade='不会'
+    uid=str(uuid.UUID(x['uid']))
+    if db.execute('select 1 from attempts where id=?',(uid,)).fetchone():return dict(stats=report(),prefs=prefs())
+    p=prefs()
+    # Bonus speaking prompts use practice words outside the formal oral queue.
+    bonus=src=='o' and p.get('course',{}).get('bonusSpeak') and (k not in oral or p.get('builtin','original')!='original')
+    official=src in ('due','q','o') and not bonus and k in selected and mode in m.MODES
+    if official:
+        st=report()
+        scheduled = (src=='due' and any(row[:2]==[k,mode] for row in st['due']) or
+                     src=='q' and mode=='识义' and k in st['q'] or
+                     src=='o' and mode=='提取' and k in st['o'])
+        if not scheduled:
+            return dict(stats=st,prefs=p,rescheduled=True)
+    with db:
+        task=x.get('task')
+        if src in ('due','free') and task in ('pick','fill','spell'):
+            src+='/'+task
+        recall.observe(db,uid,day,k,mode,src,grade,correct,mark)
+        if official:
+            recall.observe(db,f'log|{day}|{k}|{mode}',day,k,mode,'log',grade)
+        if src not in ('miss','library'):
+            entry=dict(k=k,day=day,source=src,skill=mode,mark=mark,correct=correct)
+            for field in ('guess','prompt','label','example','meaning'):
+                value=x.get(field)
+                if isinstance(value,str):entry[field]=value[:2000]
+            remember(p,entry)
+        pref=p.get(k,{})
+        if newcard:pref['sentence']=newcard
+        if x.get('wordMark') and (newcard or cards[k].get('usageCard')):
+            if not newcard:parent=cards[k]['parent']
+            wm=x['wordMark']
+            wg={'Unknown':'不会','Unfamiliar':'眼熟','Familiar':'独立'}[wm]
+            recall.observe(db,uid+'-word',day,parent,'识义','word',wg,None,wm)
+            wordpref=dict(p.get(parent,{}),mark=dict(date=day,value=wm))
+            if wg!='独立':wordpref['noted']=day
+            put(parent,wordpref)
+        if src=='miss':
+            pref['miss']=dict(date=day,guess=x.get('guess','')[:500])
+        else:pref['mark']=dict(date=day,value=mark)
+        if grade!='独立':pref['noted']=day
+        if 'note' in x:pref['note']=str(x['note'])[:4000]
+        put(k,pref)
+        errors=set(p.get('errors',[]))
+        if grade!='独立':errors.add(k)
+        elif correct is True:errors.discard(k)
+        put('errors',sorted(errors))
+        for field in ('drill','course'):
+            if field in x:put(field,x[field])
+    if official:m.mirror(day,k,mode,grade)
+    if newcard:cards[k]=newcard
+    return dict(stats=report(),prefs=prefs(),updated=k)
+def call(x):
+    action=x['action']
+    today=datetime.now(timezone(timedelta(hours=8))).date()
+    global cards
+    if action in ('previewMaterial','importMaterial'):
+        try:
+            return materials.handle(db,x,today,lambda: feed(folder)['articles'])
+        except materials.Problem as e:
+            raise ValueError(e.zh if x.get('language')=='zh-CN' else str(e))
+    if action=='dictionary':
+        import dictionary
+        return dictionary.lookup(x.get('text'))
+    if action=='listRevision':return lists.revision(db)
+    if action=='deleteList':return lists.remove(db,x['id'])
+    if action=='capture':
+        response=library.capture(x)
+        if response['card']:cards[response['key']]=response['card']
+        return response
+    if action=='testAgent':return tutor.test(x['provider'])
+    if action=='agents':return tutor.detect()
+    if action=='checkAgent':return tutor.check(x['provider'])
+    if action=='chooseAgent':
+        provider=x['provider']
+        if provider not in ('codex','claude','dsh','manual'):raise ValueError('Choose an assistant.')
+        save('assistantProvider',provider)
+        return True
+    if action=='ask':
+        provider=prefs().get('assistantProvider')
+        if not provider or provider!=x.get('provider'):raise ValueError('Choose an assistant.')
+        return tutor.ask(x)
+    if action=='poll':return tutor.poll(x['token'])
+    if action=='cancel':return tutor.cancel(x['token'])
+    if action=='choosePack':
+        return study_packs.switch(db,prefs(),x['id'],put,str(today))
+    if action=='feed':return feed(folder)
+    if action=='load':
+        m.TODAY=today
+        p=prefs()
+        with db:
+            for id,v in p.items():
+                if isinstance(v,dict) and v.get('mark',{}).get('value') in ('Unfamiliar','Unsure','Unknown') and not v.get('noted'):
+                    v['noted']=v['mark']['date']
+                    put(id,v)
+        reading=feed(folder)
+        cards={**{k:v.copy() for k,v in catalog.items()},**library.cards(p)}
+        enrich(cards,reading['articles'],res)
+        cards.update({k:v['sentence'] for k,v in p.items() if k.startswith('usage/') and v.get('sentence')})
+        # Use the adjective in “a concrete example”, including saved sentence cards.
+        for card in cards.values():
+            if card.get('w')=='concrete' and any('concrete example' in line.lower() for line in card.get('ex',[])):
+                card['en']=['specific and based on real details']
+        personal=materials.readings(db)
+        fresh=(not db.execute('select 1 from vocabulary_lists').fetchone() and not personal and set(p)=={'recentStudy'} and not p['recentStudy']
+               and not db.execute('select 1 from attempts limit 1').fetchone())
+        if fresh:
+            p['builtin']='general'
+            save('builtin','general')
+        packs=study_packs.attach(db,cards,p,p.get('builtin','original'))
+        vocabulary_lists=lists.attach(db,cards)
+        library.words.update({lists.identity(c['w']):k for k,c in cards.items() if k.startswith('单词/')})
+        st=report()
+        with db:
+            for k in st['weak']:
+                if k in cards and not p.get(k,{}).get('noted'):
+                    p.setdefault(k,{})['noted']=st['last'][k][0]
+                    put(k,p[k])
+        return dict(cards=cards,prefs=p,stats=st,reading=reading,personalReading=personal,lists=vocabulary_lists,packs=packs,fresh=fresh)
+    if action=='preview':return preview(x)
+    if action=='study':
+        if today!=m.TODAY or x.get('date')!=today.isoformat():raise ValueError("It is a new day. Please reload.")
+        return study(x)
+    if action=='save':
+        k=x['key']
+        if isinstance(k,str) and k.startswith('clip/'):
+            old=db.execute('select value from prefs where id=?',(k,)).fetchone()
+            if not old:raise ValueError('Unknown entry')
+            v=x['val']
+            v['capture']=json.loads(old[0])['capture']
+            save(k,v)
+            return True
+        if k=='uiLanguage' and x['val'] not in ('en','zh-CN'):raise ValueError('Unknown language')
+        if k=='voice' and x['val'] not in ('female','male'):raise ValueError('Unknown voice')
+        if k not in ('target','course','drill','daily','clock','errors','marks','round','listening','voice','uiLanguage','progress') and k not in cards and not re.fullmatch('reading-[a-z0-9-]+',k):raise ValueError('Unknown entry')
+        if k.startswith('reading-'):
+            record=x['val']
+            p=prefs()
+            answers=record.get('answers',[])
+            if len(answers)==len(p.get(k,{}).get('answers',[]))+1:
+                with db:
+                    put(k,record)
+                    remember(p,dict(article=k[8:],day=record['date'],question=len(answers)-1,choice=answers[-1]))
+                return dict(recentStudy=prefs()['recentStudy'])
+        if k.startswith('usage/'):x['val']['sentence']=cards[k]
+        save(k,x['val'])
+        return True
+    raise ValueError("Unknown action")
+for line in sys.stdin:
+    try:
+        data={'ok':call(json.loads(line))}
+    except (Exception,SystemExit) as e:
+        data={'error':str(e)}
+    print(json.dumps(data,ensure_ascii=False,default=str,separators=(',',':')),flush=True)
+
+tutor.cancel()

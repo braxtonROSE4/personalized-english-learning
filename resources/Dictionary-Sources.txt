@@ -1,0 +1,35 @@
+词典数据与授权
+
+ECDICT 提供英文词条、中文释义、音标、词频、短语和词形。
+https://github.com/skywind3000/ECDICT
+MIT，原授权保存在 ECDICT-LICENSE.txt。
+
+Princeton WordNet 3.0 提供分义、词形关系、例句和动词句型。
+https://wordnet.princeton.edu/
+原授权保存在 WordNet-LICENSE.txt。
+
+Chinese Open Wordnet 提供与 WordNet 同义词集对应的中文释义。
+Francis Bond and Shan Wang. Introducing the Chinese Open Wordnet. 2013.
+https://omwn.org/omw1.html
+原授权保存在 Chinese-Wordnet-LICENSE.txt。
+
+MorphyNet 提供派生关系，筛选后建立双向索引。
+Khuyagbaatar Batsuren, Gábor Bella, Fausto Giunchiglia. MorphyNet, 2021.
+https://github.com/kbatsuren/MorphyNet
+https://aclanthology.org/2021.sigmorphon-1.5/
+派生数据表 morphology 沿用 CC BY-SA 3.0。
+https://creativecommons.org/licenses/by-sa/3.0/
+
+Tatoeba 的例句保留作者和句子编号。双语例句来自 ManyThings 的筛选语料。
+https://tatoeba.org/  https://www.manythings.org/anki/
+https://downloads.tatoeba.org/exports/per_language/eng/
+CC BY 2.0 FR  https://creativecommons.org/licenses/by/2.0/fr/
+根据编号可在 https://tatoeba.org/en/sentences/show/ 后追加数字访问原句。
+
+Wikipedia 补充语料摘自简单英语版和英语版文章，随句标注文章地址。原作者见对应页面的编辑历史。
+https://huggingface.co/datasets/wikimedia/wikipedia
+使用 2023 年 11 月 1 日的快照，提取单句并对常见短语计数。维基百科语料沿用 CC BY-SA 3.0。
+https://creativecommons.org/licenses/by-sa/3.0/
+
+补充学习例句由模型编写。自动句法提示通过 spaCy en_core_web_sm 3.8.0 在本机生成。
+https://spacy.io/models/en

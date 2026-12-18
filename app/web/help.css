@@ -1,0 +1,129 @@
+.help{margin-top:34px}
+.help h2,#importDialog h2,#importDialog h3{font-family:var(--display);font-weight:400;letter-spacing:-.018em;line-height:1.28}
+.help h2{font-size:26px}
+.help .panel{padding:0 26px;margin:16px 0 32px}
+.material-row{display:flex;align-items:center;gap:20px;padding:23px 0}
+.material-row+.material-row,.help details+details{border-top:1px solid var(--line)}
+.material-row p{margin:2px 0 0;line-height:1.4;color:var(--text);font-size:16px}
+.material-row strong{display:block;color:var(--action-ink);font-size:20px;line-height:1.4}
+.material-row .day-icon{width:58px;height:58px;background:#d5edfa;color:var(--blue)}
+.material-row .day-icon svg{width:30px;height:30px}
+.material-row button{margin-left:auto;font-size:17px;flex:none}
+.help details{padding:0}
+.help summary{display:flex;align-items:center;gap:20px;font-size:17px;min-height:54px;list-style:none;cursor:pointer}
+.help summary::-webkit-details-marker{display:none}
+.help summary svg:first-child{color:var(--blue);width:22px;height:22px}
+.help summary svg:last-child{margin-left:auto;color:var(--text);width:18px}
+.help details[open] summary svg:last-child{transform:rotate(180deg)}
+.help details[open] summary,.help summary:hover{color:var(--blue)}
+.help details div{display:flex;flex-direction:column;gap:12px;margin:0 40px 20px 42px;max-width:74ch}
+.help details p{font-size:16px;color:var(--text);margin:0}
+.quick-import{color:var(--deep);font-size:14px}
+#body #retell{width:100%}
+body:has(#importDialog[open]){overflow:hidden}
+body:has(#importDialog[open]) > :is(main,aside){filter:blur(4px)}
+#importDialog{padding:38px 44px;width:min(710px,92vw);max-height:94vh;overflow:auto;overscroll-behavior:contain;border-radius:23px;border:1px solid #bcb2a5;box-shadow:0 14px 52px #201b1533,0 4px 13px #201b151c;font-size:18px;line-height:1.46}
+#importDialog::backdrop{background:rgba(36,36,45,.25)}
+#importDialog h2{font-size:35px;margin:0 28px 24px 0;outline:none}
+#importDialog h3{font-size:25px}
+#importDialog p{margin:6px 0 0;color:var(--text)}
+#importDialog .dismiss{position:absolute;right:20px;top:20px;color:var(--muted);padding:7px}
+#importDialog .dismiss svg{width:26px;height:26px}
+#importDialog .import-target{position:relative;display:flex;gap:22px;align-items:center;margin:0 0 21px;white-space:nowrap}
+#importDialog select{appearance:none;-webkit-appearance:none;padding:9px 40px 9px 14px;flex:1;min-width:0;max-width:100%;text-overflow:ellipsis}
+#importDialog button{font-weight:600}
+#importDialog .border{color:var(--blue)}
+#importDialog .solid,#importDialog .border{padding:11px 17px}
+#importDialog blockquote{font:600 24px/1.36 var(--serif);margin:21px 0 23px;padding-left:20px;border-left:4px solid var(--action)}
+#importDialog hr{border:0;border-top:1px solid #c8bfb1;margin:25px 0 21px}
+.file-drop{margin-top:15px;border:1.5px dashed #a4998c;border-radius:16px;padding:15px 10px;text-align:center;font-size:16px;color:var(--muted)}
+.file-drop.dragging{border-color:var(--blue);background:var(--sky-wash)}
+#importDialog .pick-file{font-weight:500;font-size:19px;padding:5px 9px;color:var(--ink);flex-wrap:wrap;gap:5px}
+.file-drop b,.file-drop svg,#importDialog .sample-link{color:var(--blue);font-weight:600}
+.file-drop svg{margin-right:6px;width:25px;height:25px}
+#importDialog .sample-link{padding:4px;font-size:16px}
+#importDialog .sample-link:hover,#importDialog .pick-file:hover{background:none;text-decoration:underline}
+#importDialog .fine-print{font-size:16px;margin-top:16px}
+.import-example{font-size:15px;margin-top:12px}
+.import-example pre{font-size:14px;white-space:pre-wrap;background:var(--paper);padding:12px;border-radius:10px;margin:4px 0}
+.import-message:not(:empty){color:#913e22;margin-top:14px;font-size:16px}
+#importDialog .preview-word,#importDialog .preview-text{padding:14px 0;border-top:1px solid var(--line);margin-top:14px}
+#importDialog .error{color:#913e22}
+.preview-word small{font-size:16px}
+.assign-lesson{display:flex;gap:10px;align-items:center;margin-top:20px}
+.assign-lesson input{accent-color:var(--blue);width:18px;height:18px}
+@media(max-width:1000px),(max-height:740px){
+  .help{margin-top:20px}
+  .help .panel{padding-inline:16px;margin:10px 0 20px}
+  .help summary{min-height:43px;font-size:15px;gap:13px}
+  .help h2{font-size:22px}
+  .material-row{gap:12px;padding:14px 0}
+  .material-row button{font-size:15px;min-width:98px}
+  .material-row p{font-size:14px}
+  .material-row strong{font-size:17px}
+  .material-row .day-icon{width:40px;height:40px}
+  .material-row .day-icon svg{width:22px;height:22px}
+  #importDialog{padding:24px 30px;font-size:16px}
+  #importDialog h2{font-size:28px;margin-bottom:16px}
+  #importDialog h3{font-size:21px}
+  #importDialog blockquote{font-size:20px;margin:14px 0}
+  #importDialog hr{margin:18px 0 14px}
+  #importDialog .file-drop{padding:9px}
+  #importDialog .fine-print{margin-top:10px;font-size:14px}
+}
+@media(max-width:940px){
+  main>.split:first-child:has(.quick-import){flex-wrap:wrap}
+  .quick-import{padding:8px;min-width:0}
+}
+
+#importDialog .import-target::after{content:"";width:9px;height:9px;position:absolute;right:17px;top:calc(50% - 8px);pointer-events:none;border:solid var(--text);border-width:0 2px 2px 0;transform:rotate(45deg)}
+
+/* First launch shares the import dialog and its file preview. */
+#importDialog:has(.welcome-top){padding-top:64px}
+#importDialog:has(.welcome-top) h2{margin:0 0 8px;font-size:clamp(26px,4vw,34px)}
+.welcome-top{position:absolute;top:19px;right:74px}
+.welcome-top button,#importDialog .welcome-back{color:var(--blue);padding:6px 9px;font-size:15px}
+#importDialog .welcome-back{margin:0 0 12px -9px}
+#importDialog .welcome-back::before{content:"‹";font-size:22px;line-height:1}
+.welcome-options{margin:24px 0 17px;border:1px solid var(--line);border-radius:16px}
+#importDialog .welcome-choice{display:flex;width:100%;gap:16px;text-align:left;justify-content:flex-start;padding:19px 18px;color:var(--deep);border-radius:16px 16px 0 0}
+#importDialog .welcome-choice+.welcome-choice{border-top:1px solid var(--line);border-radius:0 0 16px 16px}
+#importDialog .welcome-choice:hover{background:var(--sky-wash)}
+.welcome-choice strong{display:block;font-weight:600;font-size:19px}
+.welcome-choice strong+span{display:block;margin-top:3px;font-size:15px;font-weight:400;color:var(--text)}
+.welcome-choice>svg{margin-left:auto}
+#importDialog:has(.collection-options){padding:28px 36px;font-size:16px}
+#importDialog:has(.collection-options) h2{font-size:29px;margin:0 32px 8px 0}
+#importDialog .collection-options{margin:16px 0}
+#importDialog .collection-options .welcome-choice{padding:11px 15px;border-radius:0;gap:12px}
+#importDialog .collection-options button:first-child{border-radius:16px 16px 0 0}
+#importDialog .collection-options button:last-child{border-radius:0 0 16px 16px}
+.collection-options small{margin-left:auto;color:var(--muted);font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.collection-options [aria-current]{background:var(--sky-wash)}
+.collection-options .welcome-choice>svg{margin-left:0}
+#importDialog:has(.collection-options) .fine-print{margin:5px 0 0;font-size:14px}
+.list-toolbar .pack-picker{margin:0;padding:6px 10px;gap:8px;color:var(--deep);font-weight:600;background:var(--pool)}
+.list-toolbar .pack-picker svg:last-child{width:15px}
+.list-toolbar{flex-wrap:wrap}
+@media(max-height:660px),(max-width:810px){
+ #importDialog:has(.collection-options){padding:18px 25px;font-size:15px}
+ #importDialog .collection-options .welcome-choice{padding:7px 12px}
+ #importDialog .collection-options{margin:10px 0}
+ #importDialog:has(.collection-options) .welcome-back{margin-bottom:3px}
+ .collection-options .welcome-choice strong{font-size:16px}
+ .collection-options .welcome-choice strong+span{font-size:14px;margin:0}
+}
+.welcome-choice .day-icon{width:46px;height:46px}
+.welcome-choice .day-icon svg{width:25px;height:25px}
+#importDialog [data-import=personal]{display:inline;padding:0;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+#importDialog .welcome-footer strong,#importDialog:has(.collection-options) p strong{font-weight:600;color:var(--ink)}
+.welcome-footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;margin-top:26px}
+.welcome-footer small{font-size:15px}
+.welcome-footer button{font-size:16px}
+@media(max-height:690px),(max-width:640px){
+  #importDialog:has(.welcome-top){padding:56px 24px 22px}
+  .welcome-options,.welcome-footer{margin-top:16px}
+  #importDialog .welcome-choice{padding:13px;gap:11px}
+  .welcome-choice strong{font-size:17px}
+  .welcome-footer{gap:8px}
+}

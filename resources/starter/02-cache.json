@@ -1,0 +1,49 @@
+{
+  "id": "02-cache",
+  "title": "Why the second demo feels faster",
+  "source": "Browserbase · Stagehand v3",
+  "url": "https://www.browserbase.com/blog/stagehand-v3",
+  "topic": "Browser use",
+  "words": [
+    "cache",
+    "latency",
+    "workflow",
+    "inference"
+  ],
+  "body": "During a product demo, the first run takes a while. The second finishes almost immediately. A developer in the audience asks if the team switched to a faster model. You have another explanation worth checking.\n\nIn its account of Stagehand v3, Browserbase describes saving actions that the system has already figured out. When the same steps work again, the software can reuse them and avoid asking the model to make the same decision. A change to the page may force the system to work out a new path.\n\nImagine a team that runs the same export every morning. A warm cache might represent its daily experience quite well. Now imagine a developer connecting to a new website for the first time. A demo that only shows the second run can give that developer an unrealistic expectation.\n\nTo compare two tools, label the starting conditions. Show the first run and the repeat run separately. Then change one page element and see what happens. That last test addresses a different question. How much of the speed advantage survives a change?",
+  "zh": "首次运行和重复运行的差异可能来自缓存。注意作者提出的对比测试和厂商描述的区别。",
+  "prompt": "Play a developer watching my demo. Ask why the second run is fast, then challenge whether the result applies to a new site.",
+  "quiz": [
+    [
+      "What could explain the speedup?",
+      [
+        "A larger team",
+        "A different customer",
+        "Reusing an action that was already worked out"
+      ],
+      2,
+      "A saved action can avoid a repeat model call."
+    ],
+    [
+      "Which user does a warm run best represent?",
+      [
+        "A team repeating a familiar export",
+        "Someone installing the tool for the first time",
+        "Someone migrating to an unfamiliar site"
+      ],
+      0,
+      "The morning export repeats familiar steps."
+    ],
+    [
+      "Why change one page element?",
+      [
+        "To remove all model calls",
+        "To see if the advantage holds under a change",
+        "To prove one tool is always quicker"
+      ],
+      1,
+      "A changed page tests how well the approach adapts."
+    ]
+  ],
+  "added": "2026-12-14"
+}
