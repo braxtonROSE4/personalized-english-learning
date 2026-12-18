@@ -1,0 +1,78 @@
+# Personalized English Learning 个性化英语学习
+
+用自己的词库和文章练英语。English Practice 是一款 Mac 应用，支持离线查词、听写、阅读和间隔复习。
+
+[下载 Mac 安装包（Apple 芯片）](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest/download/English-Practice-Mac-Apple-Silicon.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)
+
+假设你能用英语演示产品，却不知道怎么回答客户的一个问题。
+
+> 如果我今天升级套餐，剩下半个月的费用怎么算？
+
+把这个问题交给 AI，让它帮你整理一份解释订阅费用的词库。导入后就能听例句、练听写，记住 *prorated*（按比例计算的）在这句话里怎么用。
+
+![导入自建词库后，练习用英语解释月中升级的费用](docs/images/study.png)
+
+## 安装
+
+需要配备 Apple 芯片的 Mac，系统为 macOS 13 或更高版本。暂不支持 Intel Mac 和 Windows。
+
+1. 下载上面的 `English-Practice-Mac-Apple-Silicon.zip`，解压后把「英语练习」拖入「应用程序」。
+2. 双击打开。首次使用时，点击右上角的「简体中文」。以后也可以在「Settings」的「Interface language」里切换。
+3. 第一次可以直接选「导入词库」或「导入文章」。想先试试就选「选择内置词库」，无需配置 AI。
+
+当前安装包使用本地签名，未经 Apple 公证。如果 macOS 阻止打开，请先核实来源并查看 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。公司设备请遵守设备管理要求。
+
+## 按自己的场景建词库
+
+打开「帮助」→「词库」→「导入」，点击「复制指令」。把指令粘贴给 Codex、Claude 或其他 AI 助手，再说说你要跟谁交流，哪些话听不懂或说不出来。
+
+比如，准备给海外客户做演示时，你可以这样说。
+
+> 我下周要用英语向客户演示产品。客户可能会问，按月付费能不能随时取消？升级后之前付的钱怎么算？我听得懂问题，但经常不知道怎么开口。请先问清楚我的情况，再帮我整理 20 个能用在这段对话里的单词和短语。
+
+等 AI 问清楚你的需求，下载它生成的 JSON 文件。回到导入窗口，选择「新建词库」或已有词库，拖入文件，核对预览后点击「导入」。同一个词出现在不同词库里，也会共享笔记和复习记录。
+
+![复制建词库的指令，或直接导入已有文件](docs/images/vocabulary.png)
+
+也可以自己整理词库。把下面的内容保存为 UTF-8 编码的 `pricing.md` 文件，就能导入这份包含三个词条的示例词库。
+
+```markdown
+# 向客户解释订阅费用
+
+| 单词 | 释义 | 例句 |
+| --- | --- | --- |
+| prorated | adjusted to cover only part of a billing period | If you upgrade today, the extra charge will be prorated for the rest of the month. |
+| billing cycle | the period covered by one bill | Your next billing cycle starts on June 1. |
+| cancel at any time | to end a subscription whenever you choose | You can cancel at any time and keep access until the end of the month. |
+```
+
+## 用一篇文章练阅读和听力
+
+在「阅读」里点击「导入」，拖入 Markdown 文章。第一行写 `# 英文标题`，下面分段放入英文正文。导入后可以听全文，遇到生词时选中它，按 ⌘K 查词，或右键保存到笔记本。
+
+想做阅读理解，可以把原文和「制作阅读课」里的指令交给 AI。拿到 JSON 文件后，点击「导入课程 (.json)」。每篇阅读课包含重点词和 3 道题。
+
+## 每天怎么练
+
+- 「我的进度」显示今天要复习的内容，应用会根据你的回答安排下次复习。
+- 在「练习」里做选择、填空、听写或口语练习。口语练习时先自己回答，再对照示例自评，应用不会录音。
+- 点击右上角的时间，按整分钟设置专注时长。默认 30 分钟，到点停止。
+
+## 内置词库仅供参考
+
+如果还没想好学什么，可以先试一套。以后在「词汇」里点击词库名称就能切换。
+
+| 词库 | 词条数 | 示例 |
+| --- | ---: | --- |
+| 通用英语 | 3,000 | breakfast、weekend、ticket |
+| 雅思 | 4,042 | accommodation、transport、pollution |
+| 托福 | 4,870 | campus、tuition、scholarship |
+| AI 与大语言模型 | 3,504 | harness、memory、context |
+
+雅思和托福词库按 [ECDICT](https://github.com/skywind3000/ECDICT) 标签整理，非官方词表。AI 词库的前 100 个核心词配有中英文释义和例句，其余 3,404 个词条来自 [GIST](https://huggingface.co/datasets/Jerry999/multilingual-terminology)，提供中英对照。
+
+## 语音、AI 和学习数据
+
+- 默认使用 macOS 系统语音。macOS 14 及以上可在「设置」里选择「自然语音」。如果本机没有可用模型，确认后才会下载约 4.03 GB 的文件。
+- 日常学习、查词和复习可以离线使用。通过「设置」里的「AI 助手」可连接已安装并登录的 Codex、Claude Code 或 DeepSeek Harness。使用「询问 Agent」时，所选文字和问题会交给你选择的工具，可能消耗账号额度。
+- 词库、笔记和学习记录保存在当前 Mac 用户的本地目录，不会自动同步到其他设备。更新时只需替换应用。需要备份时，请先退出应用，再复制 `~/Library/Application Support/SikaiEnglish/` 目录。
