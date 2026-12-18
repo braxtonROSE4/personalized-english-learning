@@ -14,13 +14,34 @@
 
 ## 安装
 
-需要配备 Apple 芯片的 Mac，系统为 macOS 13 或更高版本。暂不支持 Intel Mac 和 Windows。
+需要一台配备 Apple 芯片的 Mac，系统为 macOS 13 或更高版本。暂不支持 Intel Mac 和 Windows。
 
-1. 下载上面的 `English-Practice-Mac-Apple-Silicon.zip`，解压后把「英语练习」拖入「应用程序」。
-2. 双击打开。首次使用时，点击右上角的「简体中文」。以后也可以在「Settings」的「Interface language」里切换。
-3. 第一次可以直接选「导入词库」或「导入文章」。想先试试就选「选择内置词库」，无需配置 AI。
+1. [下载安装包](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest/download/English-Practice-Mac-Apple-Silicon.zip)，解压后将「英语练习」拖入「应用程序」。
+2. 在「应用程序」中双击「英语练习」。如果看到欢迎页，直接跳到[第一次使用](#第一次使用)。
 
-当前安装包使用本地签名，未经 Apple 公证。如果 macOS 阻止打开，请先核实来源并查看 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。公司设备请遵守设备管理要求。
+### 首次打开时提示无法验证怎么办
+
+当前安装包使用本地签名，尚未经过 Apple 公证。请先确认安装包来自本仓库的[发布页](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)。只有在信任来源并确认文件未经篡改时才继续。 **如果系统提示应用已损坏或会损害电脑，请停止安装。**
+
+以下两张截图来自 [Apple 官方说明](https://support.apple.com/zh-cn/102445)。图中的「示例 App」对应你下载的「英语练习」。
+
+**第一步**　如果提示「未打开」且 Apple 无法验证应用，点左下角的「完成」（Done）。
+
+<img src="https://cdsassets.apple.com/live/7WUAS350/images/macos/sequoia/locale/zh-cn/macos-sequoia-app-not-opened-could-not-verify-free-from-malware.png" alt="macOS 无法验证应用的提示，左下角是「完成」" width="300">
+
+**第二步**　打开苹果菜单 →「系统设置」→「隐私与安全性」，向下滚动到「安全性」。核对被阻止的应用名称，点击它右侧的「仍要打开」（Open Anyway）。
+
+<img src="https://cdsassets.apple.com/live/7WUAS350/images/macos/sequoia/locale/zh-cn/macos-sequoia-system-settings-privacy-and-security-open-app-anyway.png" alt="「隐私与安全性」面板中，被阻止的应用右侧有「仍要打开」按钮" width="710">
+
+**第三步**　系统再次询问时，核对应用名称，点击「打开」（Open）。如果系统要求验证身份，按提示完成即可。以后双击就能打开，无需更改其他应用的安全设置。
+
+找不到「仍要打开」？这个按钮只在[尝试打开应用后的一小时内](https://support.apple.com/zh-cn/guide/mac-help/mh40616/mac)显示。可以重新双击「英语练习」，再回到「隐私与安全性」查看。如果公司设备限制了安装权限，请联系管理员。
+
+### 第一次使用
+
+在欢迎页右上角点击「简体中文」。以后也可以在「Settings」的「Interface language」里切换。你可以直接导入词库或文章，也可以先点「选择内置词库」试一轮，无需配置 AI。
+
+<img src="docs/images/welcome.png" alt="英语练习中文欢迎页，可导入词库、导入文章或选择内置词库" width="710">
 
 ## 按自己的场景建词库
 
