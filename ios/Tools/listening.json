@@ -1,0 +1,37 @@
+[
+  {
+    "id":"audio-last-train","kind":"listening","title":"The last train home","topic":"Travel",
+    "body":"Hi, Mia. It's Ben. I'm still at the concert hall. The show finished early, but there's a long line at the coat check. I don't think I'll make the ten fifteen train. There's one more at ten forty, so please don't wait for me on the platform. Take the first train and leave my bike key with the person at the front desk. I'll pick it up on the way home.",
+    "hint":"留意两班车的时间，以及 Ben 想让 Mia 把钥匙放在哪里。",
+    "words":["platform","coat check","pick up"],"prompt":"Leave Mia a short voice message explaining the new plan.",
+    "quiz":[
+      {"question":"What delayed Ben?","choices":["The show started late.","He has to wait for his coat.","His train broke down."],"answer":1,"reason":"He says there is a long line at the coat check."},
+      {"question":"Which train does Ben expect to take?","choices":["10:15","10:30","10:40"],"answer":2,"reason":"He expects to miss the first train and catch the one at ten forty."},
+      {"question":"What does he want Mia to do with his key?","choices":["Leave it at the front desk.","Keep it overnight.","Bring it to the platform."],"answer":0,"reason":"He plans to collect the key on his way home."}
+    ]
+  },
+  {
+    "id":"audio-pilot","kind":"listening","title":"A smaller pilot","topic":"At work",
+    "body":"Thanks for sending the proposal. We'd like to try your software, but we're not ready to move the whole department over. Could we start with six people from support? They spend most of Monday sorting requests from the weekend. If the tool can save each person an hour, we'll invite the sales team to join next month. For now, please send a quote for six accounts and a link to your privacy policy.",
+    "hint":"客户提出了使用范围、判断标准和需要补充的材料。",
+    "prompt":"Reply to the buyer and confirm what you will send today.",
+    "words":["proposal","quote","department"],
+    "quiz":[
+      {"question":"Who will try the software first?","choices":["The entire department","Six sales managers","Six people from support"],"answer":2,"reason":"The buyer wants to start with a small support team."},
+      {"question":"What would count as success?","choices":["Saving one hour per person","Hiring more people","Sending a proposal on Friday"],"answer":0,"reason":"An hour saved per person would justify expanding the pilot."},
+      {"question":"What does the buyer need now?","choices":["A training call","A quote and a privacy policy","A sales report"],"answer":1,"reason":"Both documents are requested in the final sentence."}
+    ]
+  },
+  {
+    "id":"audio-studio","kind":"listening","title":"Before the doors open","topic":"Music",
+    "body":"Welcome to the recording studio. You'll hear the band play the same song twice. During the first take, please stay quiet. We're recording the instruments on their own. For the second take, the singer will turn to you and raise her hand. That's your cue to sing along. You can take photos after the session, but please put your phones away while the red light is on.",
+    "hint":"注意两次录制对观众的要求不同。",
+    "prompt":"Explain the rules to a friend who arrived late.",
+    "words":["cue","instruments","session"],
+    "quiz":[
+      {"question":"What will the band play?","choices":["Two new songs","The same song twice","A single chorus"],"answer":1,"reason":"The host introduces two takes of one song."},
+      {"question":"When should the audience sing?","choices":["At the start","When the light goes off","When the singer raises her hand"],"answer":2,"reason":"The raised hand signals the audience to join in."},
+      {"question":"When can people take photos?","choices":["After the session","Between takes","During the second take"],"answer":0,"reason":"Phones must stay away while recording."}
+    ]
+  }
+]
