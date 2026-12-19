@@ -14,7 +14,12 @@ if [[ -z "$device" ]]; then
   exit 1
 fi
 xcrun simctl bootstatus "$device" -b
-open -a Simulator --args -CurrentDeviceUDID "$device"
+devdir="$(xcode-select -p)"
+if [[ -d "$devdir/../Applications/DeviceHub.app" ]]; then
+  open "$devdir/../Applications/DeviceHub.app"
+elif [[ -d "$devdir/Applications/Simulator.app" ]]; then
+  open "$devdir/Applications/Simulator.app" --args -CurrentDeviceUDID "$device"
+fi
 xcodebuild -quiet -project EnglishPractice.xcodeproj -scheme EnglishPractice -configuration Debug -destination "platform=iOS Simulator,id=$device" -derivedDataPath ../build/preview build
 xcrun simctl install "$device" ../build/preview/Build/Products/Debug-iphonesimulator/EnglishPractice.app
 xcrun simctl launch --terminate-running-process "$device" com.sikaili.englishpractice
