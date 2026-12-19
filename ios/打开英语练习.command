@@ -16,7 +16,7 @@ fi
 xcrun simctl bootstatus "$device" -b
 devdir="$(xcode-select -p)"
 if [[ -d "$devdir/../Applications/DeviceHub.app" ]]; then
-  open "$devdir/../Applications/DeviceHub.app"
+  open "devices://device/open?id=$device" || open "$devdir/../Applications/DeviceHub.app"
 elif [[ -d "$devdir/Applications/Simulator.app" ]]; then
   open "$devdir/Applications/Simulator.app" --args -CurrentDeviceUDID "$device"
 fi
