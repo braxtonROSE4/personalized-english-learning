@@ -10,6 +10,7 @@ G = ROOT / "ios/Generated"
 sys.path[:0] = [str(ROOT / "app/service"), str(ROOT / "scripts")]
 import dictionary_data  # noqa: E402
 import reading  # noqa: E402
+import vocabulary_lists as vocabulary_lists  # noqa: E402
 
 
 def load(path):
@@ -60,7 +61,11 @@ def materials(articles):
     packs = load(R / "study-packs.json")
     for group in ("common", "ai"):
         for w, c in packs[group].items():
-            cards.setdefault("单词/" + w, c)
+            key = "单词/" + w
+            if group == "ai" and c.get("ex"):
+                cards[key] = {**cards.get(key, {}), **c}
+            else:
+                cards.setdefault(key, c)
     return cards, packs["groups"]
 
 

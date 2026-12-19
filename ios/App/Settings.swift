@@ -1,15 +1,23 @@
+import AVFoundation
 import SwiftUI
 
 struct Settings: View {
   @EnvironmentObject var s: Store
   @Environment(\.dismiss) var dismiss
-  @AppStorage("language") var language = "en"
-  @AppStorage("accent") var accent = "en-US"
+  @EnvironmentObject var audio: Speaker
+  @State var language = Preferences.current.string(forKey: "language") ?? "en"
+  @State var accent = Preferences.current.string(forKey: "accent") ?? "en-US"
+  @State var voiceID = Preferences.current.string(forKey: "voiceID") ?? ""
+  @State var dailyList = Preferences.current.string(forKey: "dailyList") ?? ""
+  @State var removals = Set<String>()
+  @State var voices = AVSpeechSynthesisVoice.speechVoices()
   @State var plan = Plan()
   @State var dateMode = false
+  @State var dailyText = ""
+  @State var totalText = ""
   @State var endDate = Date()
   @State var importing = false
-  @State var configured = false
+  @State var openingRevision: Int?
   @State var deep = ""
   @State var exa = ""
   @State var hasDeep = false
@@ -21,18 +29,20 @@ struct Settings: View {
   func keyRow(_ name: String, _ key: Binding<String>, _ exists: Bool) -> some View {
     VStack(alignment: .leading, spacing: 8) {
       Label(
-        name + " · " + (exists ? tr("Configured", "已配置") : tr("Not set", "未配置")),
+        name + "   " + (exists ? tr("Configured", "已配置") : tr("Not set", "未配置")),
         systemImage: exists ? "checkmark.circle" : "key"
       ).font(.subheadline.weight(.medium))
       SecureField(
         exists ? tr("Enter a new key to replace", "输入新密钥以替换") : tr("API key", "接口密钥"), text: key
-      ).textInputAutocapitalization(.never).autocorrectionDisabled()
+      ).textInputAutocapitalization(.never).autocorrectionDisabled().disabled(
+        removals.contains(name))
       if exists {
-        Button(tr("Remove key", "移除密钥"), role: .destructive) {
-          do {
-            try Vault.put(name, "")
-            refresh()
-          } catch { s.error = error.localizedDescription }
+        Button(
+          removals.contains(name) ? tr("Keep key", "保留密钥") : tr("Remove on save", "保存时移除密钥"),
+          role: .destructive
+        ) {
+          if !removals.insert(name).inserted { removals.remove(name) }
+          key.wrappedValue = ""
         }.buttonStyle(.borderless)
       }
     }
@@ -45,13 +55,45 @@ struct Settings: View {
             Text("English").tag("en")
             Text("简体中文").tag("zh")
           }
-          Picker(tr("Voice", "朗读口音"), selection: $accent) {
+          Picker(tr("Accent", "朗读口音"), selection: $accent) {
             Text(tr("American", "美式")).tag("en-US")
             Text(tr("British", "英式")).tag("en-GB")
             Text(tr("Australian", "澳式")).tag("en-AU")
+          }.onChange(of: accent) { _, _ in
+            voiceID = ""
+            audio.stop()
           }
+          let installed = voices.filter { $0.language == accent }
+          Picker(tr("Voice", "朗读声音"), selection: $voiceID) {
+            Text(tr("System default", "系统默认")).tag("")
+            ForEach(installed, id: \.identifier) { v in
+              Text(
+                v.name
+                  + (v.gender == .male
+                    ? tr(" (male)", "（男声）") : v.gender == .female ? tr(" (female)", "（女声）") : "")
+              ).tag(v.identifier)
+            }
+          }
+          Button {
+            audio.preview(voiceID, accent)
+          } label: {
+            Label(tr("Preview voice", "试听"), systemImage: "speaker.wave.2")
+          }
+          Text(
+            tr(
+              "Only voices installed on this iPhone appear here. Add voices in iOS Accessibility settings.",
+              "仅显示本机已有声音。可在 iOS 辅助功能中添加声音。")
+          ).font(.footnote).foregroundStyle(.secondary)
         }
         Section(tr("Study plan", "学习计划")) {
+          Picker(tr("Daily list", "每日词库"), selection: $dailyList) {
+            ForEach(s.listKeys, id: \.self) { key in Text(s.listName(key)).tag(key) }
+          }
+          Text(
+            tr(
+              "My interests prioritises matching topics, then uses other words. Lists share your history.",
+              "选「我的兴趣」会先学相关话题，再补充其他新词。各词库共用学习记录。")
+          ).font(.footnote).foregroundStyle(.secondary)
           TextField(
             tr("Goal, e.g. explain my product", "学习目标，比如介绍自己的产品"), text: $plan.goal, axis: .vertical
           )
@@ -62,9 +104,10 @@ struct Settings: View {
           HStack {
             Text(tr("Total words", "总词数"))
             Spacer()
-            TextField("", value: $plan.total, format: .number.grouping(.never)).keyboardType(
-              .numberPad
-            ).multilineTextAlignment(.trailing)
+            TextField(tr("Total", "总量"), text: $totalText).accessibilityIdentifier("total-words")
+              .keyboardType(
+                .numberPad
+              ).multilineTextAlignment(.trailing)
           }
           Toggle(tr("Set a deadline", "设置截止日期"), isOn: $dateMode)
           if dateMode {
@@ -75,9 +118,10 @@ struct Settings: View {
             HStack {
               Text(tr("New words per day", "每天新词数"))
               Spacer()
-              TextField("", value: $plan.daily, format: .number.grouping(.never)).keyboardType(
-                .numberPad
-              ).multilineTextAlignment(.trailing)
+              TextField(tr("Daily", "每天"), text: $dailyText).accessibilityIdentifier("daily-words")
+                .keyboardType(
+                  .numberPad
+                ).multilineTextAlignment(.trailing)
             }
           }
           Text(tr("Choose 1 to 20,000 words. Reviews are separate.", "可设 1 至 20000 个词，复习单独计算。"))
@@ -91,20 +135,41 @@ struct Settings: View {
         } footer: {
           Text(
             tr(
-              "Keys stay in this device’s Keychain. DeepSeek receives your request, recent conversation, plan and relevant materials, including up to 10 review words on request. Exa receives only a topic from the current message or keywords you specify when Search is on. Requests use your provider credits.",
-              "密钥保存在本机钥匙串。DeepSeek 接收问题、近期对话、计划和相关材料（按需读取最多 10 个复习词）。Exa 仅在开启搜索时接收本次话题或指定关键词。调用使用你的服务额度。"
+              "Keys stay in this device’s Keychain. DeepSeek receives your request, recent conversation, plan and relevant materials, including up to 10 review words only if you enable review sharing for that request. Exa receives only a topic from the current message or keywords you specify when Search is on. Requests use your provider credits.",
+              "密钥保存在本机钥匙串。DeepSeek 接收问题、近期对话、计划和相关材料（仅在本次主动打开分享时读取最多 10 个复习词）。Exa 仅在开启搜索时接收本次话题或指定关键词。调用使用你的服务额度。"
             ))
         }
-        if s.data.revision == 0 && s.data.messages.isEmpty {
-          Button(tr("Import Mac progress", "导入 Mac 进度")) { importing = true }
+        if s.canImport {
+          Button(tr("Import Mac progress", "导入 Mac 进度")) {
+            #if DEBUG
+              let args = ProcessInfo.processInfo.arguments
+              if args.contains("-ui-testing") && args.contains("-sample-migration") {
+                // Replace only the system file picker. The import and the settings lifecycle are real.
+                var incoming = Archive()
+                incoming.revision = 1
+                incoming.plan.daily = 37
+                do { try s.importStudy(JSONEncoder().encode(incoming)) } catch {
+                  s.error = error.localizedDescription
+                }
+                return
+              }
+            #endif
+            importing = true
+          }.accessibilityIdentifier("import-mac")
+          Text(
+            tr(
+              "On your Mac, open Export Progress in the project folder and AirDrop the JSON file to Files on your iPhone. Import replaces your current plan.",
+              "在 Mac 工程目录中双击「Export Progress」，通过隔空投送把 JSON 存到 iPhone 的「文件」。导入会替换当前计划。")
+          )
+          .font(.caption)
         }
         Section {
-          NavigationLink(tr("Learning guide", "使用说明")) {
+          NavigationLink(tr("Help", "帮助")) {
             ScrollView {
               Text(
                 tr(
-                  "Start with due reviews. Reveal an answer, then rate recall. A wrong answer is recorded immediately. Your lowest rating for a skill today sets its next review.\n\nIn Library, tap a word in a passage to look it up. Bookmark entries or add a note to practise them later. Listen without the transcript and use the numbered buttons to repeat sentences.\n\nAsk the Agent for a lesson or an edit. For current events, turn on Search and enter public keywords. Review all changes before applying. Undo is available until you save new activity.",
-                  "先完成到期复习。展开答案后自评，答错会立即记录。系统按当天同一能力的最低评分安排复习。\n\n在书库中点击正文里的单词查词。收藏、写笔记后可以从笔记本练习。听力页用序号重听某一句。\n\n让 Agent 创建或修改材料。查时事时打开搜索并填写公开关键词。确认预览后应用，新的学习数据保存前可以撤销。"
+                  "Start with due reviews. Reveal an answer, then rate recall. A wrong answer is recorded immediately. Your lowest rating for a skill today sets its next review.\n\nIn Library, tap + to import a JSON list (name and words, each with word, meaning and optional example). For reading or listening, use JSON with title and body, or Markdown starting with # and a title on the first line. Select Listen before importing an audio script.\n\nIn Library, tap a word in a passage to look it up. Bookmark entries or add a note to practise them later. Listen without the transcript and use the numbered buttons to repeat sentences.\n\nAsk the Agent for a lesson or an edit. For current events, turn on Search and enter public keywords. Review all changes before applying. Undo is available until you save new activity.",
+                  "先完成到期复习。展开答案后自评，答错会立即记录。系统按当天同一能力的最低评分安排复习。\n\n点书库右上角的加号可导入词库。JSON 词库包含 name 和 words，每个词包含 word、meaning 和可选的 example。阅读和听力可用包含 title 和 body 的 JSON，或首行以 # 加空格和标题开头的 Markdown。导入听力稿前先选「听力」。\n\n在书库中点击正文里的单词查词。收藏、写笔记后可以从笔记本练习。听力页用序号重听某一句。\n\n让 Agent 创建或修改材料。查时事时打开搜索并填写公开关键词。确认预览后应用，新的学习数据保存前可以撤销。"
                 )
               ).lineSpacing(7).padding()
             }.navigationTitle(tr("Guide", "使用说明"))
@@ -122,28 +187,46 @@ struct Settings: View {
           ToolbarItem(placement: .cancellationAction) { Button(tr("Cancel", "取消")) { dismiss() } }
           ToolbarItem(placement: .confirmationAction) {
             Button(tr("Save", "保存")) {
+              guard openingRevision == s.data.revision else {
+                dismiss()
+                return
+              }
               do {
                 plan.end = dateMode ? Day.key(endDate) : ""
+                plan.total = Int(totalText) ?? 0
+                if !dateMode { plan.daily = Int(dailyText) ?? 0 }
                 guard plan.valid else {
                   throw Problem(tr("Check the word counts and goals.", "请检查词数和目标。"))
                 }
                 if !deep.clean.isEmpty { try Vault.put("DeepSeek", deep) }
                 if !exa.clean.isEmpty { try Vault.put("Exa", exa) }
-                if plan == s.data.plan || s.edit({ $0.plan = plan }) { dismiss() }
+                for name in removals { try Vault.put(name, "") }
+                if plan == s.data.plan || s.edit({ $0.plan = plan }) {
+                  Preferences.current.set(accent, forKey: "accent")
+                  Preferences.current.set(voiceID, forKey: "voiceID")
+                  Preferences.current.set(dailyList, forKey: "dailyList")
+                  dismiss()
+                  Preferences.current.set(language, forKey: "language")
+                }
               } catch { s.error = error.localizedDescription }
             }
           }
         }
         .onAppear {
           refresh()
-          if !configured {
+          if openingRevision == nil {
             plan = s.data.plan
+            dailyText = String(plan.daily)
+            totalText = String(plan.total)
             dateMode = !plan.end.isEmpty
             endDate = max(Date(), Day.date(plan.end) ?? Date())
-            configured = true
+            openingRevision = s.data.revision
           }
         }
-        .studyImport($importing).onChange(of: s.data.revision) { _, _ in dismiss() }
+        .onDisappear { audio.stop() }.studyImport($importing)
+        .onChange(of: s.data.imported) { _, imported in
+          if imported == true { dismiss() }
+        }
     }.modifier(ErrorPresenter())
   }
 }

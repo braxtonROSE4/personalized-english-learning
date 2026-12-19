@@ -7,6 +7,12 @@ import SwiftUI
   @Published var paused = false
   @Published var position = 0
   var current: AVSpeechUtterance?
+  var sample: AVSpeechSynthesisVoice?
+  func preview(_ id: String, _ accent: String) {
+    sample = AVSpeechSynthesisVoice(identifier: id) ?? AVSpeechSynthesisVoice(language: accent)
+    play("I’ll meet you at the station in ten minutes.")
+    sample = nil
+  }
   var lines = [String]()
   var rate: Float = 1, single = false
   override init() {
@@ -14,7 +20,13 @@ import SwiftUI
     synth.delegate = self
     synth.usesApplicationAudioSession = false
   }
-  func play(_ text: String) { play([text], from: 0, speed: 1) }
+  func play(_ text: String) {
+    play(
+      [text], from: 0,
+      speed: Float(
+        Preferences.current.double(forKey: "rate") == 0
+          ? 1 : Preferences.current.double(forKey: "rate")))
+  }
   func play(_ words: [String], from index: Int, speed: Float, once: Bool = false) {
     stop()
     single = once
@@ -29,8 +41,11 @@ import SwiftUI
       return
     }
     let v = AVSpeechUtterance(string: lines[position])
-    v.voice = AVSpeechSynthesisVoice(
-      language: UserDefaults.standard.string(forKey: "accent") ?? "en-US")
+    v.voice =
+      sample ?? AVSpeechSynthesisVoice(
+        identifier: Preferences.current.string(forKey: "voiceID") ?? "")
+      ?? AVSpeechSynthesisVoice(
+        language: Preferences.current.string(forKey: "accent") ?? "en-US")
     v.rate = 0.48 * rate
     current = v
     playing = true
@@ -66,21 +81,24 @@ import SwiftUI
 }
 func ratingName(_ rating: Int) -> String {
   switch rating {
-  case 1: return tr("Again", "忘记")
-  case 2: return tr("Hard", "费力")
-  default: return tr("Good", "熟悉")
+  case 1: return tr("Unknown", "不认识")
+  case 2: return tr("Unsure", "模糊")
+  default: return tr("Familiar", "熟悉")
   }
 }
 struct Practice: View {
   @EnvironmentObject var s: Store
   @State var group = "focus"
+  @AppStorage("dailyList", store: Preferences.current) var daily = ""
   @State var topic = ""
   @State var shuffle = true
   var words: [Material] {
     if let words = s.groups[group] {
       return words.compactMap { s.terms[$0.key].flatMap { s.index[$0] } }
     }
+    if group.hasPrefix("list/") { return s.listMembers(group) }
     switch group {
+    case "today": return s.todayWords
     case "saved": return s.catalog.filter { $0.kind == .word && s.data.saved.contains($0.id) }
     case "missed":
       let ids = s.weakIDs
@@ -97,6 +115,8 @@ struct Practice: View {
   }
   var body: some View {
     let list = words
+    let due = s.due
+    let new = s.newCards(in: daily)
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         PageHeader(tr("Practice", "练习"), tr("Study room", "学习室")) {
@@ -106,24 +126,52 @@ struct Practice: View {
             Image(systemName: "magnifyingglass").iconButton()
           }.accessibilityLabel(tr("Dictionary", "词典"))
         }
-        if !s.due.isEmpty {
+        HStack(spacing: 10) {
           Button {
-            s.startRound(s.due)
+            s.startRound(due)
           } label: {
-            Line(
-              icon: "clock.arrow.circlepath", title: tr("Review due", "到期复习"),
-              detail: tr("\(s.due.count) exercises", "\(s.due.count) 道题")
-            ).panel(.butter)
-          }.buttonStyle(.plain)
+            VStack(alignment: .leading, spacing: 9) {
+              Image(systemName: "arrow.clockwise")
+              Text(tr("Review", "复习")).font(.book(.title3))
+              Text(tr("\(due.count) due", "待复习 \(due.count) 题")).font(.footnote)
+            }.panel(.apricot)
+          }.disabled(due.isEmpty)
+          Button {
+            s.startRound(new)
+          } label: {
+            VStack(alignment: .leading, spacing: 9) {
+              Image(systemName: "rectangle.stack.badge.plus")
+              Text(tr("New words", "学习新词")).font(.book(.title3))
+              Text("\(s.learned) / \(s.quota)").font(.footnote)
+            }.panel(.mist)
+          }.disabled(new.isEmpty)
+        }.buttonStyle(.plain)
+        HStack {
+          Text(tr("Daily list", "每日词库")).font(.subheadline.weight(.medium))
+          Spacer()
+          Picker(tr("Daily list", "每日词库"), selection: $daily) {
+            ForEach(s.listKeys, id: \.self) { key in Text(s.listName(key)).tag(key) }
+          }.pickerStyle(.menu).accessibilityIdentifier("daily-list")
+        }
+        if new.isEmpty && s.learned < s.quota {
+          Text(tr("No new words here. Choose another list.", "此词库已没有新词，请切换词库。")).font(.footnote)
         }
         SectionTitle(tr("Free practice", "自由练习"))
+        if !s.todayWords.isEmpty {
+          Button(tr("Practise today’s words", "练习今日所学")) { group = "today" }.buttonStyle(Primary())
+            .accessibilityIdentifier("practice-today")
+        }
         VStack(alignment: .leading, spacing: 12) {
           Picker(tr("Study from", "练习范围"), selection: $group) {
+            Text(tr("Today’s words", "今日所学")).tag("today")
+            ForEach(s.listKeys.filter { $0.hasPrefix("list/") }, id: \.self) { key in
+              Text(s.listName(key)).tag(key)
+            }
             Text(tr("Core conversations", "核心对话")).tag("focus")
             Text(tr("My additions", "我的材料")).tag("personal")
             Text(tr("Saved", "收藏")).tag("saved")
             Text(tr("Missed", "错题")).tag("missed")
-            Text(tr("US expressions", "美式表达")).tag("slang")
+            Text(tr("American slang & expressions", "美式俚语与表达")).tag("slang")
             Text(tr("General English", "通用英语")).tag("general")
             Text("IELTS").tag("ielts")
             Text("TOEFL").tag("toefl")
@@ -138,8 +186,12 @@ struct Practice: View {
             }
           }
           Toggle(tr("Shuffle", "随机顺序"), isOn: $shuffle).tint(.sea)
-          Text(tr("\(list.count) entries · Up to 10 per round", "\(list.count) 条内容，每轮最多 10 题"))
-            .font(.footnote).foregroundStyle(.secondary)
+          Text(
+            tr(
+              list.count == 1 ? "1 entry" : "\(list.count) entries, up to 10 per round",
+              "\(list.count) 条内容，每轮最多 10 题")
+          )
+          .font(.footnote).foregroundStyle(.secondary)
         }.panel()
         if list.isEmpty {
           Text(tr("No matching entries. Try another collection.", "没有匹配内容，请更换词库。")).panel(.butter)
@@ -150,9 +202,10 @@ struct Practice: View {
                 Button {
                   let candidates = shuffle ? list.shuffled() : list
                   s.startRound(
-                    candidates.lazy.filter(mode.supports).prefix(10).map {
-                      TaskCard(item: $0, mode: mode)
-                    })
+                    candidates.lazy.filter(mode.supports).prefix(shuffle ? 10 : candidates.count)
+                      .map {
+                        TaskCard(item: $0, mode: mode)
+                      })
                 } label: {
                   Line(icon: mode.icon, title: mode.name, detail: "").panel()
                 }.buttonStyle(.plain).accessibilityIdentifier("mode-\(mode.rawValue)")
@@ -171,6 +224,8 @@ struct Drill: View {
   @State var round: Round
   @State var offset = 0
   @State var wrong = [TaskCard]()
+  @State var submitted = [Attempt]()
+  @State var previous = false
   var body: some View {
     NavigationStack {
       VStack(spacing: 12) {
@@ -179,6 +234,10 @@ struct Drill: View {
         if round.cards.indices.contains(offset) {
           let card = round.cards[offset]
           Exercise(card: card) { rating in
+            guard round.cards.indices.contains(offset), round.cards[offset].id == card.id else {
+              return
+            }
+            if let a = s.data.attempts.last { submitted.append(a) }
             if rating == 1 { wrong.append(card) }
             audio.stop()
             offset += 1
@@ -190,11 +249,21 @@ struct Drill: View {
           Text(tr("Round complete", "本轮已完成")).font(.book(.largeTitle))
           Text(
             tr(
-              "\(offset) completed · \(wrong.count) to revisit",
+              "\(offset) completed, \(wrong.count) to revisit",
               "完成 \(offset) 题，需重练 \(wrong.count) 题"))
           Spacer()
+          if !round.remaining.isEmpty {
+            Button(tr("Next round", "下一轮")) {
+              round.cards = Array(round.remaining.prefix(10))
+              round.remaining = Array(round.remaining.dropFirst(10))
+              submitted = []
+              offset = 0
+              wrong = []
+            }.buttonStyle(Primary()).padding(.horizontal)
+          }
           if !wrong.isEmpty {
             Button(tr("Practise again", "重练错题")) {
+              submitted = []
               round.cards = wrong
               wrong = []
               offset = 0
@@ -212,11 +281,40 @@ struct Drill: View {
               Image(systemName: "xmark")
             }.accessibilityLabel(tr("Close", "关闭"))
           }
+          if !submitted.isEmpty {
+            ToolbarItem(placement: .topBarLeading) {
+              Button {
+                audio.stop()
+                previous = true
+              } label: {
+                Image(systemName: "arrow.uturn.backward")
+              }.accessibilityLabel(tr("Previous question", "上一题")).accessibilityIdentifier(
+                "previous")
+            }
+          }
           if round.cards.indices.contains(offset) {
             ToolbarItem(placement: .primaryAction) { Star(item: round.cards[offset].item) }
           }
         }
-    }.onDisappear { audio.stop() }
+    }.onDisappear { audio.stop() }.sheet(isPresented: $previous) {
+      NavigationStack {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 16) {
+            ForEach(submitted.reversed()) { a in
+              VStack(alignment: .leading, spacing: 12) {
+                Text(a.mode.name).font(.caption.bold()).foregroundStyle(Color.sea)
+                Text(a.question ?? a.title).font(.book())
+                if let r = a.response, !r.isEmpty { Text(tr("Your answer: ", "你的回答为 ") + r) }
+                Text(a.answer ?? a.title).font(.headline)
+                Label(ratingName(a.rating), systemImage: "clock")
+              }.panel()
+            }
+          }.padding()
+        }.canvas().navigationTitle(tr("Previous answers", "回看答案")).navigationBarTitleDisplayMode(
+          .inline
+        ).toolbar { Close() }
+      }
+    }
   }
 }
 struct Star: View {
@@ -246,7 +344,7 @@ struct Exercise: View {
   var m: Material { card.item }
   var prompt: String {
     switch card.mode {
-    case .recall: return m.body
+    case .recall: return m.clue
     case .dictation: return tr("Listen and spell the word.", "听音并拼写单词。")
     case .listen: return tr("Listen and recall the meaning.", "听音并回想词义。")
     case .gap: return m.gap ?? m.title
@@ -256,7 +354,8 @@ struct Exercise: View {
   }
   var expected: String {
     switch card.mode {
-    case .choice, .meaning, .listen: return m.body
+    case .choice: return m.clue
+    case .meaning, .listen: return m.definition
     case .dialogue: return m.reply ?? m.firstExample
     default: return m.title
     }
@@ -265,7 +364,7 @@ struct Exercise: View {
     guard !shown else { return }
     focused = false
     if let value { input = value }
-    if let value, value.key != expected.key {
+    if let value, value.answerKey != expected.answerKey {
       guard s.record(card, 1, question: prompt, response: value, answer: expected, correct: false)
       else { return }
       wrong = true
@@ -325,8 +424,7 @@ struct Exercise: View {
               ).foregroundStyle(wrong ? .orange : .green)
             }
             if prompt != m.title { Text(m.title).font(.book(.title)) }
-            Text(m.body).font(.headline)
-            if let h = m.hint, h != m.body { Text(h).foregroundStyle(.secondary) }
+            Definition(m: m)
             if let ex = card.mode == .dialogue ? (m.reply ?? m.example) : m.example {
               Button {
                 audio.play(ex)
@@ -336,10 +434,12 @@ struct Exercise: View {
                 ).lineSpacing(5)
               }
             }
-            if let tip = m.tip { Text(tip).font(.footnote) }
+            if let tip = m.tip {
+              DisclosureGroup(tr("Usage", "用法提示")) { Text(tip).font(.footnote) }
+            }
             if wrong {
               Text(
-                tr("Recorded as Again. Review on ", "已按忘记记录，复习日期为 ")
+                tr("Recorded as Unknown. Review on ", "已按忘记记录，复习日期为 ")
                   + (s.data.memory[card.id]?.due ?? "")
               ).font(.footnote)
             }
@@ -376,9 +476,9 @@ struct Exercise: View {
                       Text(ratingName(r)).font(.headline)
                       Text(String(due.suffix(5))).font(.caption.monospacedDigit())
                     }.frame(maxWidth: .infinity, minHeight: 62).foregroundStyle(
-                      r == 3 ? Color.white : Color.sea
+                      r == 3 ? Color.navy : Color.ink
                     ).background(
-                      r == 3 ? Color.navy : r == 1 ? Color.butter : Color.foam,
+                      r == 3 ? Color.leaf : r == 1 ? Color.apricot : Color.lilac,
                       in: RoundedRectangle(cornerRadius: 16))
                   }.accessibilityIdentifier("rate-\(r)")
                 }
@@ -396,10 +496,18 @@ struct Exercise: View {
       }
       .onAppear {
         if card.mode == .choice {
-          var options = [m.body]
+          let correct = m.clue
+          var options = [correct]
           for other in s.catalog.shuffled()
-          where other.kind == .word && !options.contains(other.body) {
-            options.append(other.body)
+          where other.kind == .word && other.id != m.id {
+            let distractor = other.clue
+            if distractor.hasHan != correct.hasHan
+              || options.contains(where: { $0.key == distractor.key })
+              || distractor.localizedCaseInsensitiveContains(m.title)
+            {
+              continue
+            }
+            options.append(distractor)
             if options.count == 3 { break }
           }
           choices = options.shuffled()
@@ -408,5 +516,48 @@ struct Exercise: View {
       }
       .sheet(isPresented: $questionContext) { Ask(item: m) }
       .sheet(isPresented: $note) { Note(item: m) }
+  }
+}
+
+extension String {
+  var answerKey: String {
+    key.replacingOccurrences(of: "’", with: "'").trimmingCharacters(
+      in: CharacterSet(charactersIn: ".,!?。，！？"))
+  }
+  var hasHan: Bool { unicodeScalars.contains { (0x3400...0x9fff).contains($0.value) } }
+}
+
+extension Material {
+  var clue: String {
+    let pattern =
+      "(?i)(?<![a-z0-9])" + NSRegularExpression.escapedPattern(for: title) + "(?![a-z0-9])"
+    for text in [definition, body] where text.range(of: pattern, options: .regularExpression) == nil
+    {
+      return text
+    }
+    return gap
+      ?? definition.replacingOccurrences(of: pattern, with: "____", options: .regularExpression)
+  }
+  var definition: String {
+    if Preferences.current.string(forKey: "language") != "zh", let hint, !hint.clean.isEmpty,
+      hint.key != title.key
+    {
+      return hint
+    }
+    return body
+  }
+}
+struct Definition: View {
+  let m: Material
+  var body: some View {
+    Text(m.definition).font(.headline).lineSpacing(4)
+    if let h = m.hint, h != m.body {
+      if m.definition == h {
+        DisclosureGroup(tr("Translation", "翻译")) { Text(m.body).padding(.top, 6) }.font(
+          .subheadline)
+      } else {
+        Text(h).foregroundStyle(.secondary)
+      }
+    }
   }
 }

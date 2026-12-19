@@ -308,3 +308,236 @@ extension PracticeTests {
     } catch {}
   }
 }
+
+extension PracticeTests {
+  @MainActor func testInterestsAndListIdentity() async throws {
+    let s = await makeStore()
+    s.edit { $0.plan.interest = "F1" }
+    XCTAssertTrue(s.canImport)
+    XCTAssertEqual(s.newCards.count, 10)
+    XCTAssertTrue(s.newCards.allSatisfy { $0.item.topic == "F1" || $0.item.title.contains("F1") })
+    let ai = s.newCards(in: "ai")
+    XCTAssertEqual(ai.count, 10)
+    for term in ["agent", "harness", "memory"] {
+      let id = try XCTUnwrap(s.terms[term])
+      let m = try XCTUnwrap(s.index[id])
+      XCTAssertNotNil(m.gap)
+      XCTAssertTrue(m.example!.lowercased().contains(term))
+      XCTAssertFalse(m.firstExample.contains("sales agent"))
+    }
+    let a = try XCTUnwrap(ai.first)
+    let dictation = TaskCard(item: a.item, mode: .dictation)
+    for _ in 0..<10 {
+      XCTAssertTrue(
+        s.record(
+          dictation, 1, question: "listen", response: "wrong", answer: a.item.title, correct: false)
+      )
+    }
+    XCTAssertFalse(s.canImport)
+    XCTAssertEqual(s.todayWords, [a.item])
+    XCTAssertEqual(s.learned, 1)
+    XCTAssertFalse(s.newCards(in: "ai").contains { $0.id == a.id })
+    XCTAssertEqual(s.notebook([a.item]).first?.mode, .dictation)
+    let stats = Activity(s.data, today: s.today)
+    XCTAssertEqual(stats.days[s.today], 10)
+    XCTAssertEqual(stats.streak, 1)
+    s.today = Day.add(s.today, 1)
+    XCTAssertEqual(s.learned, 0)
+    XCTAssertTrue(s.todayWords.isEmpty)
+    XCTAssertEqual(s.due.first?.mode, .dictation)
+  }
+
+  @MainActor func testSharedListsAndPlanBeforeImport() async throws {
+    let s = await makeStore()
+    s.edit { $0.plan.daily = 45 }
+    XCTAssertEqual(s.data.revision, 1)
+    var a = Archive()
+    let m = Material(id: "sample", kind: .word, title: "harbor trial", body: "a test near shore")
+    a.revision = 1
+    a.materials = [m]
+    a.lists = ["North": [m.id], "South": [m.id]]
+    try s.importStudy(JSONEncoder().encode(a))
+    XCTAssertEqual(s.data.revision, 2)
+    XCTAssertEqual(s.data.plan, a.plan)
+    let c = try XCTUnwrap(s.newCards(in: "list/North").first)
+    XCTAssertEqual(c.item, m)
+    XCTAssertEqual(s.newCards(in: "list/South").first?.id, c.id)
+    XCTAssertTrue(s.record(c, 3, question: "a", response: nil, answer: "b", correct: nil))
+    let after = Store(file: s.file)
+    await after.start()
+    XCTAssertEqual(after.listMembers("list/North"), [m])
+    XCTAssertTrue(after.newCards(in: "list/South").isEmpty)
+    XCTAssertFalse(after.canImport)
+    XCTAssertEqual(after.learned, 1)
+    let words = Array(after.catalog.filter { $0.isTerm }.prefix(11))
+    after.startRound(after.notebook(words))
+    XCTAssertEqual(after.round?.remaining.first?.item, words[10])
+  }
+
+  func testReviewPermissionIsRequired() async {
+    let h = Harness(
+      items: [], plan: Plan(), revision: 0,
+      client: Client(call: { _, request in
+        let tools = request["tools"] as? [JSON] ?? []
+        XCTAssertFalse(
+          tools.contains { ($0["function"] as? JSON)?["name"] as? String == "review_words" })
+        return [
+          "choices": [
+            [
+              "message": [
+                "tool_calls": [
+                  ["id": "1", "function": ["name": "review_words", "arguments": "{}"]]
+                ]
+              ]
+            ]
+          ]
+        ]
+      }), reviewIDs: ["secret"])
+    do {
+      _ = try await h.run("Say hello", context: nil, history: [], search: "") { _ in }
+      XCTFail("Unapproved access")
+    } catch {
+      XCTAssertTrue(
+        error.localizedDescription.contains("Review access")
+          || error.localizedDescription.contains("复习词"))
+    }
+  }
+
+  func testReadingOnlyActivityAndFocus() {
+    var archive = Archive()
+    archive.exerciseDays = ["2026-12-18": 1, "2026-12-19": 3]
+    XCTAssertEqual(Activity(archive, today: "2026-12-19").streak, 2)
+    XCTAssertEqual(Activity(archive, today: "2026-12-20").streak, 2)
+    XCTAssertEqual(Activity(archive, today: "2026-12-21").streak, 0)
+    let clock = FocusClock(end: 100, paused: 0)
+    XCTAssertEqual(clock.left(40), 60)
+    XCTAssertEqual(clock.left(101), 0)
+    XCTAssertEqual(FocusClock(end: 0, paused: 20).left(102), 20)
+  }
+}
+
+extension PracticeTests {
+  @MainActor func testFileImportAtomicity() async throws {
+    let s = await makeStore()
+    let file = Data(
+      #"{"name":"F1","words":[{"word":"session","meaning":"keep original"},{"word":"fast sector test","meaning":"a quick lap segment"}]}"#
+        .utf8)
+    let imported = try LessonFile(raw: file, filename: "demo.json", revision: 0, kind: .word)
+    let original = s.terms["session"]
+    try s.importLessons(imported)
+    XCTAssertEqual(s.listMembers("list/F1").count, 2)
+    XCTAssertEqual(s.listMembers("list/F1").first?.id, original)
+    XCTAssertEqual(s.data.materials.count, 1)
+    XCTAssertThrowsError(try s.importLessons(imported))
+    let doc = try LessonFile(
+      raw: Data("# Last lap\nOne lap to go.".utf8), filename: "lap.md", revision: 1,
+      kind: .listening)
+    try s.importLessons(doc)
+    XCTAssertEqual(s.data.materials.first?.kind, .listening)
+    XCTAssertThrowsError(
+      try LessonFile(raw: Data("bad".utf8), filename: "list.json", revision: 2, kind: .reading))
+    XCTAssertEqual(s.data.revision, 2)
+  }
+}
+extension PracticeTests {
+  @MainActor func testAgentListRestoresOnUndo() async throws {
+    let s = await makeStore()
+    let items = [
+      Material(kind: .word, title: "race-day entry", body: "a race registration", topic: "F1"),
+      Material(kind: .word, title: "track marker test", body: "a trial", topic: "F1"),
+    ]
+    let batch = Batch(revision: 0, items: items)
+    var started = s.data
+    started.pending = batch
+    XCTAssertTrue(s.save(started))
+    XCTAssertTrue(s.apply(batch, fromAgent: true))
+    XCTAssertEqual(s.listMembers("list/F1"), items)
+    let opened = Store(file: s.file)
+    await opened.start()
+    XCTAssertEqual(opened.listMembers("list/F1"), items)
+    opened.undo()
+    XCTAssertTrue(opened.listMembers("list/F1").isEmpty)
+    XCTAssertNil(opened.terms["race-day entry"])
+  }
+}
+extension PracticeTests {
+  @MainActor func testTopicBoundariesAndPriority() async throws {
+    let s = await makeStore()
+    for t in ["ai", "人工智能"] {
+      for term in ["train", "failure", "maintenance", "available"] {
+        XCTAssertFalse(s.matches(Material(kind: .word, title: term, body: ""), [t]))
+      }
+      s.edit { $0.plan.interest = t }
+      XCTAssertNotEqual(s.pick(.listening)?.id, "audio-last-train")
+      XCTAssertEqual(s.pick(.reading)?.topic, "Browser agents")
+    }
+    s.edit { $0.plan.interest = "Music" }
+    XCTAssertEqual(s.pick(.listening)?.title, "Before the doors open")
+  }
+  func testAnswerHiddenInQuestion() {
+    XCTAssertEqual(
+      Material(kind: .word, title: "work out", body: "锻炼", hint: "work out").clue, "锻炼")
+    XCTAssertEqual(
+      Material(kind: .word, title: "agent", body: "智能体", hint: "an agent that uses tools").clue,
+      "智能体")
+    XCTAssertEqual(
+      Material(kind: .word, title: "art", body: "a creative part of life").clue,
+      "a creative part of life")
+  }
+}
+
+extension PracticeTests {
+  func testAdviceDoesNotForceADraft() async throws {
+    let h = Harness(
+      items: [], plan: Plan(), revision: 0,
+      client: Client(call: { _, request in
+        XCTAssertNil(request["tool_choice"])
+        return ["choices": [["message": ["content": "Start small and review your changes."]]]]
+      }))
+    for query in [
+      "What's the best way to build vocabulary?", "How do I create a study plan for IELTS?",
+      "如何生成适合我的听力材料？",
+    ] {
+      let reply = try await h.run(query, context: nil, history: [], search: "") { _ in }
+      XCTAssertNil(reply.draft)
+    }
+    XCTAssertEqual("It’s time.".answerKey, "it's time".answerKey)
+  }
+
+  @MainActor func testGoalChangesRecommendations() async throws {
+    let s = await makeStore()
+    s.edit { $0.plan.goal = "explain my product" }
+    XCTAssertEqual(s.newCards.first?.item.topic, "Developer GTM")
+    s.edit {
+      $0.plan.goal = "参加商务会议"
+      $0.plan.interest = "F1"
+      $0.plan.daily = 1
+    }
+    XCTAssertEqual(s.newCards.count, 1)
+    XCTAssertTrue(s.newCards.first?.item.topic?.contains("Business") == true)
+    s.edit {
+      $0.plan.goal = "准备去英国旅行"
+      $0.plan.interest = "音乐"
+    }
+    XCTAssertEqual(s.pick(.listening)?.topic, "Travel")
+  }
+
+  @MainActor func testMigrationRetainsEditedBuiltin() async throws {
+    let s = await makeStore()
+    var m = try XCTUnwrap(s.newCards.first?.item)
+    var copy = Archive()
+    copy.revision = 1
+    let title = m.title
+    m.title = "different topic"
+    copy.materials = [m]
+    XCTAssertThrowsError(try s.importStudy(JSONEncoder().encode(copy)))
+    m.title = title
+    m.example = "We began our session together."
+    copy.materials = [m]
+    try s.importStudy(JSONEncoder().encode(copy))
+    let again = Store(file: s.file)
+    await again.start()
+    XCTAssertEqual(again.index[m.id]?.example, m.example)
+    XCTAssertEqual(again.catalog.filter { $0.id == m.id }.count, 1)
+  }
+}

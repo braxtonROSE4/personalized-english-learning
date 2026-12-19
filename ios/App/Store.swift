@@ -86,18 +86,147 @@ import SwiftUI
   var learned: Int { first.values.filter { $0 == today }.count }
   var quota: Int { data.plan.quota(first.count - learned, day: today) }
   var weakIDs: Set<String> { Set(data.memory.values.filter { $0.rating < 3 }.map(\.item)) }
-  var newCards: [TaskCard] {
-    let limit = max(0, min(10, quota - learned))
-    return catalog.lazy.filter { $0.isTerm && self.first[$0.id] == nil }.prefix(limit).map {
-      TaskCard(item: $0, mode: .meaning)
+  var canImport: Bool {
+    data.imported != true && data.messages.isEmpty && data.attempts.isEmpty && data.memory.isEmpty
+      && data.materials.isEmpty && data.notes.isEmpty && data.saved.isEmpty
+      && data.completed.isEmpty && data.answers.isEmpty && data.undo == nil && data.pending == nil
+  }
+  var todayWords: [Material] {
+    var seen = Set<String>()
+    return data.attempts.reversed().compactMap { a in
+      guard first[a.item] == today, seen.insert(a.item).inserted else { return nil }
+      return index[a.item]
     }
+  }
+  func notebook(_ items: [Material]) -> [TaskCard] {
+    let weak = Dictionary(grouping: data.memory.values.filter { $0.rating < 3 }, by: \.item)
+    return items.filter { $0.kind == .word }.flatMap { m -> [TaskCard] in
+      guard let issues = weak[m.id] else { return [TaskCard(item: m, mode: .meaning)] }
+      return issues.sorted { $0.mode.rawValue < $1.mode.rawValue }.map {
+        TaskCard(item: m, mode: $0.mode.supports(m) ? $0.mode : .recall, scheduledMode: $0.mode)
+      }
+    }
+  }
+  var goalTopics: [String] {
+    let goal = data.plan.goal.key
+    guard !goal.isEmpty else { return [] }
+    let phrases: [([String], String)] = [
+      (["面试", "interview"], "interviews"),
+      (["职场", "工作", "会议", "business", "workplace", "meeting"], "business"),
+      (["出差", "旅游", "旅行", "travel"], "travel"),
+      (["考试", "雅思", "托福", "ielts", "toefl", "exam"], "exam practice"),
+      (["介绍产品", "介绍自己的产品", "展示产品", "explain my product", "product demo", "产品演示"], "developer gtm"),
+      (["开发者", "developer"], "developer conversations"), (["人工智能", "大模型", "llm"], "ai"),
+      (["口语", "日常", "speak", "conversation"], "conversations"),
+      (["篮球", "basketball"], "basketball"),
+      (["音乐", "music"], "music"), (["健身", "fitness"], "fitness"),
+      (["赛车", "formula one", "f1"], "f1"),
+    ]
+    let found = phrases.compactMap { words, topic in
+      words.contains(where: { goal.contains($0) }) ? topic : nil
+    }
+    return found.isEmpty ? [goal] : found
+  }
+  var interests: [String] {
+    let topics = data.plan.interest.key.components(
+      separatedBy: CharacterSet(charactersIn: ",，、/;；")
+    ).map(
+      \.clean
+    ).filter { !$0.isEmpty }
+    return goalTopics + topics
+  }
+  func matches(_ m: Material, _ topics: [String], topicOnly: Bool = false) -> Bool {
+    guard !topics.isEmpty else { return false }
+    let label = (m.topic ?? "").lowercased()
+    return topics.contains { t in
+      let tech = ["ai", "人工智能"].contains(t)
+      if tech
+        && [
+          "agents and reasoning", "models and methods", "agent evals", "browser use",
+          "neural networks", "browser agents", "agent evaluation", "developer gtm", "agent basics",
+          "language and retrieval", "training and evaluation",
+        ].contains(label)
+      {
+        return true
+      }
+      let key =
+        [
+          "篮球": "basketball", "健身": "fitness", "音乐": "music", "人工智能": "ai", "体育": "sports",
+          "面试": "interviews", "职场": "business", "工作": "at work", "旅游": "travel", "旅行": "travel",
+          "开发者": "developer", "口语": "conversations", "软件": "software", "教育": "education",
+          "赛车": "f1",
+        ][t] ?? t
+      func hasTopic(_ text: String) -> Bool {
+        guard text.localizedCaseInsensitiveContains(key) else { return false }
+        if key.count > 3 || !key.allSatisfy({ $0.isASCII }) { return true }
+        return text.lowercased().split { !$0.isLetter && !$0.isNumber }.contains(Substring(key))
+      }
+      return hasTopic(label)
+        || (!topicOnly && (hasTopic(m.title) || (m.kind != .word && hasTopic(m.body))))
+    }
+  }
+  func pick(_ kind: Kind) -> Material? {
+    let topics = interests
+    let all = catalog.filter { $0.kind == kind }
+    let unread = all.filter { !data.completed.contains($0.id) }
+    let goals = goalTopics
+    return unread.first { matches($0, goals, topicOnly: true) } ?? unread.first {
+      matches($0, topics, topicOnly: true)
+    } ?? unread.first {
+      matches($0, topics)
+    } ?? unread.first ?? all.first
+  }
+  func listMembers(_ key: String) -> [Material] {
+    (data.lists?[String(key.dropFirst(5))] ?? []).compactMap { index[$0] }
+  }
+  var newCards: [TaskCard] { newCards(in: "") }
+  func newCards(in list: String) -> [TaskCard] {
+    let limit = max(0, min(10, quota - learned))
+    guard limit > 0 else { return [] }
+    let topics = interests
+    let pool: [Material]
+    if list.hasPrefix("list/") {
+      pool = listMembers(list)
+    } else if let group = groups[list] {
+      pool = group.compactMap { terms[$0.key].flatMap { index[$0] } }
+    } else if list == "personal" {
+      pool = data.materials
+    } else {
+      pool = catalog
+    }
+    let candidates = pool.lazy.filter { $0.isTerm && self.first[$0.id] == nil }
+    var chosen = [TaskCard]()
+    var seen = Set<String>()
+    func add(_ m: Material) {
+      if seen.insert(m.id).inserted { chosen.append(TaskCard(item: m, mode: .meaning)) }
+    }
+    if !topics.isEmpty && list.isEmpty {
+      let goals = goalTopics
+      if !goals.isEmpty {
+        for m in candidates where matches(m, goals, topicOnly: true) {
+          add(m)
+          if chosen.count == max(1, limit / 2) { break }
+        }
+      }
+      if chosen.count >= limit { return chosen }
+      for m in candidates where matches(m, topics) {
+        add(m)
+        if chosen.count == limit { return chosen }
+      }
+    }
+    if chosen.count >= limit { return chosen }
+    for m in candidates {
+      add(m)
+      if chosen.count == limit { break }
+    }
+    return chosen
   }
   func startRound(_ cards: [TaskCard]) {
     if cards.isEmpty {
       error = tr("No matching exercises. Try another group.", "没有匹配的练习，请更换范围。")
       return
     }
-    round = Round(cards: Array(cards.prefix(10)))
+    round = Round(cards: Array(cards.prefix(10)), remaining: Array(cards.dropFirst(10)))
   }
   func project(_ card: TaskCard, _ rating: Int) -> Memory {
     Memory.project(card.item.id, card.skill, today, rating, data.memory[card.id])
@@ -165,7 +294,20 @@ import SwiftUI
     if fromAgent {
       next.undo = Undo(
         revision: next.revision, materials: data.materials, plan: data.plan, answers: data.answers,
-        completed: data.completed, ids: batch.items.map(\.id))
+        completed: data.completed, ids: batch.items.map(\.id), lists: data.lists)
+      let words = batch.items.filter { $0.kind == .word }
+      if words.count > 1, let first = words.first {
+        let label = String(
+          (first.topic?.clean.isEmpty == false ? first.topic! : first.title).prefix(80))
+        if next.lists == nil { next.lists = [:] }
+        var name = label
+        var n = 1
+        while next.lists?[name] != nil {
+          n += 1
+          name = label + " " + String(n)
+        }
+        next.lists?[name] = words.map(\.id)
+      }
       next.pending = nil
       next.lastApplied = batch.id
     }
@@ -189,6 +331,7 @@ import SwiftUI
     }
     var next = data
     next.materials = u.materials
+    next.lists = u.lists
     next.plan = u.plan
     next.answers = u.answers
     next.completed = u.completed
@@ -198,11 +341,11 @@ import SwiftUI
     _ = save(next, library: true)
   }
   func importStudy(_ raw: Data) throws {
-    guard data.revision == 0, data.messages.isEmpty, data.attempts.isEmpty, raw.count <= 25_000_000
+    guard canImport, raw.count <= 25_000_000
     else {
       throw Problem(tr("Import is available only before your first activity.", "只能在首次学习前导入。"))
     }
-    let a = try JSONDecoder().decode(Archive.self, from: raw)
+    var a = try JSONDecoder().decode(Archive.self, from: raw)
     let bad = Problem(tr("Invalid study file. Nothing was imported.", "学习文件无效，未导入。"))
     guard a.plan.valid, a.pending == nil, a.undo == nil, a.messages.isEmpty, a.revision == 1,
       Set(a.materials.map(\.id)).count == a.materials.count
@@ -210,7 +353,11 @@ import SwiftUI
     var ids = index
     for m in a.materials {
       try m.validate()
-      guard ids[m.id] == nil else { throw bad }
+      if let old = ids[m.id] {
+        guard m.kind == old.kind, m.kind != .word || m.title.key == old.title.key else { throw bad }
+      } else if m.isTerm, terms[m.title.key] != nil {
+        throw bad
+      }
       ids[m.id] = m
     }
     for (k, r) in a.memory {
@@ -231,9 +378,19 @@ import SwiftUI
         values.allSatisfy({ (0...2).contains($0) })
       else { throw bad }
     }
-    guard a.saved.allSatisfy({ ids[$0] != nil }), a.notes.keys.allSatisfy({ ids[$0] != nil }),
+    guard
+      (a.lists ?? [:]).values.allSatisfy({ group in
+        !group.isEmpty && group.allSatisfy { ids[$0]?.kind == .word }
+      }),
+      (a.exerciseDays ?? [:]).allSatisfy({
+        Day.date($0.key) != nil && (0...100000).contains($0.value)
+      }),
+      a.saved.allSatisfy({ ids[$0] != nil }), a.notes.keys.allSatisfy({ ids[$0] != nil }),
       a.completed.allSatisfy({ ids[$0] != nil })
     else { throw bad }
+    // An export's revision describes the file format. Never reuse it as a local change token.
+    a.revision = data.revision + 1
+    a.imported = true
     if !save(a, library: true) { throw bad }
   }
 }

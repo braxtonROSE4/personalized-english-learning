@@ -3,7 +3,9 @@ import SwiftUI
 struct Ask: View {
   @EnvironmentObject var s: Store
   @EnvironmentObject var audio: Speaker
-  let item: Material
+  let item: Material?
+  var question: String = ""
+  @State var prior = ""
   var body: some View {
     NavigationStack {
       Assistant(session: s.agent).toolbar {
@@ -13,6 +15,12 @@ struct Ask: View {
     .onAppear {
       audio.stop()
       s.agent.context = item
+      prior = s.agent.input
+      if !question.isEmpty { s.agent.input = question }
+    }.onDisappear {
+      if s.agent.context?.id == item?.id { s.agent.context = nil }
+      s.agent.shareReviews = false
+      if !question.isEmpty { s.agent.input = prior }
     }.modifier(ErrorPresenter())
   }
 }
@@ -25,22 +33,29 @@ struct Assistant: View {
   @FocusState var focused: Bool
   var busy: Bool { !session.status.isEmpty }
   var shortcuts: [(String, String, String)] {
-    [
+    let topic =
+      s.data.plan.interest.clean.isEmpty
+      ? (s.data.plan.goal.clean.isEmpty ? tr("a topic I choose", "我选择的话题") : s.data.plan.goal)
+      : s.data.plan.interest
+    let level = s.data.plan.level
+    return [
       (
         "textformat.abc", tr("Build a word list", "创建词库"),
-        tr("Teach me five phrases for a product demo with examples.", "帮我整理五个产品演示常用的表达，带上例句。")
+        tr(
+          "Create five \(level) phrases about \(topic) with examples. Ask about my interests if missing.",
+          "围绕「\(topic)」整理五个 \(level) 表达，附例句。没指定话题就先问我。")
       ),
       (
         "headphones", tr("Create listening practice", "生成听力练习"),
         tr(
-          "Make a short listening lesson about ordering coffee, with three questions.",
-          "生成一段英文点咖啡的听力练习，配三道题。")
+          "Make a short listening lesson at \(level) about \(topic), with three questions.",
+          "生成一段关于「\(topic)」的 \(level) 英文听力练习，配三道题。")
       ),
       (
         "book", tr("Write a reading lesson", "生成阅读练习"),
         tr(
-          "Create a reading lesson about a topic I enjoy. Ask me what I like first.",
-          "按我的兴趣生成阅读练习，先问我喜欢什么话题。")
+          "Create a reading lesson about \(topic) at \(level). Ask if no topic.",
+          "围绕「\(topic)」生成 \(level) 阅读练习，未指定话题先问我。")
       ),
       (
         "calendar", tr("Adjust my study plan", "调整学习计划"),
@@ -52,7 +67,7 @@ struct Assistant: View {
     ScrollViewReader { proxy in
       ScrollView {
         VStack(alignment: .leading, spacing: 16) {
-          PageHeader(tr("Study Agent", "学习 Agent"), "DeepSeek · Exa") {
+          PageHeader(tr("Study Agent", "学习 Agent"), tr("Personal lessons", "个性化学习")) {
             Menu {
               Button(tr("Settings", "设置")) { settings = true }
               Button(tr("Clear conversation", "清空对话"), role: .destructive) { clearing = true }
@@ -72,6 +87,19 @@ struct Assistant: View {
             }.buttonStyle(.plain)
           }
           if s.data.messages.isEmpty {
+            HStack(spacing: 12) {
+              Image(systemName: "book.pages").font(.title2).foregroundStyle(Color.sea).frame(
+                width: 50, height: 50
+              ).background(Color.mist, in: Circle())
+              VStack(alignment: .leading, spacing: 5) {
+                Text(
+                  s.data.plan.interest.isEmpty ? tr("Your interests", "兴趣话题") : s.data.plan.interest
+                ).font(.headline)
+                Text(tr("Level ", "水平 ") + s.data.plan.level).font(.caption)
+              }
+              Spacer()
+              Button(tr("Edit", "编辑")) { settings = true }.frame(minHeight: 44)
+            }.panel(.lilac)
             Text(tr("What would you like to practise?", "今天想练什么？")).font(.book(.title)).padding(
               .vertical, 8)
             ForEach(shortcuts.indices, id: \.self) { i in
@@ -79,7 +107,14 @@ struct Assistant: View {
                 session.input = shortcuts[i].2
                 focused = true
               } label: {
-                Line(icon: shortcuts[i].0, title: shortcuts[i].1, detail: "").panel()
+                HStack(spacing: 14) {
+                  Image(systemName: shortcuts[i].0).foregroundStyle(Color.sea).frame(
+                    width: 42, height: 42
+                  ).background([Color.mist, .apricot, .lilac, .butter][i], in: Circle())
+                  Text(shortcuts[i].1).font(.headline)
+                  Spacer()
+                  Image(systemName: "arrow.up.left").foregroundStyle(.secondary)
+                }.frame(minHeight: 52).contentShape(Rectangle())
               }.buttonStyle(.plain)
             }
           }
@@ -118,6 +153,12 @@ struct Assistant: View {
             VStack(alignment: .leading, spacing: 10) {
               Label(tr("Changes saved", "已保存修改"), systemImage: "checkmark.circle.fill").font(
                 .headline)
+              let words = u.ids.compactMap { s.index[$0] }.filter { $0.kind == .word }
+              if !words.isEmpty {
+                Button(tr("Practise this list", "练这组词")) {
+                  s.startRound(words.map { TaskCard(item: $0, mode: .meaning) })
+                }.buttonStyle(Primary())
+              }
               ForEach(u.ids, id: \.self) { id in
                 if let m = s.index[id] {
                   NavigationLink {
@@ -143,8 +184,12 @@ struct Assistant: View {
             } label: {
               Line(
                 icon: "doc.text.magnifyingglass", title: tr("Review changes", "查看修改"),
-                detail: tr(
-                  "\(draft.items.count) materials · Not applied", "\(draft.items.count) 条材料，尚未应用")
+                detail: draft.items.isEmpty
+                  ? tr("Study plan", "学习计划")
+                  : tr(
+                    draft.items.count == 1
+                      ? "1 item awaiting approval" : "\(draft.items.count) items awaiting approval",
+                    "\(draft.items.count) 条材料，尚未应用")
               ).panel(.butter)
             }.buttonStyle(.plain).accessibilityIdentifier("review")
           }
@@ -167,6 +212,7 @@ struct Assistant: View {
           a.pending = nil
           if s.save(a) {
             session.context = nil
+            session.shareReviews = false
             session.failure = ""
             session.input = ""
             session.keywords = ""
@@ -187,9 +233,13 @@ struct Assistant: View {
           Button {
             session.context = nil
           } label: {
-            Image(systemName: "xmark.circle.fill")
-          }
+            Image(systemName: "xmark.circle.fill").frame(width: 44, height: 44)
+          }.accessibilityIdentifier("remove-context").accessibilityLabel(
+            tr("Remove reference", "移除引用"))
         }.font(.footnote)
+      }
+      if session.shareReviews {
+        Text(tr("This request can use up to 10 review words.", "本次允许使用最多 10 个复习词。")).font(.caption)
       }
       if session.search {
         Text(
@@ -203,6 +253,16 @@ struct Assistant: View {
           .accessibilityIdentifier("keywords")
       }
       HStack(alignment: .bottom, spacing: 9) {
+        Button {
+          session.shareReviews.toggle()
+        } label: {
+          Image(
+            systemName: session.shareReviews ? "checkmark.rectangle.stack.fill" : "rectangle.stack"
+          ).frame(width: 44, height: 44).background(
+            session.shareReviews ? Color.leaf : Color.sheet, in: Circle())
+        }.accessibilityLabel(tr("Share review words once", "本次分享复习词")).accessibilityValue(
+          session.shareReviews ? tr("On", "开启") : tr("Off", "关闭")
+        ).disabled(busy)
         Button {
           session.search.toggle()
         } label: {
@@ -223,7 +283,7 @@ struct Assistant: View {
           }
         } label: {
           Image(systemName: busy ? "stop.fill" : "arrow.up").bold().frame(width: 44, height: 44)
-            .foregroundStyle(Color.white).background(Color.navy, in: Circle())
+            .foregroundStyle(Color.navy).background(Color.leaf, in: Circle())
         }.accessibilityLabel(busy ? tr("Stop", "停止") : tr("Send", "发送")).accessibilityIdentifier(
           "send"
         ).disabled(
@@ -237,9 +297,9 @@ struct Assistant: View {
 }
 func planSummary(_ p: Plan) -> String {
   [
-    p.level, tr("\(p.total) words", "\(p.total) 个词"),
+    p.level, tr(p.total == 1 ? "1 word" : "\(p.total) words", "\(p.total) 个词"),
     p.end.isEmpty ? tr("\(p.daily) per day", "每天 \(p.daily) 个词") : p.end, p.interest, p.goal,
-  ].filter { !$0.isEmpty }.joined(separator: " · ")
+  ].filter { !$0.isEmpty }.joined(separator: ", ")
 }
 struct PreviewChanges: View {
   @EnvironmentObject var s: Store
@@ -256,7 +316,7 @@ struct PreviewChanges: View {
       if let topic = m.topic {
         Label(topic, systemImage: "tag").font(.caption).foregroundStyle(Color.sea)
       }
-      if let words = m.words { Text(words.joined(separator: " · ")).font(.caption.bold()) }
+      if let words = m.words { Text(words.joined(separator: ", ")).font(.caption.bold()) }
       ForEach(Array((m.quiz ?? []).enumerated()), id: \.offset) { _, q in
         Divider()
         Text(q.question).bold()
@@ -296,7 +356,7 @@ struct PreviewChanges: View {
                 }
               }
               Text(
-                (s.index[m.id] == nil ? tr("Add", "新增") : tr("Update", "修改")) + " · " + m.kind.label
+                (s.index[m.id] == nil ? tr("Add", "新增") : tr("Update", "修改")) + "  " + m.kind.label
               ).foregroundStyle(Color.sea).font(.caption.bold())
               detail(m)
             }.panel()
@@ -304,7 +364,7 @@ struct PreviewChanges: View {
         }.padding()
       }.canvas().navigationTitle(tr("Review changes", "查看修改")).navigationBarTitleDisplayMode(
         .inline
-      ).toolbar { Close() }
+      ).toolbar { Button(tr("Back", "返回")) { dismiss() } }
         .safeAreaInset(edge: .bottom) {
           HStack {
             Button(tr("Discard", "放弃")) {

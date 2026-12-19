@@ -12,10 +12,12 @@ extension Color {
           blue: CGFloat(n & 255) / 255, alpha: 1)
       })
   }
-  static let paper = adaptive(0xf5f1ec, 0x101d28), sheet = adaptive(0xfffcf5, 0x1b2c3b),
+  static let paper = adaptive(0xf7f5ef, 0x101d28), sheet = adaptive(0xfffefa, 0x1b2c3b),
     ink = adaptive(0x20211f, 0xf6f2eb), sea = adaptive(0x0b4f7c, 0x9edafb),
     butter = adaptive(0xf9edc8, 0x493921), foam = adaptive(0xdceef4, 0x214761),
-    navy = adaptive(0x073d61, 0x073d61)
+    navy = adaptive(0x143d52, 0x143d52), leaf = adaptive(0xcae19d, 0xcae19d),
+    apricot = adaptive(0xf9e5c3, 0x483828), lilac = adaptive(0xe9e3f6, 0x39314b),
+    mist = adaptive(0xe0f1fa, 0x214057)
 }
 extension Font {
   static func book(_ style: Font.TextStyle = .title2) -> Font {
@@ -40,8 +42,9 @@ struct Primary: ButtonStyle {
   func makeBody(configuration: Configuration) -> some View {
     configuration.label.font(.headline).multilineTextAlignment(.center).padding(.horizontal, 14)
       .padding(.vertical, 12).frame(maxWidth: .infinity, minHeight: 50).foregroundStyle(
-        light ? Color.sea : .white
-      ).background(light ? Color.foam : Color.navy, in: RoundedRectangle(cornerRadius: 16)).opacity(
+        light ? Color.sea : .navy
+      ).background(light ? Color.sheet : Color.leaf, in: RoundedRectangle(cornerRadius: 16))
+      .opacity(
         enabled ? (configuration.isPressed ? 0.72 : 1) : 0.45)
   }
 }
@@ -112,7 +115,7 @@ struct ErrorPresenter: ViewModifier {
 @main struct EnglishApp: App {
   @StateObject private var store: Store
   @StateObject var audio = Speaker()
-  @AppStorage("language") var language = "en"
+  @AppStorage("language", store: Preferences.current) var language = "en"
   @Environment(\.scenePhase) var phase
   init() {
     #if DEBUG
@@ -176,175 +179,32 @@ struct Root: View {
       .modifier(ErrorPresenter())
   }
 }
-struct Home: View {
-  @EnvironmentObject var s: Store
-  @State var settings = false
-  @State var history = false
-  @State var importing = false
-  @AppStorage("freshStart") var fresh = false
-  @Environment(\.locale) var locale
-  var body: some View {
-    let due = s.due
-    let learned = s.learned
-    let quota = s.quota
-    let first = s.data.revision == 0 && !fresh && s.data.messages.isEmpty
-    ScrollView {
-      VStack(alignment: .leading, spacing: 18) {
-        PageHeader(
-          tr("My Progress", "学习进度"),
-          Date().formatted(.dateTime.weekday(.wide).month(.abbreviated).day().locale(locale))
-        ) {
-          Button {
-            settings = true
-          } label: {
-            Image(systemName: "slider.horizontal.3").iconButton()
-          }.accessibilityLabel(tr("Settings", "设置")).accessibilityIdentifier("settings")
-        }
-        VStack(alignment: .leading, spacing: 14) {
-          Text(tr("New words today", "今日新词")).font(.headline)
-          HStack(alignment: .lastTextBaseline, spacing: 6) {
-            Text(String(learned)).font(.system(size: 54, weight: .semibold, design: .serif))
-              .contentTransition(.numericText())
-            Text("/ " + String(quota)).font(.book(.title))
-            Spacer()
-            Image(systemName: learned >= quota ? "checkmark.seal.fill" : "book.pages").font(
-              .largeTitle
-            ).accessibilityHidden(true)
-          }
-          ProgressView(value: min(Double(learned) / Double(max(1, quota)), 1)).tint(Color.navy)
-          Text(
-            due.isEmpty
-              ? tr("All reviews complete", "今天没有待复习内容")
-              : tr("\(due.count) reviews due", "还有 \(due.count) 道题需要复习")
-          ).font(.subheadline.weight(.medium))
-          Button {
-            if !due.isEmpty {
-              s.startRound(due)
-            } else if learned < quota {
-              s.startRound(s.newCards)
-            } else {
-              s.activeTab = 1
-            }
-          } label: {
-            HStack {
-              Text(
-                !due.isEmpty
-                  ? tr("Start review", "开始复习")
-                  : learned < quota
-                    ? tr("Learn new words", "学习新词") : tr("Goal reached · Practise more", "已达标，继续练习")
-              )
-              Spacer()
-              Image(systemName: "arrow.right")
-            }
-          }.buttonStyle(Primary()).accessibilityIdentifier("start")
-        }.foregroundStyle(Color.navy).padding(21)
-          .background {
-            GeometryReader { g in
-              Image(
-                uiImage: UIImage(
-                  contentsOfFile: Bundle.main.bundleURL.appendingPathComponent("study-sky.png").path
-                ) ?? UIImage()
-              ).resizable().scaledToFill().frame(width: g.size.width, height: g.size.height)
-                .clipped().overlay(
-                  LinearGradient(
-                    colors: [Color.white.opacity(0.64), Color.white.opacity(0.06)],
-                    startPoint: .leading, endPoint: .trailing))
-            }
-          }
-          .clipShape(RoundedRectangle(cornerRadius: 24))
-        if first {
-          VStack(alignment: .leading, spacing: 10) {
-            Text(tr("Coming from Mac?", "用过 Mac 版？")).font(.headline)
-            Text(
-              tr(
-                "Import before saving your first activity. Your Mac stays unchanged.",
-                "请在首次保存学习数据前导入。Mac 上的数据会保留。")
-            ).font(.subheadline).foregroundStyle(.secondary)
-            HStack {
-              Button(tr("Import progress", "导入进度")) { importing = true }
-              Spacer()
-              Button(tr("Start fresh", "从头开始")) { fresh = true }
-            }.font(.subheadline.bold()).frame(minHeight: 44)
-          }.panel(.butter)
-        }
-        Button {
-          history = true
-        } label: {
-          VStack(alignment: .leading, spacing: 14) {
-            HStack {
-              Text(tr("Last 7 days", "最近 7 天")).font(.book())
-              Spacer()
-              Image(systemName: "chevron.right").font(.caption.bold())
-            }
-            Week()
-            Divider()
-            Text(
-              tr(
-                "\(s.first.count) of \(s.data.plan.total) words  ·  \(s.data.attempts.count) attempts",
-                "词汇进度 \(s.first.count) / \(s.data.plan.total)  ·  已答 \(s.data.attempts.count) 次")
-            ).font(.subheadline).foregroundStyle(.secondary)
-          }.panel()
-        }.buttonStyle(.plain).accessibilityIdentifier("history")
-        HStack {
-          SectionTitle(tr("Today’s picks", "今日精选"))
-          Button {
-            s.activeTab = 3
-          } label: {
-            Image(systemName: "bubble.left.and.text.bubble.right").iconButton()
-          }.accessibilityLabel(tr("Ask Agent", "问 Agent"))
-        }
-        ForEach([Kind.reading, .listening], id: \.self) { kind in
-          let all = s.catalog.filter { $0.kind == kind }
-          if let m = all.first(where: { !s.data.completed.contains($0.id) }) ?? all.first {
-            NavigationLink {
-              Reader(item: m)
-            } label: {
-              Line(icon: kind.icon, title: m.title, detail: kind.label + " · " + (m.topic ?? ""))
-                .panel()
-            }.buttonStyle(.plain)
-          }
-        }
-      }.padding(.horizontal, 20).padding(.bottom, 32)
-    }.canvas().toolbar(.hidden, for: .navigationBar)
-      .sheet(isPresented: $settings) { Settings() }
-      .sheet(isPresented: $history) { History() }
-      .studyImport($importing)
-  }
-}
-struct Week: View {
-  @EnvironmentObject var s: Store
-  @Environment(\.locale) var locale
-  var body: some View {
-    HStack(spacing: 4) {
-      ForEach(-6...0, id: \.self) { offset in
-        let day = Day.add(s.today, offset)
-        let count = s.data.attempts.filter { $0.day == day }.count
-        VStack(spacing: 7) {
-          Text((Day.date(day) ?? Date()).formatted(.dateTime.weekday(.narrow).locale(locale))).font(
-            .caption.weight(.medium))
-          ZStack {
-            Circle().stroke(Color.secondary.opacity(0.18), lineWidth: 3)
-            if count > 0 {
-              Circle().trim(from: 0, to: min(1, Double(count) / Double(s.data.plan.daily))).stroke(
-                Color.sea, style: StrokeStyle(lineWidth: 3, lineCap: .round)
-              ).rotationEffect(.degrees(-90))
-            }
-            Text(count == 0 ? "·" : String(count)).font(.caption.bold()).minimumScaleFactor(0.55)
-              .lineLimit(1).padding(3)
-          }.frame(maxWidth: 38).aspectRatio(1, contentMode: .fit).dynamicTypeSize(
-            ...DynamicTypeSize.xxxLarge)
-        }.frame(maxWidth: .infinity).foregroundStyle(offset == 0 ? Color.sea : Color.ink)
-          .accessibilityElement(children: .ignore).accessibilityLabel(day + " " + String(count))
-      }
-    }
-  }
-}
 struct History: View {
   @EnvironmentObject var s: Store
   var body: some View {
     NavigationStack {
       List {
-        ForEach(s.data.attempts.suffix(200).reversed()) { a in
+        if let days = s.data.exerciseDays, !days.isEmpty {
+          Section(tr("Reading and listening answers", "阅读和听力答题")) {
+            ForEach(days.keys.sorted(by: >), id: \.self) { day in
+              HStack {
+                Text(day)
+                Spacer()
+                Text(String(days[day, default: 0])).bold()
+              }
+            }
+          }
+        }
+        if !s.data.attempts.isEmpty {
+          Section(tr("Vocabulary history", "词汇练习记录")) {
+            Text(
+              tr(
+                "Multiword entries can count towards both words and phrases. Each entry counts once per category.",
+                "多词表达可以同时计入词汇和表达句型，同一类别内只计一次。")
+            ).font(.footnote).foregroundStyle(.secondary)
+          }
+        }
+        ForEach(s.data.attempts.reversed()) { a in
           DisclosureGroup {
             Text(a.question ?? a.title)
             if let v = a.response { Text(tr("Your answer: ", "你的回答为 ") + v) }
@@ -352,13 +212,13 @@ struct History: View {
           } label: {
             VStack(alignment: .leading) {
               Text(a.title).font(.book(.headline))
-              Text(a.day + " · " + a.mode.name + " · " + ratingName(a.rating)).font(.caption)
+              Text(a.day + "   " + a.mode.name + "   " + ratingName(a.rating)).font(.caption)
                 .foregroundStyle(.secondary)
             }
           }
         }
       }.overlay {
-        if s.data.attempts.isEmpty {
+        if s.data.attempts.isEmpty && (s.data.exerciseDays ?? [:]).isEmpty {
           ContentUnavailableView(tr("No practice yet", "暂无练习"), systemImage: "clock")
         }
       }.navigationTitle(tr("History", "历史记录")).toolbar { Close() }

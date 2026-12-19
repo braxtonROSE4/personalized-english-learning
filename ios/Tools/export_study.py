@@ -4,9 +4,10 @@ import argparse
 import json
 import os
 import sqlite3
+from datetime import date
 from pathlib import Path
 
-from prepare import G, R, lesson, load, materials, reading, word
+from prepare import G, R, lesson, load, materials, reading, vocabulary_lists, word
 
 parser = argparse.ArgumentParser()
 parser.add_argument("output", type=Path)
@@ -17,15 +18,22 @@ prefs = {k: json.loads(v) for k, v in db.execute("select id,value from prefs")}
 a = [reading.read(p) for p in sorted((home / "Reading").glob("*.json"), reverse=True)]
 base = [reading.read(p) for p in (R / "starter").glob("*.json")]
 cards, _ = materials(base + a)
-built = {m["id"] for m in load(G / "library.json")["items"]}
-rows = [lesson(x) for x in a if x["id"] not in built]
+built = {m["id"]: m for m in load(G / "library.json")["items"]}
+rows = [lesson(x) for x in a if lesson(x) != built.get(x["id"])]
+overrides = set()
 for k, v in prefs.items():
     if isinstance(v, dict) and v.get("sentence"):
         cards[k] = v["sentence"]
-for k, v in db.execute("select k,entry from vocabulary_keys"):
-    cards[k] = json.loads(v)
+        overrides.add(k)
+# attach may resolve new list entries. Keep those writes in an isolated copy.
+with sqlite3.connect(":memory:") as snapshot:
+    db.backup(snapshot)
+    lists = vocabulary_lists.attach(snapshot, cards)
+    personal = {k for (k,) in snapshot.execute("select k from vocabulary_keys")}
 for k, c in cards.items():
-    if k not in built and (k in prefs or k.startswith("spoken/")):
+    if k in overrides or (
+        k not in built and (k in prefs or k in personal or k.startswith("spoken/"))
+    ):
         rows.append(word(k, c))
 goal = prefs.get("wordGoal", {})
 out = dict(
@@ -38,16 +46,18 @@ out = dict(
         interest="",
     ),
     materials=rows,
+    lists={ls["name"]: [w["key"] for w in ls["words"]] for ls in lists},
     attempts=[],
     memory={},
     notes={},
     saved=[],
     answers={},
     completed=[],
+    exerciseDays={},
     revision=1,
     messages=[],
 )
-known = built | {m["id"] for m in rows}
+known = set(built) | {m["id"] for m in rows}
 for k in known:
     v = prefs.get(k, {})
     if v.get("star"):
@@ -55,7 +65,15 @@ for k in known:
     if v.get("note"):
         out["notes"][k] = v["note"]
     if prefs.get("reading-" + k, {}).get("answers"):
-        out["answers"][k] = prefs["reading-" + k]["answers"]
+        record = prefs["reading-" + k]
+        out["answers"][k] = record["answers"]
+        dates = record.get("answerDates") or [record.get("date")] * len(
+            record["answers"]
+        )
+        for value in dates[: len(record["answers"])]:
+            if value:
+                day = date.fromisoformat(value[:10]).isoformat()
+                out["exerciseDays"][day] = out["exerciseDays"].get(day, 0) + 1
 
 
 def mode(skill):

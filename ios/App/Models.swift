@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 
 func tr(_ english: String, _ chinese: String) -> String {
-  UserDefaults.standard.string(forKey: "language") == "zh" ? chinese : english
+  Preferences.current.string(forKey: "language") == "zh" ? chinese : english
 }
 extension String {
   var clean: String { trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -216,6 +216,7 @@ struct Message: Codable, Identifiable {
 struct Undo: Codable {
   var revision: Int, materials: [Material], plan: Plan, answers: [String: [Int]],
     completed: Set<String>, ids: [String]
+  var lists: [String: [String]]?
 }
 struct Archive: Codable {
   var plan = Plan()
@@ -231,6 +232,9 @@ struct Archive: Codable {
   var pending: Batch?
   var undo: Undo?
   var lastApplied: String?
+  var imported: Bool?
+  var exerciseDays: [String: Int]?
+  var lists: [String: [String]]?
 }
 struct Library: Decodable {
   let items: [Material], groups: [String: [String]]
@@ -244,4 +248,19 @@ struct TaskCard: Identifiable {
 struct Round: Identifiable {
   let id = UUID()
   var cards: [TaskCard]
+  var remaining = [TaskCard]()
+}
+
+enum Preferences {
+  static let current: UserDefaults = {
+    #if DEBUG
+      if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
+        let name = "com.sikaili.englishpractice.uitests.isolated"
+        let prefs = UserDefaults(suiteName: name)!
+        prefs.removePersistentDomain(forName: name)
+        return prefs
+      }
+    #endif
+    return .standard
+  }()
 }

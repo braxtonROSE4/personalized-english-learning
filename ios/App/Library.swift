@@ -1,11 +1,14 @@
 import SQLite3
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct Shelf: View {
   @EnvironmentObject var s: Store
   @State var section = 0
   @State var query = ""
   @State var adding = false
+  @State var file = false
+  @State var review: LessonFile?
   @State var filter = 0
   var matches: [Material] {
     let weak = s.weakIDs
@@ -41,8 +44,15 @@ struct Shelf: View {
           } label: {
             Image(systemName: "magnifyingglass").iconButton()
           }.accessibilityLabel(tr("Dictionary", "词典")).accessibilityIdentifier("dictionary")
-          Button {
-            adding = true
+          Menu {
+            Button(tr("Write a new entry", "手动添加")) { adding = true }
+            Button(tr("Import a word list (JSON)", "导入词库（JSON）")) { file = true }
+            Button(
+              section == 1
+                ? tr("Import listening (MD or JSON)", "导入听力（MD 或 JSON）")
+                : tr("Import reading (MD or JSON)", "导入阅读（MD 或 JSON）")
+            ) { file = true }
+            Button(tr("Create with Agent", "请 Agent 创建")) { s.activeTab = 3 }
           } label: {
             Image(systemName: "plus").iconButton()
           }.accessibilityLabel(tr("Add", "添加")).accessibilityIdentifier("add")
@@ -55,8 +65,12 @@ struct Shelf: View {
         }.pickerStyle(.segmented)
         HStack {
           Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-          TextField(tr("Search \(items.count) entries", "搜索 \(items.count) 条内容"), text: $query)
-            .autocorrectionDisabled()
+          TextField(
+            tr(
+              items.count == 1 ? "Search 1 entry" : "Search \(items.count) entries",
+              "搜索 \(items.count) 条内容"), text: $query
+          )
+          .autocorrectionDisabled()
           if !query.isEmpty {
             Button {
               query = ""
@@ -75,7 +89,7 @@ struct Shelf: View {
           if items.contains(where: { $0.kind == .word }) {
             Button(tr("Practise notebook", "练习笔记本")) {
               s.startRound(
-                items.filter { $0.kind == .word }.map { TaskCard(item: $0, mode: .meaning) })
+                s.notebook(items))
             }.buttonStyle(Primary())
           }
         }
@@ -99,8 +113,10 @@ struct Shelf: View {
                     } else {
                       Text(
                         tr(
-                          "\(m.body.split(separator:" ").count) words",
-                          "\(m.body.split(separator:" ").count) 词"))
+                          m.body.split(whereSeparator: \.isWhitespace).count == 1
+                            ? "1 word"
+                            : "\(m.body.split(whereSeparator: \.isWhitespace).count) words",
+                          "\(m.body.split(whereSeparator: \.isWhitespace).count) 词"))
                     }
                   }.font(.caption.weight(.semibold)).foregroundStyle(Color.sea)
                 }
@@ -127,6 +143,19 @@ struct Shelf: View {
         query = ""
         count = 60
       }
+      .fileImporter(
+        isPresented: $file,
+        allowedContentTypes: [.json, .plainText, UTType(filenameExtension: "md") ?? .plainText]
+      ) { result in
+        do {
+          let url = try result.get()
+          let access = url.startAccessingSecurityScopedResource()
+          defer { if access { url.stopAccessingSecurityScopedResource() } }
+          review = try LessonFile(
+            raw: Data(contentsOf: url, options: .mappedIfSafe), filename: url.lastPathComponent,
+            revision: s.data.revision, kind: section == 1 ? .listening : .reading)
+        } catch { s.error = error.localizedDescription }
+      }.sheet(item: $review) { FileLessonView(lesson: $0) }
       .sheet(isPresented: $adding) {
         Editor(kind: section == 0 ? .reading : section == 1 ? .listening : .word)
       }
@@ -241,8 +270,7 @@ struct WordPage: View {
         } label: {
           Label(tr("Listen", "朗读"), systemImage: "speaker.wave.2.fill").frame(minHeight: 44)
         }
-        Text(m.body).font(.title3)
-        if let h = m.hint, h != m.body { Text(h).foregroundStyle(.secondary) }
+        Definition(m: m)
         if let ex = m.example {
           Button {
             audio.play(ex)
@@ -344,6 +372,8 @@ struct DictionaryView: View {
   @State var entry: DictionaryEntry?
   @State var searched = false
   @State var asking = false
+  var sentence: String = ""
+  @State var clip = false
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 15) {
@@ -359,6 +389,16 @@ struct DictionaryView: View {
             }
           }
         }.panel()
+        if !sentence.isEmpty {
+          VStack(alignment: .leading, spacing: 10) {
+            Text(sentence).font(.book(.body)).lineSpacing(4)
+            HStack {
+              Button(tr("Save phrase", "保存表达")) { clip = true }
+              Spacer()
+              Button(tr("Ask Agent", "问 Agent")) { asking = true }
+            }.frame(minHeight: 44).font(.subheadline.bold())
+          }.panel(.mist)
+        }
         if let e = entry {
           let existing = s.terms[e.word.key].flatMap { s.index[$0] }
           HStack {
@@ -371,8 +411,7 @@ struct DictionaryView: View {
             }
           }
           if !e.phon.isEmpty { Text("/" + e.phon + "/").foregroundStyle(.secondary) }
-          Text(e.zh).textSelection(.enabled)
-          if !e.forms.isEmpty { Text(e.forms.joined(separator: " · ")).foregroundStyle(Color.sea) }
+
           if let m = existing {
             ItemTools(item: m)
             NavigationLink(tr("Study entry", "查看词条")) { WordPage(item: m) }
@@ -386,6 +425,12 @@ struct DictionaryView: View {
                 s.bookmark(m)
               }
             }.buttonStyle(Primary())
+          }
+          if !e.forms.isEmpty { Text(e.forms.joined(separator: ", ")).foregroundStyle(Color.sea) }
+          if !e.senses.isEmpty && tr("en", "zh") == "en" {
+            DisclosureGroup("Chinese meaning") { Text(e.zh).textSelection(.enabled) }
+          } else {
+            Text(e.zh).textSelection(.enabled)
           }
           if !e.senses.isEmpty {
             SectionTitle(tr("Meanings", "英文释义"))
@@ -401,7 +446,7 @@ struct DictionaryView: View {
                 } label: {
                   Label(line, systemImage: "speaker.wave.2").multilineTextAlignment(.leading)
                 }
-                if ex.count > 1 { Text(ex[1]) }
+                if ex.count > 1 { DisclosureGroup(tr("Translation", "翻译")) { Text(ex[1]) } }
                 if ex.count > 2 { Text(ex[2]).font(.caption2).foregroundStyle(.secondary) }
               }.panel()
             }
@@ -413,10 +458,14 @@ struct DictionaryView: View {
             }
           }
           if !e.relatives.isEmpty {
-            Text(e.relatives.joined(separator: " · ")).foregroundStyle(.secondary)
+            Text(e.relatives.joined(separator: ", ")).foregroundStyle(.secondary)
           }
         } else if searched {
           ContentUnavailableView.search(text: query)
+          if sentence.isEmpty {
+            Button(tr("Ask about this expression", "问 Agent 这个表达")) { asking = true }.buttonStyle(
+              Primary())
+          }
         } else {
           ContentUnavailableView(
             tr("Offline dictionary", "离线词典"), systemImage: "text.book.closed",
@@ -425,6 +474,13 @@ struct DictionaryView: View {
       }.padding(20)
     }.canvas().navigationTitle(tr("Dictionary", "词典")).navigationBarTitleDisplayMode(.inline)
       .scrollDismissesKeyboard(.immediately)
+      .sheet(isPresented: $asking) {
+        Ask(
+          item: nil, question: tr("Explain this expression: ", "解释这个表达 ") + query + "\n" + sentence)
+      }
+      .sheet(isPresented: $clip) {
+        Editor(kind: .word, title: query.isEmpty ? sentence : query, example: sentence)
+      }
       .task(id: query) {
         let value = query
         entry = nil

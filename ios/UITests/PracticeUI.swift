@@ -33,6 +33,7 @@ final class PracticeUI: XCTestCase {
     XCTAssertTrue(app.buttons["undo"].waitForExistence(timeout: 8))
     let result = app.buttons["result-listening"]
     XCTAssertTrue(result.waitForExistence(timeout: 6))
+    saveScreen(app, "Applied")
     result.tap()
     XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 6))
     app.buttons["play"].tap()
@@ -99,5 +100,214 @@ final class PracticeUI: XCTestCase {
     tap(app.navigationBars.buttons.element(boundBy: 0))
     tap(app.tabBars.buttons["Agent"])
     capture("Agent")
+  }
+}
+
+extension PracticeUI {
+  @MainActor func freshApp() -> XCUIApplication {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing", "-language", "en", "-freshStart", "YES"]
+    app.launch()
+    XCTAssertTrue(app.buttons["start"].waitForExistence(timeout: 12))
+    return app
+  }
+  @MainActor func saveScreen(_ app: XCUIApplication, _ name: String) {
+    let att = XCTAttachment(screenshot: app.screenshot())
+    att.name = name
+    att.lifetime = .keepAlways
+    add(att)
+  }
+  @MainActor func testBackAndDailyPractice() {
+    let app = freshApp()
+    app.buttons["start"].tap()
+    app.buttons["reveal"].tap()
+    app.buttons["rate-2"].tap()
+    let previous = app.buttons["previous"]
+    XCTAssertTrue(previous.waitForExistence(timeout: 5))
+    previous.tap()
+    XCTAssertTrue(app.navigationBars["Previous answers"].waitForExistence(timeout: 4))
+    saveScreen(app, "Previous")
+    app.buttons["Done"].tap()
+    app.buttons["Close"].tap()
+    XCTAssertTrue(app.buttons["history"].waitForExistence(timeout: 5))
+    saveScreen(app, "Studied")
+    app.tabBars.buttons["Practice"].tap()
+    app.buttons["practice-today"].tap()
+    let choice = app.buttons["mode-选择"]
+    for _ in 0..<3 {
+      if choice.isHittable && choice.frame.maxY < app.frame.maxY - 90 { break }
+      app.swipeUp()
+    }
+    choice.tap()
+    XCTAssertTrue(app.staticTexts["session"].waitForExistence(timeout: 5))
+    saveScreen(app, "Choice")
+  }
+  @MainActor func testFocusAndCancel() {
+    let app = freshApp()
+    app.buttons["timer"].tap()
+    XCTAssertTrue(app.buttons["begin-focus"].waitForExistence(timeout: 5))
+    saveScreen(app, "Duration")
+    app.buttons["begin-focus"].tap()
+    app.buttons["pause-focus"].tap()
+    XCTAssertEqual(app.buttons["pause-focus"].label, "Resume")
+    saveScreen(app, "Focus")
+    app.buttons["pause-focus"].tap()
+    app.buttons["reset-focus"].tap()
+    app.navigationBars.buttons["Done"].tap()
+    app.buttons["settings"].tap()
+    XCTAssertTrue(app.buttons["Language, English"].waitForExistence(timeout: 5))
+    saveScreen(app, "Settings")
+    app.buttons["Language, English"].tap()
+    app.buttons["简体中文"].tap()
+    app.buttons["Cancel"].tap()
+    XCTAssertTrue(app.staticTexts["My Progress"].waitForExistence(timeout: 5))
+  }
+  @MainActor func testPlaybackControls() {
+    let app = freshApp()
+    app.tabBars.buttons["Library"].tap()
+    app.segmentedControls.buttons["Listen"].tap()
+    app.buttons["entry-audio-last-train"].tap()
+    app.buttons["play"].tap()
+    app.buttons["Next sentence"].tap()
+    app.buttons["Next sentence"].tap()
+    app.buttons["play"].tap()
+    XCTAssertEqual(app.buttons["play"].value as? String, "Paused")
+    app.buttons["speed"].tap()
+    app.buttons["0.8×"].tap()
+    XCTAssertEqual(app.buttons["play"].value as? String, "Paused")
+    saveScreen(app, "Paused")
+    app.buttons["play"].tap()
+    XCTAssertEqual(app.buttons["play"].value as? String, "Playing")
+    app.buttons["stop"].tap()
+    XCTAssertEqual(app.buttons["play"].value as? String, "Stopped")
+    XCTAssertTrue(app.staticTexts["position"].label.hasPrefix("1 /"))
+  }
+}
+
+extension PracticeUI {
+  @MainActor func testReferenceDismissal() {
+    let app = freshApp()
+    app.tabBars.buttons["Library"].tap()
+    app.segmentedControls.buttons["Listen"].tap()
+    app.buttons["entry-audio-last-train"].tap()
+    app.buttons["Ask Agent"].tap()
+    XCTAssertTrue(app.buttons["remove-context"].waitForExistence(timeout: 5))
+    saveScreen(app, "Reference")
+    app.navigationBars.buttons["Done"].tap()
+    app.navigationBars.buttons.element(boundBy: 0).tap()
+    app.tabBars.buttons["Agent"].tap()
+    XCTAssertTrue(app.buttons["send"].waitForExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["remove-context"].exists)
+    saveScreen(app, "Detached")
+  }
+  @MainActor func testPreserveInput() {
+    let app = freshApp()
+    app.tabBars.buttons["Practice"].tap()
+    let dictation = app.buttons["mode-听写"]
+    for _ in 0..<3 {
+      if dictation.isHittable && dictation.frame.maxY < app.frame.maxY - 90 { break }
+      app.swipeUp()
+    }
+    dictation.tap()
+    let field = app.textFields["Your answer"]
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    field.tap()
+    field.typeText("incorrectzz")
+    app.buttons["Check answer"].tap()
+    app.buttons["Next"].tap()
+    field.tap()
+    field.typeText("unfinished")
+    app.buttons["previous"].tap()
+    XCTAssertTrue(app.staticTexts["Your answer: incorrectzz"].waitForExistence(timeout: 5))
+    saveScreen(app, "Wrong")
+    app.navigationBars.buttons["Done"].tap()
+    XCTAssertEqual(field.value as? String, "unfinished")
+    saveScreen(app, "Restored")
+  }
+}
+
+extension PracticeUI {
+  @MainActor func testSetupAndLanguage() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing"]
+    app.launch()
+    XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 12))
+    saveScreen(app, "Welcome")
+    app.buttons["settings"].tap()
+    let voice = app.buttons["Voice, System default"]
+    XCTAssertTrue(voice.waitForExistence(timeout: 5))
+    voice.tap()
+    XCTAssertTrue(app.buttons["System default"].firstMatch.waitForExistence(timeout: 5))
+    saveScreen(app, "Voices")
+    app.buttons["System default"].firstMatch.tap()
+    app.buttons["Language, English"].tap()
+    app.buttons["简体中文"].tap()
+    app.buttons["Save"].tap()
+    XCTAssertTrue(app.staticTexts["学习进度"].waitForExistence(timeout: 6))
+    XCTAssertTrue(app.buttons["导入进度"].exists)
+    saveScreen(app, "Chinese")
+  }
+}
+
+extension PracticeUI {
+  @MainActor func testNotebookRound() {
+    let app = freshApp()
+    app.buttons["start"].tap()
+    app.buttons["Bookmark"].tap()
+    app.buttons["Close"].tap()
+    app.tabBars.buttons["Library"].tap()
+    app.segmentedControls.buttons["Notes"].tap()
+    let start = app.buttons["Practise notebook"]
+    XCTAssertTrue(start.waitForExistence(timeout: 5))
+    XCTAssertEqual(app.textFields.firstMatch.placeholderValue, "Search 1 entry")
+    saveScreen(app, "Notebook")
+    start.tap()
+    XCTAssertTrue(app.buttons["reveal"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["session"].exists)
+  }
+}
+
+extension PracticeUI {
+  @MainActor func testImportAfterPlanEdit() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-ui-testing", "-language", "en", "-freshStart", "YES", "-sample-migration",
+    ]
+    app.launch()
+    let daily = app.textFields["daily-words"]
+    func settings() {
+      XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 12))
+      app.buttons["settings"].tap()
+      XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 5))
+      app.swipeUp()
+      XCTAssertTrue(daily.waitForExistence(timeout: 4))
+    }
+    settings()
+    XCTAssertEqual(daily.value as? String, "10")
+    daily.coordinate(withNormalizedOffset: CGVector(dx: 0.995, dy: 0.5)).tap()
+    daily.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 2) + "20")
+    XCTAssertEqual(daily.value as? String, "20")
+    app.navigationBars.buttons["Save"].tap()
+    XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+    settings()
+    XCTAssertEqual(daily.value as? String, "20")
+    let load = app.buttons["import-mac"]
+    for _ in 0..<4 {
+      if load.isHittable { break }
+      app.swipeUp()
+    }
+    load.tap()
+    XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+    XCTAssertFalse(app.buttons["Save"].exists)
+    saveScreen(app, "Imported")
+    settings()
+    XCTAssertEqual(daily.value as? String, "37")
+    app.navigationBars.buttons["Save"].tap()
+    XCTAssertTrue(app.navigationBars["Settings"].waitForNonExistence(timeout: 5))
+    settings()
+    XCTAssertEqual(daily.value as? String, "37")
   }
 }

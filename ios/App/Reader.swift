@@ -4,6 +4,7 @@ import SwiftUI
 struct Lookup: Identifiable {
   let id = UUID()
   let word: String
+  var sentence: String = ""
 }
 struct Reader: View {
   @EnvironmentObject var s: Store
@@ -12,7 +13,7 @@ struct Reader: View {
   @State var open = false
   @State var selected: Lookup?
   @State var ask = false
-  @AppStorage("rate") var rate = 1.0
+  @AppStorage("rate", store: Preferences.current) var rate = 1.0
   var m: Material { s.index[item.id] ?? item }
   var lines: [String] {
     let tokenizer = NLTokenizer(unit: .sentence)
@@ -55,7 +56,15 @@ struct Reader: View {
           Text(tr("Tap a word for its definition.", "点按单词查看释义。")).font(.caption).foregroundStyle(
             .secondary)
           ForEach(Array(script.enumerated()), id: \.offset) { i, line in
-            Text(linked(line)).tint(.ink).font(.system(.title3, design: .serif)).lineSpacing(7)
+            Text(linked(line)).contextMenu {
+              Button(tr("Listen to sentence", "朗读此句")) {
+                audio.play(script, from: i, speed: Float(rate), once: true)
+              }
+              Button(tr("Save or ask about this sentence", "收藏这句或提问")) {
+                audio.stop()
+                selected = Lookup(word: "", sentence: line)
+              }
+            }.tint(.ink).font(.system(.title3, design: .serif)).lineSpacing(7)
               .frame(maxWidth: .infinity, alignment: .leading)
               .background(audio.playing && i == audio.position ? Color.butter : .clear)
               .environment(
@@ -63,7 +72,7 @@ struct Reader: View {
                 OpenURLAction { url in
                   if url.scheme == "studyword" {
                     audio.stop()
-                    selected = Lookup(word: url.lastPathComponent)
+                    selected = Lookup(word: url.lastPathComponent, sentence: line)
                     return .handled
                   }
                   return .discarded
@@ -91,7 +100,7 @@ struct Reader: View {
               "先听一遍，再看原文。点击序号重听句子。")
           ).foregroundStyle(.secondary)
         }
-        ScrollView(.horizontal, showsIndicators: false) {
+        ScrollView(.horizontal, showsIndicators: true) {
           HStack {
             ForEach(script.indices, id: \.self) { i in
               Button {
@@ -117,42 +126,73 @@ struct Reader: View {
       }.padding(20)
     }.canvas().navigationTitle(m.kind.label).navigationBarTitleDisplayMode(.inline)
       .safeAreaInset(edge: .bottom) {
-        ScrollView(.horizontal, showsIndicators: false) {
-          HStack(spacing: 16) {
+        VStack(spacing: 3) {
+          HStack {
+            Text(tr("Sentence", "句子")).font(.caption.weight(.medium))
+            Text("\(min(script.count,audio.position+1)) / \(script.count)").font(
+              .caption.monospacedDigit()
+            ).accessibilityIdentifier("position")
+            ProgressView(
+              value: Double(min(script.count, audio.position + 1)),
+              total: Double(max(1, script.count)))
+          }.padding(.horizontal, 22)
+          HStack(spacing: 4) {
+            Spacer(minLength: 0)
             Button {
               if audio.playing {
-                audio.toggle()
+                if audio.paused && audio.rate != Float(rate) {
+                  audio.play(script, from: audio.position, speed: Float(rate), once: audio.single)
+                } else {
+                  audio.toggle()
+                }
               } else {
                 audio.play(script, from: 0, speed: Float(rate))
               }
             } label: {
               Image(systemName: audio.playing && !audio.paused ? "pause.fill" : "play.fill").frame(
                 width: 48, height: 48
-              ).foregroundStyle(.white).background(Color.navy, in: Circle())
+              ).foregroundStyle(Color.navy).background(Color.leaf, in: Circle())
             }.accessibilityLabel(tr("Play or pause", "播放或暂停")).accessibilityIdentifier("play")
+              .accessibilityValue(
+                audio.paused
+                  ? tr("Paused", "已暂停")
+                  : audio.playing ? tr("Playing", "播放中") : tr("Stopped", "已停止"))
+            Spacer(minLength: 0)
             Button {
               audio.play(script, from: max(0, audio.position - 1), speed: Float(rate))
             } label: {
               Image(systemName: "backward.end.fill").frame(width: 44, height: 44)
             }.accessibilityLabel(tr("Previous sentence", "上一句"))
-            Text("\(min(script.count,audio.position+1)) / \(script.count)").monospacedDigit()
+            Spacer(minLength: 0)
             Button {
               audio.play(
                 script, from: min(script.count - 1, audio.position + 1), speed: Float(rate))
             } label: {
               Image(systemName: "forward.end.fill").frame(width: 44, height: 44)
             }.accessibilityLabel(tr("Next sentence", "下一句"))
+            Spacer(minLength: 0)
+            Button {
+              audio.stop()
+              audio.position = 0
+            } label: {
+              Image(systemName: "stop.fill").frame(width: 44, height: 44)
+            }.accessibilityLabel(tr("Stop", "停止")).accessibilityIdentifier("stop")
+            Spacer(minLength: 0)
             Menu {
               ForEach([0.65, 0.8, 1, 1.15, 1.3], id: \.self) { v in
                 Button(String(v) + "×") {
                   rate = v
-                  if audio.playing { audio.play(script, from: audio.position, speed: Float(v)) }
+                  if audio.playing && !audio.paused {
+                    audio.play(script, from: audio.position, speed: Float(v), once: audio.single)
+                  }
                 }
               }
             } label: {
               Text(String(rate) + "×").bold().frame(minWidth: 44, minHeight: 44)
             }
-          }.padding(.horizontal, 20)
+            .accessibilityIdentifier("speed")
+            Spacer(minLength: 0)
+          }.padding(.horizontal, 12)
         }.padding(.vertical, 8).background(.regularMaterial)
       }.toolbar(.hidden, for: .tabBar).onAppear { audio.position = 0 }.onDisappear { audio.stop() }
       .onChange(of: m) { _, _ in
@@ -160,7 +200,9 @@ struct Reader: View {
         audio.position = 0
       }
       .sheet(item: $selected) { lookup in
-        NavigationStack { DictionaryView(query: lookup.word).toolbar { Close() } }
+        NavigationStack {
+          DictionaryView(query: lookup.word, sentence: lookup.sentence).toolbar { Close() }
+        }
       }
   }
 }
@@ -193,7 +235,11 @@ struct Questions: View {
               ForEach(q.choices.indices, id: \.self) { j in
                 Button {
                   guard (s.data.answers[m.id] ?? []).count == i else { return }
-                  s.edit { $0.answers[m.id, default: []].append(j) }
+                  s.edit {
+                    $0.answers[m.id, default: []].append(j)
+                    if $0.exerciseDays == nil { $0.exerciseDays = [:] }
+                    $0.exerciseDays?[s.today, default: 0] += 1
+                  }
                 } label: {
                   Text(q.choices[j]).multilineTextAlignment(.leading).panel(.foam)
                 }.accessibilityIdentifier("quiz-\(i)-\(j)")
