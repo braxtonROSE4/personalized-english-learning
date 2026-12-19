@@ -206,19 +206,24 @@ struct Batch: Codable, Identifiable, Equatable {
   var id = UUID().uuidString
   var revision: Int, items: [Material]
   var plan: Plan?
+  var change: StudyChange?
 }
 struct Message: Codable, Identifiable {
   var id = UUID().uuidString
   var user: Bool, text: String
   var sources: [Source]?
   var context: String?
+  var localOnly: Bool?
+  var tools: [String]?
 }
 struct Undo: Codable {
   var revision: Int, materials: [Material], plan: Plan, answers: [String: [Int]],
     completed: Set<String>, ids: [String]
   var lists: [String: [String]]?
+  var backup: StudyBackup?
 }
 struct Archive: Codable {
+  var learner: LearningState?
   var course: Course?
   var plan = Plan()
   var materials = [Material]()

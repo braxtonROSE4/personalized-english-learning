@@ -103,6 +103,15 @@ extension Store {
   var course: Course? { data.course }
   @discardableResult func recordCourse(_ c: Course, activity: Bool = false) -> Bool {
     var archive = data
+    if c != archive.course { archive.revision += 1 }
+    if archive.course?.plan.interest != c.plan.interest { archive.plan.interest = c.plan.interest }
+    if archive.course?.plan.level != c.plan.level { archive.plan.level = c.plan.level }
+    if c.specialDay == today, let minutes = c.minutes {
+      var state = learner
+      state.today = today
+      state.minutes = minutes
+      archive.learner = state
+    }
     archive.course = c
     if activity {
       var days = archive.exerciseDays ?? [:]
@@ -165,6 +174,11 @@ extension Store {
       first.day >= today, lessons.allSatisfy({ !$0.action.clean.isEmpty && $0.action.count <= 250 })
     else { return }
     var c = Course(plan: plan, sessions: lessons)
+    if c.plan.interest.isEmpty { c.plan.interest = data.plan.interest }
+    if let m = availableMinutes {
+      c.specialDay = today
+      c.minutes = m
+    }
     if let old = course {
       c.past = old.past + old.sessions
       c.queue = old.queue

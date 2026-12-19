@@ -7,14 +7,14 @@ struct Home: View {
   @State var importing = false
   @State var focus = false
   @AppStorage("freshStart", store: Preferences.current) var fresh = false
-  @AppStorage("dailyList", store: Preferences.current) var list = ""
+  var list: String { s.dailySource }
   @Environment(\.locale) var locale
   @Environment(\.dynamicTypeSize) var type
   var body: some View {
     let due = s.due
-    let quota = s.quota
+    let quota = s.dailyLimit
     let learned = s.learned
-    let cards = s.newCards(in: list)
+    let cards = s.schedule.cards
     let stats = Activity(s.data, today: s.today)
     let topics = s.interests
     ScrollView {
@@ -49,6 +49,7 @@ struct Home: View {
             }.font(.subheadline.bold())
           }.panel(.mist)
         }
+        TutorBar()
         if s.course != nil { CourseLink() }
         VStack(alignment: .leading, spacing: 15) {
           HStack(alignment: .top) {
@@ -91,12 +92,29 @@ struct Home: View {
                 !cards.isEmpty
                   ? tr("Learn new words", "学习新词")
                   : learned >= quota
-                    ? tr("Keep practising", "目标已完成，继续练习") : tr("Choose another list", "切换词库"))
+                    ? (s.availableMinutes != nil
+                      ? tr("Review today’s plan", "查看今日安排") : tr("Keep practising", "目标已完成，继续练习"))
+                    : tr("Choose another list", "切换词库"))
               Spacer()
               Image(systemName: "arrow.right")
             }
           }.buttonStyle(Primary()).accessibilityIdentifier("start")
-          if list != "" { Text(tr("From ", "选自 ") + s.listName(list)).font(.footnote.bold()) }
+          if list != "" { Text(s.sourceCaption).font(.footnote.bold()) }
+          if let minutes = s.availableMinutes {
+            Text(
+              tr(
+                "Today only · \(minutes) min · usual target \(s.quota)",
+                "仅今天 \(minutes) 分钟 · 原目标 \(s.quota) 词")
+            ).font(.footnote)
+            if s.dailyLimit < s.quota {
+              Text(
+                tr(
+                  "Time reserved for reviews and study · \(s.quota-s.dailyLimit) words deferred",
+                  "已留出复习和课程时间 · 延后 \(s.quota-s.dailyLimit) 个新词")
+              ).font(.footnote.bold())
+            }
+            Text(s.pace).font(.footnote)
+          }
         }.foregroundStyle(Color.navy).padding(20).background {
           GeometryReader { g in
             Image(
@@ -111,6 +129,8 @@ struct Home: View {
                 startPoint: .leading, endPoint: .trailing))
           }
         }.clipShape(RoundedRectangle(cornerRadius: 25))
+        FocusDetail()
+        LessonQueue()
         if s.course == nil { CourseLink() }
         if list.isEmpty && !topics.isEmpty && !cards.isEmpty
           && !cards.contains(where: { s.matches($0.item, topics) })
@@ -165,6 +185,7 @@ struct Home: View {
               .frame(minHeight: 44)
           }
         }
+        TopicLessons()
         ForEach([Kind.reading, .listening], id: \.self) { k in
           if let m = s.pick(k) {
             NavigationLink {
@@ -176,7 +197,7 @@ struct Home: View {
         }
       }.padding(.horizontal, 20).padding(.bottom, 32)
     }.canvas().toolbar(.hidden, for: .navigationBar).onChange(of: s.listKeys, initial: true) {
-      _, keys in if !keys.contains(list) { list = "" }
+      _, keys in if !keys.contains(list) { s.setSource("") }
     }
     .sheet(isPresented: $settings) { Settings() }
     .sheet(isPresented: $history) { History() }

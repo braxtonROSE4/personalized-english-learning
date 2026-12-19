@@ -18,19 +18,8 @@ final class PracticeUI: XCTestCase {
     )
     app.buttons["search"].tap()
     app.buttons["send"].tap()
-    let draft = app.buttons["review"]
-    guard draft.waitForExistence(timeout: 90) else {
-      XCTFail("No draft")
-      return
-    }
-    draft.tap()
-    XCTAssertTrue(app.buttons["apply"].waitForExistence(timeout: 5))
-    let screen = XCTAttachment(screenshot: app.screenshot())
-    screen.name = "Preview"
-    screen.lifetime = .keepAlways
-    add(screen)
-    app.buttons["apply"].tap()
-    XCTAssertTrue(app.buttons["undo"].waitForExistence(timeout: 8))
+    XCTAssertTrue(app.buttons["undo"].waitForExistence(timeout: 100))
+    XCTAssertFalse(app.buttons["review"].exists)
     let result = app.buttons["result-listening"]
     XCTAssertTrue(result.waitForExistence(timeout: 6))
     saveScreen(app, "Applied")
@@ -401,5 +390,96 @@ extension PracticeUI {
     press(app, "course-report")
     XCTAssertTrue(app.staticTexts["Independent answers"].waitForExistence(timeout: 5))
     saveScreen(app, "Evidence")
+  }
+}
+extension PracticeUI {
+  @MainActor func testAgentJourney() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing", "-language", "en", "-freshStart", "YES", "-tool-fixture"]
+    app.launch()
+    let ask = app.buttons["ask-tutor"].firstMatch
+    XCTAssertTrue(ask.waitForExistence(timeout: 12))
+    ask.tap()
+    let field = app.descendants(matching: .any)["message"].firstMatch
+    XCTAssertTrue(field.waitForExistence(timeout: 5))
+    saveScreen(app, "Desk")
+    func request(_ text: String) {
+      field.tap()
+      field.typeText(text)
+      app.buttons["send"].tap()
+    }
+    func visible(_ button: XCUIElement) {
+      XCTAssertTrue(button.waitForExistence(timeout: 6))
+      for _ in 0..<4 {
+        if button.isHittable && button.frame.maxY < app.frame.maxY - 95 { break }
+        app.swipeUp()
+      }
+      button.tap()
+    }
+    request("For two weeks, 70% F1 vocabulary and 30% IELTS, then back to IELTS.")
+    let undo = app.buttons["undo"]
+    XCTAssertTrue(undo.waitForExistence(timeout: 8))
+    XCTAssertFalse(app.buttons["review"].exists)
+    saveScreen(app, "Receipt")
+    app.tabBars.buttons["Progress"].tap()
+    let mix = app.staticTexts.containing(
+      NSPredicate(format: "label CONTAINS '7 F1' AND label CONTAINS '3'")
+    ).firstMatch
+    XCTAssertTrue(mix.waitForExistence(timeout: 6))
+    saveScreen(app, "Mix")
+    app.buttons["start"].tap()
+    XCTAssertTrue(app.staticTexts["pit stop"].firstMatch.waitForExistence(timeout: 6))
+    saveScreen(app, "Formula")
+    app.buttons["Close"].tap()
+    app.tabBars.buttons["Agent"].tap()
+    visible(undo)
+    XCTAssertTrue(undo.waitForNonExistence(timeout: 6))
+    app.tabBars.buttons["Progress"].tap()
+    XCTAssertFalse(mix.exists)
+    app.tabBars.buttons["Agent"].tap()
+    request("Set my total vocabulary goal to 4000.")
+    visible(app.buttons["review"])
+    XCTAssertFalse(undo.exists)
+    XCTAssertTrue(app.buttons["apply"].waitForExistence(timeout: 6))
+    saveScreen(app, "Approval")
+    app.buttons["apply"].tap()
+    XCTAssertTrue(undo.waitForExistence(timeout: 7))
+    XCTAssertTrue(
+      app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Goal 4000'")).firstMatch
+        .exists)
+    saveScreen(app, "Confirmed")
+  }
+}
+extension PracticeUI {
+  @MainActor func testSituationPractice() {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = ["-ui-testing", "-language", "en", "-freshStart", "YES", "-tool-fixture"]
+    app.launch()
+    XCTAssertTrue(app.tabBars.buttons["Agent"].waitForExistence(timeout: 10))
+    app.tabBars.buttons["Agent"].tap()
+    let field = app.descendants(matching: .any)["message"].firstMatch
+    field.tap()
+    field.typeText("Teach me team callouts.")
+    app.buttons["send"].tap()
+    let open = app.buttons["open-drill"].firstMatch
+    XCTAssertTrue(open.waitForExistence(timeout: 6))
+    open.tap()
+    let play = app.buttons["drill-listen"]
+    XCTAssertTrue(play.waitForExistence(timeout: 5))
+    play.tap()
+    saveScreen(app, "Callout")
+    let answer = app.descendants(matching: .any)["drill-answer"].firstMatch
+    answer.tap()
+    answer.typeText("Two on the left.")
+    app.buttons["drill-submit"].tap()
+    let next = app.buttons["Practise tomorrow"]
+    XCTAssertTrue(next.waitForExistence(timeout: 7))
+    next.tap()
+    XCTAssertTrue(
+      app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'New situation'")).firstMatch
+        .waitForExistence(timeout: 5))
+    saveScreen(app, "Recheck")
   }
 }

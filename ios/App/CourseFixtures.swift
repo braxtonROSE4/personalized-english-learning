@@ -67,3 +67,45 @@
     }
   }
 #endif
+#if DEBUG
+  extension CourseFixtures {
+    static let actions = Client(call: { _, body in
+      let query = (body["messages"] as? [JSON])?.last?["content"] as? String ?? ""
+      let goal = query.contains("4000")
+      let drill = query.contains("callouts")
+      if ((body["messages"] as? [JSON])?.first?["content"] as? String)?.hasPrefix(
+        "Speaking practice") == true
+      {
+        let advice = Advice(
+          result: .clear, suggestion: "Two on the left, by the stairs.", reason: "方向和人数都很清楚。",
+          followUp: "Cover the other side.")
+        return ["choices": [["message": ["content": try Harness.encode(advice)]]]]
+      }
+      let words = [
+        "pit stop", "safety car", "pole position", "front wing", "fastest lap", "formation lap",
+        "racing line", "tyre wear", "track limits", "lap time",
+      ]
+      let meanings = ["进站", "安全车", "杆位", "前翼", "最快圈", "暖胎圈", "赛车线", "轮胎磨损", "赛道边界", "单圈时间"]
+      let rows = zip(words, meanings).map { w, m in
+        ["english": w, "chinese": m, "example": "The commentators explain the term \(w)."]
+      }
+      let args: JSON =
+        goal
+        ? ["total": 4000]
+        : ["topic": "F1", "percent": 70, "days": 14, "after": "ielts", "words": rows]
+      let situation: JSON = [
+        "topic": "Team callouts", "cue": "How many players are on the left?",
+        "example": "Two on the left, by the stairs.", "next": "Which entrance should I cover?",
+      ]
+      let fn: JSON = [
+        "name": drill ? "speaking_drill" : goal ? "update_plan" : "focus_vocabulary",
+        "arguments": try Harness.json(drill ? situation : args),
+      ]
+      let message: JSON = [
+        "role": "assistant",
+        "tool_calls": [["id": "demo", "type": "function", "function": fn] as JSON],
+      ]
+      return ["choices": [["message": message]]]
+    })
+  }
+#endif

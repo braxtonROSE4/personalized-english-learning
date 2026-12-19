@@ -7,6 +7,14 @@ import SwiftUI
   @Published var coachBusy = ""
   @Published var coachError = ""
   @Published var proposal: Outline?
+  @Published var refilling = false
+  @Published var refillError = ""
+  var refillJob: Task<Void, Never>?
+  var refillToken = UUID()
+  @Published var feedBusy = false
+  @Published var feedError = ""
+  var feedJob: Task<Void, Never>?
+  var feedToken = UUID()
   var tutor = Tutor()
   var coachJob: Task<Void, Never>?
   var coachToken = UUID()
@@ -46,11 +54,20 @@ import SwiftUI
       }
       #if DEBUG
         let flags = ProcessInfo.processInfo.arguments
+        if flags.contains("-ui-testing") && flags.contains("-tool-fixture") {
+          tutor = Tutor(client: CourseFixtures.actions)
+        }
         if flags.contains("-ui-testing") && flags.contains("-fixture-course") {
           tutor = Tutor(client: CourseFixtures.client)
           if flags.contains("-recall-day") { data.course = CourseFixtures.yesterday(today) }
         }
       #endif
+      if let c = data.course {
+        if data.plan.interest.isEmpty { data.plan.interest = c.plan.interest }
+        var copy = data
+        syncProfile(&copy)
+        data = copy
+      }
       rebuild()
       ready = true
     } catch {
@@ -71,12 +88,19 @@ import SwiftUI
       first[a.item] = min(a.day, first[a.item] ?? a.day)
     }
   }
-  @discardableResult func save(_ next: Archive, library: Bool = false) -> Bool {
+  @discardableResult func save(_ archive: Archive, library: Bool = false) -> Bool {
+    var next = archive
+    if let watch = next.learner?.watch, watch != next.plan.interest.clean {
+      next.learner?.watch = nil
+      next.learner?.refreshed = nil
+    }
     guard !locked else { return false }
     do {
       try FileManager.default.createDirectory(
         at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
       try JSONEncoder().encode(next).write(to: file, options: [.atomic, .completeFileProtection])
+      if data.plan.interest != next.plan.interest { stopFeed() }
+      if data.learner?.blend?.primary != next.learner?.blend?.primary { stopRefill() }
       data = next
       if library { rebuild() }
       return true
@@ -89,6 +113,7 @@ import SwiftUI
     var next = data
     change(&next)
     next.revision += 1
+    syncProfile(&next)
     return save(next)
   }
   func bookmark(_ m: Material) {
@@ -105,7 +130,8 @@ import SwiftUI
   var quota: Int { data.plan.quota(first.count - learned, day: today) }
   var weakIDs: Set<String> { Set(data.memory.values.filter { $0.rating < 3 }.map(\.item)) }
   var canImport: Bool {
-    data.course == nil && data.imported != true && data.messages.isEmpty && data.attempts.isEmpty
+    (data.learner?.encountered.isEmpty ?? true) && data.course == nil && data.imported != true
+      && data.messages.isEmpty && data.attempts.isEmpty
       && data.memory.isEmpty
       && data.materials.isEmpty && data.notes.isEmpty && data.saved.isEmpty
       && data.completed.isEmpty && data.answers.isEmpty && data.undo == nil && data.pending == nil
@@ -189,6 +215,11 @@ import SwiftUI
     let all = catalog.filter { $0.kind == kind }
     let unread = all.filter { !data.completed.contains($0.id) }
     let goals = goalTopics
+    if let specific = unread.first(where: {
+      $0.topic?.key == data.plan.interest.key && !data.plan.interest.clean.isEmpty
+    }) {
+      return specific
+    }
     return unread.first { matches($0, goals, topicOnly: true) } ?? unread.first {
       matches($0, topics, topicOnly: true)
     } ?? unread.first {
@@ -198,7 +229,7 @@ import SwiftUI
   func listMembers(_ key: String) -> [Material] {
     (data.lists?[String(key.dropFirst(5))] ?? []).compactMap { index[$0] }
   }
-  var newCards: [TaskCard] { newCards(in: "") }
+  var newCards: [TaskCard] { schedule.cards }
   func newCards(in list: String) -> [TaskCard] {
     let limit = max(0, min(10, quota - learned))
     guard limit > 0 else { return [] }
@@ -213,7 +244,10 @@ import SwiftUI
     } else {
       pool = catalog
     }
-    let candidates = pool.lazy.filter { $0.isTerm && self.first[$0.id] == nil }
+    let known = learner.known
+    let candidates = pool.lazy.filter {
+      $0.isTerm && self.first[$0.id] == nil && !known.contains($0.id)
+    }
     var chosen = [TaskCard]()
     var seen = Set<String>()
     func add(_ m: Material) {
@@ -261,6 +295,7 @@ import SwiftUI
     }
     let memory = project(card, rating)
     let ok = edit {
+      $0.learner?.encountered.removeAll { $0 == m.id }
       $0.memory[card.id] = memory
       $0.attempts.append(
         Attempt(
@@ -271,7 +306,8 @@ import SwiftUI
     return ok
   }
   func validate(_ batch: Batch, generated: Bool) throws {
-    guard batch.revision == data.revision, !batch.items.isEmpty || batch.plan != nil,
+    guard batch.revision == data.revision,
+      !batch.items.isEmpty || batch.plan != nil || batch.change != nil,
       batch.items.count <= 40, batch.plan?.valid != false,
       Set(batch.items.map(\.id)).count == batch.items.count
     else {
@@ -303,6 +339,7 @@ import SwiftUI
     }
   }
   @discardableResult func apply(_ batch: Batch, fromAgent: Bool) -> Bool {
+    if batch.change != nil { return stageResult(batch, fromAgent: fromAgent) }
     guard !fromAgent || data.pending == batch else { return false }
     do { try validate(batch, generated: fromAgent) } catch {
       self.error = error.localizedDescription
@@ -330,7 +367,10 @@ import SwiftUI
       next.pending = nil
       next.lastApplied = batch.id
     }
-    if let p = batch.plan { next.plan = p }
+    if let p = batch.plan {
+      next.plan = p
+      syncProfile(&next)
+    }
     for m in batch.items where m.kind != .word {
       if let old = index[m.id], old.body != m.body || old.quiz != m.quiz {
         next.answers.removeValue(forKey: m.id)
@@ -342,13 +382,22 @@ import SwiftUI
     return save(next, library: true)
   }
   func undo() {
-    guard let u = data.undo, u.revision == data.revision else {
+    guard let u = data.undo, u.revision == data.revision, u.backup == nil || u.backup?.day == today
+    else {
       error = tr(
         "New activity since this change. Undo is disabled to protect your work.",
         "此后已有新的学习记录或编辑，为保护数据无法撤销。")
       return
     }
     var next = data
+    if let b = u.backup {
+      next.course = b.course
+      next.learner = b.state
+      next.messages.append(
+        Message(
+          user: false, text: tr("Undone. Your previous plan is back.", "已撤销，已恢复之前的安排。"),
+          localOnly: true))
+    }
     next.materials = u.materials
     next.lists = u.lists
     next.plan = u.plan
@@ -366,7 +415,8 @@ import SwiftUI
     }
     var a = try JSONDecoder().decode(Archive.self, from: raw)
     let bad = Problem(tr("Invalid study file. Nothing was imported.", "学习文件无效，未导入。"))
-    guard a.course == nil, a.plan.valid, a.pending == nil, a.undo == nil, a.messages.isEmpty,
+    guard a.learner == nil, a.course == nil, a.plan.valid, a.pending == nil, a.undo == nil,
+      a.messages.isEmpty,
       a.revision == 1,
       Set(a.materials.map(\.id)).count == a.materials.count
     else { throw bad }

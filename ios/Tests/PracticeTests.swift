@@ -865,3 +865,359 @@ extension PracticeTests {
     XCTAssertEqual(cached, s.course)
   }
 }
+
+extension PracticeTests {
+  @MainActor func testLiveLearnerTools() async throws {
+    try await Task { @MainActor in try await self.liveToolScenarios() }.value
+  }
+  @MainActor private func liveToolScenarios() async throws {
+    guard ProcessInfo.processInfo.environment["RUN_AGENT_UI"] == "1" else {
+      throw XCTSkip("Requires live DeepSeek")
+    }
+    let s = await makeStore()
+    s.setSource("ielts")
+    let reading = try XCTUnwrap(s.pick(.reading))
+    let original = try XCTUnwrap(s.newCards.first)
+    XCTAssertTrue(
+      s.record(original, 1, question: "Recall", response: nil, answer: "answer", correct: false))
+    s.today = Day.add(s.today, 1)
+    s.testingCalendar = true
+    let attempts = s.data.attempts.count
+    let date = s.data.memory[original.id]?.due
+    XCTAssertEqual(s.due.count, 1)
+    let cases = [
+      ("我想学 F1 的词", "set_sources"), ("F1 只学两周，七成 F1 三成雅思，然后回到雅思", "set_sources"),
+      ("今天只有 10 分钟", "today_minutes"), ("我不追 F1 了，换成湖人", "follow_topic"),
+      ("这些文章太难了", "simplify_material"), ("下周要和《使命召唤》的队友语音，教我怎么报点", "speaking_drill"),
+      ("怎样建适合我的词库", ""),
+    ]
+    for (i, pair) in cases.enumerated() {
+      let engine = StudyTools(s, pair.0, reference: i == 4 ? reading : nil)
+      do {
+        let result = try await engine.run()
+        let checkpoint = XCTAttachment(
+          string: pair.0 + "\n" + engine.log.joined(separator: ", ") + "\n" + result.message.text)
+        checkpoint.name = "Request \(i+1)"
+        checkpoint.lifetime = .keepAlways
+        add(checkpoint)
+        if i == 6 {
+          XCTAssertNil(result.batch)
+          return
+        }
+        guard let b = result.batch else {
+          XCTFail("Request \(i): \(result.message.text.prefix(140))")
+          continue
+        }
+        XCTAssertTrue(b.change?.operations.contains(pair.1) == true, "\(i) \(engine.log)")
+        XCTAssertEqual(b.change?.confirm, false)
+        XCTAssertTrue(s.stageResult(b, fromAgent: false, record: result.message))
+        switch i {
+        case 0:
+          XCTAssertGreaterThan(s.schedule.main, 0)
+          XCTAssertNil(s.learner.blend?.until)
+          XCTAssertEqual(s.learner.blend?.share, 100)
+          XCTAssertEqual(s.schedule.other, 0)
+          XCTAssertEqual(s.learner.source, "ielts")
+          XCTAssertTrue(
+            s.dailySource.lowercased().contains("f1")
+              || s.dailySource.lowercased().contains("formula"))
+        case 1:
+          XCTAssertEqual(s.schedule.main, 7)
+          XCTAssertEqual(s.schedule.other, 3)
+          XCTAssertEqual(s.learner.blend?.until, Day.add(s.today, 14))
+          XCTAssertEqual(s.learner.source, "ielts")
+        case 2: XCTAssertEqual(s.availableMinutes, 10)
+        case 3:
+          XCTAssertNil(s.learner.blend)
+          XCTAssertTrue(
+            s.data.plan.interest.contains("湖人")
+              || s.data.plan.interest.lowercased().contains("lakers"))
+        case 4:
+          XCTAssertEqual(s.index[reading.id], reading)
+          XCTAssertEqual(b.items.first?.kind, .reading)
+        case 5: XCTAssertFalse(s.learner.drills.isEmpty)
+        default: break
+        }
+        XCTAssertEqual(s.data.attempts.count, attempts)
+        XCTAssertEqual(s.data.memory[original.id]?.due, date)
+        XCTAssertEqual(s.data.plan.total, 3000)
+        XCTAssertEqual(s.due.count, 1)
+      } catch { XCTFail("Request \(i) \(engine.log) \(error)") }
+    }
+  }
+}
+extension PracticeTests {
+  @MainActor func testPartialBlendAndRestoration() async throws {
+    let s = await makeStore()
+    let start = s.today
+    s.setSource("ielts")
+    let engine = StudyTools(
+      s, "Focus on F1 for two weeks, 70% F1 and 30% IELTS, then return to IELTS",
+      client: CourseFixtures.actions)
+    let result = try await engine.run()
+    let b = try XCTUnwrap(result.batch)
+    XCTAssertTrue(s.stageResult(b, fromAgent: false))
+    XCTAssertFalse(s.stageResult(b, fromAgent: false))
+    XCTAssertEqual(s.schedule.main, 7)
+    let first = try XCTUnwrap(s.schedule.cards.first)
+    XCTAssertTrue(s.record(first, 1, question: "q", response: nil, answer: "a", correct: false))
+    XCTAssertEqual(s.schedule.main, 6)
+    XCTAssertEqual(s.schedule.other, 3)
+    XCTAssertEqual(Set(s.schedule.cards.map { $0.item.id }).count, 9)
+    s.undo()
+    XCTAssertEqual(s.data.attempts.count, 1)
+    XCTAssertEqual(s.dailySource, "list/F1")
+    s.today = Day.add(start, 13)
+    XCTAssertEqual(s.dailySource, "list/F1")
+    s.today = Day.add(start, 14)
+    XCTAssertEqual(s.dailySource, "ielts")
+    XCTAssertTrue(s.schedule.cards.allSatisfy { $0.item.id != first.item.id })
+  }
+  @MainActor func testEncounterDoesNotGrade() async throws {
+    let s = await makeStore()
+    let e = try XCTUnwrap(DictionaryEntry.find("running"))
+    s.setSource("ielts")
+    for _ in 0..<3 { s.markWord(e, sentence: "They are running.", known: false, automatic: true) }
+    XCTAssertEqual(s.encountered.count, 1)
+    XCTAssertTrue(s.data.attempts.isEmpty && s.data.memory.isEmpty)
+    s.markWord(e, sentence: "", known: true)
+    s.markWord(e, sentence: "", known: false, automatic: true)
+    XCTAssertTrue(s.encountered.isEmpty)
+    s.markWord(e, sentence: "", known: false)
+    let card = try XCTUnwrap(s.encountered.first)
+    XCTAssertTrue(s.record(card, 2, question: "q", response: nil, answer: "a", correct: nil))
+    XCTAssertTrue(s.encountered.isEmpty)
+    s.markWord(e, sentence: "", known: false, automatic: true)
+    XCTAssertTrue(s.encountered.isEmpty)
+    XCTAssertNotNil(s.data.memory[card.id])
+  }
+  @MainActor func testMixedApprovalAndConflict() async throws {
+    let s = await makeStore()
+    let h = StudyTools(s, "Correct I has it and set the goal to 4000")
+    _ = try await h.stage(
+      "correct_expression",
+      ["original": "I has it", "corrected": "I have it", "reason": "Subject agreement"])
+    _ = try await h.stage("update_plan", ["total": 4000])
+    let b = try XCTUnwrap(h.finish("", true).batch)
+    XCTAssertFalse(s.stageResult(b, fromAgent: false))
+    XCTAssertTrue(s.encountered.isEmpty)
+    XCTAssertEqual(s.data.plan.total, 3000)
+    var a = s.data
+    a.pending = b
+    XCTAssertTrue(s.save(a))
+    XCTAssertTrue(s.apply(b, fromAgent: true))
+    XCTAssertEqual(s.encountered.count, 1)
+    XCTAssertEqual(s.data.plan.total, 4000)
+    s.undo()
+    XCTAssertTrue(s.encountered.isEmpty)
+    XCTAssertEqual(s.data.plan.total, 3000)
+    let later = StudyTools(s, "Today only 10 minutes")
+    _ = try await later.stage("today_minutes", ["minutes": 10])
+    let draft = try XCTUnwrap(later.finish("", true).batch)
+    s.today = Day.add(s.today, 1)
+    XCTAssertFalse(s.stageResult(draft, fromAgent: false))
+    XCTAssertNil(s.availableMinutes)
+  }
+  @MainActor func testScopedAccessAndInjection() async throws {
+    let s = await makeStore()
+    s.edit {
+      $0.messages = [
+        Message(user: false, text: "SECRET_A", localOnly: true),
+        Message(user: true, text: "LEGACY_B"),
+      ]
+    }
+    let c = Client(call: { web, body in
+      XCTAssertFalse(web)
+      let payload = try Harness.json(body)
+      XCTAssertFalse(payload.contains("SECRET_A"))
+      XCTAssertFalse(payload.contains("LEGACY_B"))
+      return ["choices": [["message": ["content": "You can use spaced repetition."]]]]
+    })
+    let advice = StudyTools(s, "How do I learn?", client: c)
+    let answer = try await advice.run()
+    XCTAssertNil(answer.batch)
+    let search = StudyTools(s, "Find an article about F1", search: true, client: c)
+    do {
+      try await search.fetch("SECRET_A")
+      XCTFail()
+    } catch {}
+    for h in [advice, search] {
+      do {
+        _ = try await h.stage("follow_topic", ["topic": "invalid"])
+        XCTFail()
+      } catch {}
+    }
+    XCTAssertEqual(s.data.plan.interest, "")
+  }
+  @MainActor func testFollowedSources() async throws {
+    let s = await makeStore()
+    s.edit { $0.plan.interest = "Lakers" }
+    var webCalls = 0
+    s.tutor.client = Client(call: { web, body in
+      if web {
+        webCalls += 1
+        XCTAssertEqual(body["query"] as? String, "Lakers")
+        return [
+          "results": [
+            [
+              "url": "https://www.nba.com/lakers", "title": "Lakers",
+              "highlights": ["The basketball team practises before a game."],
+            ] as JSON
+          ]
+        ]
+      }
+      let quiz = Quiz(
+        question: "What sport?", choices: ["Basketball", "Baseball", "Tennis"], answer: 0,
+        reason: "It says basketball.")
+      let lesson: JSON = [
+        "title": "At practice", "body": "The basketball team practises together before a game.",
+        "hint": "练习",
+        "quiz": try JSONSerialization.jsonObject(
+          with: JSONEncoder().encode([
+            quiz,
+            Quiz(
+              question: "What do the players practise?", choices: quiz.choices, answer: 0,
+              reason: quiz.reason),
+            Quiz(question: "Which game?", choices: quiz.choices, answer: 0, reason: quiz.reason),
+          ])),
+      ]
+      return ["choices": [["message": ["content": try Harness.json(lesson)]]]]
+    })
+    s.refreshTopic()
+    XCTAssertEqual(webCalls, 0)
+    s.followDaily(true)
+    await s.feedJob?.value
+    XCTAssertEqual(s.feedError, "")
+    XCTAssertEqual(s.data.materials.first?.sources?.count, 1)
+    XCTAssertEqual(s.learner.refreshed, s.today)
+    s.refreshTopic()
+    await s.feedJob?.value
+    XCTAssertEqual(webCalls, 1)
+    s.edit { $0.plan.interest = "F1" }
+    XCTAssertNil(s.learner.watch)
+  }
+}
+extension PracticeTests {
+  @MainActor func testAutomaticRefillOnlyForApprovedFocus() async throws {
+    let s = await makeStore()
+    s.testingCalendar = true
+    let session = StudyTools(
+      s, "I want to learn rowing vocabulary for two days then return to IELTS.")
+    _ = try await session.stage(
+      "focus_vocabulary",
+      [
+        "topic": "Rowing", "days": 2, "after": "ielts",
+        "words": [
+          [
+            "english": "catch position", "chinese": "入水姿势",
+            "example": "Start at the catch position.",
+          ]
+        ],
+      ])
+    let b = try XCTUnwrap(session.finish("", false).batch)
+    XCTAssertTrue(s.stageResult(b, fromAgent: false))
+    var requests = 0
+    s.tutor.client = Client(call: { web, body in
+      requests += 1
+      XCTAssertFalse(web)
+      let text = try Harness.json(body)
+      XCTAssertTrue(text.contains("Rowing"))
+      XCTAssertTrue(text.contains("catch position"))
+      let terms = [
+        "coxswain", "stroke rate", "scull", "double sculls", "finish line", "rowing shell",
+        "oarlock", "blade angle", "stroke seat", "stern pair",
+      ]
+      let content = try Harness.json([
+        "words": terms.map {
+          ["english": $0, "chinese": "赛艇术语", "example": "The coach explained \($0)."]
+        }
+      ])
+      return ["choices": [["message": ["content": content]]]]
+    })
+    s.restock()
+    XCTAssertEqual(requests, 0)
+    s.refillConsent(true)
+    await s.refillJob?.value
+    XCTAssertEqual(s.refillError, "")
+    XCTAssertEqual(s.schedule.main, 10)
+    XCTAssertEqual(s.learner.blend?.lastRefill, s.today)
+    s.restock()
+    XCTAssertEqual(requests, 1)
+    s.today = Day.add(s.today, 2)
+    s.restock()
+    XCTAssertEqual(requests, 1)
+    XCTAssertEqual(s.dailySource, "ielts")
+  }
+  @MainActor func testMinutesAreNotResetPerRound() async throws {
+    let s = await makeStore()
+    let h = StudyTools(s, "Today only five minutes")
+    _ = try await h.stage("today_minutes", ["minutes": 5])
+    let batch = try XCTUnwrap(h.finish("", false).batch)
+    XCTAssertTrue(s.stageResult(batch, fromAgent: false))
+    XCTAssertEqual(s.schedule.cards.count, 5)
+    for card in s.schedule.cards {
+      XCTAssertTrue(s.record(card, 3, question: "q", response: nil, answer: "a", correct: true))
+    }
+    XCTAssertTrue(s.schedule.cards.isEmpty)
+    XCTAssertEqual(s.quota, 10)
+    s.today = Day.add(s.today, 1)
+    XCTAssertNil(s.availableMinutes)
+    XCTAssertEqual(s.schedule.cards.count, 10)
+  }
+}
+extension PracticeTests {
+  @MainActor func testDismissedReferenceDoesNotReturnOnFailure() async throws {
+    let s = await makeStore()
+    let session = s.agent
+    session.context = try XCTUnwrap(s.pick(.reading))
+    session.input = "Simplify this article."
+    session.shareReviews = true
+    session.search = true
+    session.keywords = "sports"
+    session.send(
+      s,
+      client: Client(call: { _, _ in
+        try await Task.sleep(for: .milliseconds(50))
+        throw Problem("Offline")
+      }))
+    session.scope = UUID()
+    for _ in 0..<100 where !session.status.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    XCTAssertFalse(session.failure.isEmpty)
+    XCTAssertNil(session.context)
+    XCTAssertFalse(session.shareReviews)
+    XCTAssertFalse(session.search)
+    XCTAssertTrue(session.keywords.isEmpty)
+    XCTAssertNil(s.data.pending)
+    XCTAssertEqual(s.data.revision, 0)
+  }
+}
+extension PracticeTests {
+  @MainActor func testPlainFocusRejectsInventedSettings() async throws {
+    let s = await makeStore()
+    s.setSource("toefl")
+    let h = StudyTools(s, "我想学 F1 的词")
+    _ = try await h.stage(
+      "focus_vocabulary", ["topic": "F1", "after": "ielts", "percent": 70, "days": 14])
+    let b = try XCTUnwrap(h.finish("", false).batch)
+    XCTAssertTrue(s.stageResult(b, fromAgent: false))
+    XCTAssertEqual(s.schedule.main, 10)
+    XCTAssertEqual(s.schedule.other, 0)
+    XCTAssertNil(s.learner.blend?.until)
+    XCTAssertEqual(s.learner.source, "toefl")
+    let builtIn = StudyTools(s, "I want to learn AI vocabulary.")
+    _ = try await builtIn.stage(
+      "focus_vocabulary",
+      [
+        "topic": "AI",
+        "words": [
+          [
+            "english": "training corpus", "chinese": "训练语料",
+            "example": "They prepare a training corpus.",
+          ]
+        ],
+      ])
+    XCTAssertTrue(s.stageResult(try XCTUnwrap(builtIn.finish("", false).batch), fromAgent: false))
+    XCTAssertEqual(s.dailySource, "ai")
+    XCTAssertNil(s.data.lists?["AI"])
+  }
+}

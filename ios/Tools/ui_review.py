@@ -12,6 +12,7 @@ root = Path(__file__).resolve().parents[2]
 q = root / "build" / "UITestRuns"
 q.mkdir(exist_ok=True, parents=True)
 cases = {
+    "tools": ("学习 Agent 调整词库、撤销和确认", "testAgentJourney"),
     "journey": ("个人课程全程及次日复测", "both"),
     "guide": ("个人课程、听读、拒绝麦克风和追问", "testCoachJourney"),
     "transfer": ("次日换场景复测和七天报告", "testCoachRecall"),

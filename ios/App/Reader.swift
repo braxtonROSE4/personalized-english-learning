@@ -201,7 +201,8 @@ struct Reader: View {
       }
       .sheet(item: $selected) { lookup in
         NavigationStack {
-          DictionaryView(query: lookup.word, sentence: lookup.sentence).toolbar { Close() }
+          DictionaryView(query: lookup.word, sentence: lookup.sentence, encounter: lookup.word)
+            .toolbar { Close() }
         }
       }
   }

@@ -20,6 +20,7 @@
 		7910B4CA13EC34B86CE2C26A /* Generated in Resources */ = {isa = PBXBuildFile; fileRef = 7DEAB5454E3B575569F315FB /* Generated */; };
 		85A61FBD31776CF8FFD4F27A /* Practice.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCBF6E26C5635DDAD9F1D654 /* Practice.swift */; };
 		9B795C9CB31CB0D8E4F0475B /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 962C1F60133437963D5719F9 /* Settings.swift */; };
+		A5DE2FF4B53976B3FF535FD0 /* AgentUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE317D6A313F65C76BB5691D /* AgentUI.swift */; };
 		A719355E998A42E13EF881DB /* Harness.swift in Sources */ = {isa = PBXBuildFile; fileRef = C157DF50F308DAFF078F0315 /* Harness.swift */; };
 		AF143C37C0A6D8A146E78B57 /* Focus.swift in Sources */ = {isa = PBXBuildFile; fileRef = A394E78C5AB34B58C911A599 /* Focus.swift */; };
 		AF6BE58BE6E0D22BBA269841 /* CourseUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD2DDF00905CDDD089CEDA0A /* CourseUI.swift */; };
@@ -27,9 +28,11 @@
 		B66FDB36FA2254C7A7BCE86D /* Course.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70A8877A01F14F5BACA01F64 /* Course.swift */; };
 		BD4EE43B51A096DFEAD7C811 /* Assistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF37CBB3FD20C2755D9B6308 /* Assistant.swift */; };
 		D3DA75143D39DC6D5B3A44A4 /* CourseFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D731B0BB470836D80CC0AD0 /* CourseFixtures.swift */; };
+		D4237EC67134D5207C6996D3 /* StudyTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8F4AAA6C9D8BFC248E447035 /* StudyTools.swift */; };
 		D93704AC1AF485952AFF1158 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E566C50CB73D882DB750CBC /* Store.swift */; };
 		F3E8496A593DE97AB54A30A5 /* VoiceNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C0589643EE6FE079D5B298 /* VoiceNote.swift */; };
 		FA800F385AB3E35D422D96A8 /* LessonUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF1420A4F3CA6FCF3E04A357 /* LessonUI.swift */; };
+		FD28F80386B3FCB47CFB18F1 /* Learner.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3A4633C3996FD1F88F7E8A4 /* Learner.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -66,15 +69,18 @@
 		7DEAB5454E3B575569F315FB /* Generated */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Generated; sourceTree = SOURCE_ROOT; };
 		831CBEA7D9FD4D41C11391E5 /* Reader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reader.swift; sourceTree = "<group>"; };
 		89C0589643EE6FE079D5B298 /* VoiceNote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceNote.swift; sourceTree = "<group>"; };
+		8F4AAA6C9D8BFC248E447035 /* StudyTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudyTools.swift; sourceTree = "<group>"; };
 		962C1F60133437963D5719F9 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		A394E78C5AB34B58C911A599 /* Focus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Focus.swift; sourceTree = "<group>"; };
 		A63DE3B1DD8AAC9B5DAF99A1 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
 		AD2DDF00905CDDD089CEDA0A /* CourseUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseUI.swift; sourceTree = "<group>"; };
 		C157DF50F308DAFF078F0315 /* Harness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Harness.swift; sourceTree = "<group>"; };
+		CE317D6A313F65C76BB5691D /* AgentUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AgentUI.swift; sourceTree = "<group>"; };
 		CF1420A4F3CA6FCF3E04A357 /* LessonUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonUI.swift; sourceTree = "<group>"; };
 		DCB7FB1E5208BDE005686BD2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DF37CBB3FD20C2755D9B6308 /* Assistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Assistant.swift; sourceTree = "<group>"; };
 		E2ADF2DFF63B0DD32E3A0A11 /* PersonalAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalAgent.swift; sourceTree = "<group>"; };
+		F3A4633C3996FD1F88F7E8A4 /* Learner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Learner.swift; sourceTree = "<group>"; };
 		FCBF6E26C5635DDAD9F1D654 /* Practice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Practice.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -121,6 +127,7 @@
 		BF1E5FC281C821386DA038CB /* App */ = {
 			isa = PBXGroup;
 			children = (
+				CE317D6A313F65C76BB5691D /* AgentUI.swift */,
 				DF37CBB3FD20C2755D9B6308 /* Assistant.swift */,
 				70A8877A01F14F5BACA01F64 /* Course.swift */,
 				6D731B0BB470836D80CC0AD0 /* CourseFixtures.swift */,
@@ -129,6 +136,7 @@
 				A394E78C5AB34B58C911A599 /* Focus.swift */,
 				C157DF50F308DAFF078F0315 /* Harness.swift */,
 				16011DB969C25EB86D9BE1CD /* Import.swift */,
+				F3A4633C3996FD1F88F7E8A4 /* Learner.swift */,
 				CF1420A4F3CA6FCF3E04A357 /* LessonUI.swift */,
 				A63DE3B1DD8AAC9B5DAF99A1 /* Library.swift */,
 				07EF6370DF37F4418AD96A28 /* Main.swift */,
@@ -138,6 +146,7 @@
 				831CBEA7D9FD4D41C11391E5 /* Reader.swift */,
 				962C1F60133437963D5719F9 /* Settings.swift */,
 				4E566C50CB73D882DB750CBC /* Store.swift */,
+				8F4AAA6C9D8BFC248E447035 /* StudyTools.swift */,
 				89C0589643EE6FE079D5B298 /* VoiceNote.swift */,
 			);
 			path = App;
@@ -269,6 +278,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A5DE2FF4B53976B3FF535FD0 /* AgentUI.swift in Sources */,
 				BD4EE43B51A096DFEAD7C811 /* Assistant.swift in Sources */,
 				B66FDB36FA2254C7A7BCE86D /* Course.swift in Sources */,
 				D3DA75143D39DC6D5B3A44A4 /* CourseFixtures.swift in Sources */,
@@ -277,6 +287,7 @@
 				AF143C37C0A6D8A146E78B57 /* Focus.swift in Sources */,
 				A719355E998A42E13EF881DB /* Harness.swift in Sources */,
 				5D741D0A64AF0137C0E6522B /* Import.swift in Sources */,
+				FD28F80386B3FCB47CFB18F1 /* Learner.swift in Sources */,
 				FA800F385AB3E35D422D96A8 /* LessonUI.swift in Sources */,
 				0E334A248594D03056C42594 /* Library.swift in Sources */,
 				309F65508E82C010F1D446A6 /* Main.swift in Sources */,
@@ -286,6 +297,7 @@
 				30AB9147FDF910781B4F8486 /* Reader.swift in Sources */,
 				9B795C9CB31CB0D8E4F0475B /* Settings.swift in Sources */,
 				D93704AC1AF485952AFF1158 /* Store.swift in Sources */,
+				D4237EC67134D5207C6996D3 /* StudyTools.swift in Sources */,
 				F3E8496A593DE97AB54A30A5 /* VoiceNote.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

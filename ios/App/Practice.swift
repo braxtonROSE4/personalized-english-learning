@@ -89,7 +89,7 @@ func ratingName(_ rating: Int) -> String {
 struct Practice: View {
   @EnvironmentObject var s: Store
   @State var group = "focus"
-  @AppStorage("dailyList", store: Preferences.current) var daily = ""
+  var daily: String { s.dailySource }
   @State var topic = ""
   @State var shuffle = true
   var words: [Material] {
@@ -116,7 +116,7 @@ struct Practice: View {
   var body: some View {
     let list = words
     let due = s.due
-    let new = s.newCards(in: daily)
+    let new = s.schedule.cards
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
         PageHeader(tr("Practice", "练习"), tr("Study room", "学习室")) {
@@ -142,20 +142,27 @@ struct Practice: View {
             VStack(alignment: .leading, spacing: 9) {
               Image(systemName: "rectangle.stack.badge.plus")
               Text(tr("New words", "学习新词")).font(.book(.title3))
-              Text("\(s.learned) / \(s.quota)").font(.footnote)
+              Text("\(s.learned) / \(s.dailyLimit)").font(.footnote)
             }.panel(.mist)
           }.disabled(new.isEmpty)
         }.buttonStyle(.plain)
         HStack {
           Text(tr("Daily list", "每日词库")).font(.subheadline.weight(.medium))
           Spacer()
-          Picker(tr("Daily list", "每日词库"), selection: $daily) {
+          Picker(
+            tr("Daily list", "每日词库"), selection: Binding(get: { daily }, set: { s.setSource($0) })
+          ) {
             ForEach(s.listKeys, id: \.self) { key in Text(s.listName(key)).tag(key) }
           }.pickerStyle(.menu).accessibilityIdentifier("daily-list")
         }
-        if new.isEmpty && s.learned < s.quota {
+        FocusDetail()
+        if new.isEmpty && s.learned < s.dailyLimit {
           Text(tr("No new words here. Choose another list.", "此词库已没有新词，请切换词库。")).font(.footnote)
         }
+        TutorBar(
+          request: tr("I want to learn vocabulary about ", "我想学这些领域的词："),
+          label: tr("Change my focus", "调整学习重点"))
+        LessonQueue()
         SectionTitle(tr("Free practice", "自由练习"))
         if !s.todayWords.isEmpty {
           Button(tr("Practise today’s words", "练习今日所学")) { group = "today" }.buttonStyle(Primary())

@@ -8,7 +8,7 @@ struct Settings: View {
   @State var language = Preferences.current.string(forKey: "language") ?? "en"
   @State var accent = Preferences.current.string(forKey: "accent") ?? "en-US"
   @State var voiceID = Preferences.current.string(forKey: "voiceID") ?? ""
-  @State var dailyList = Preferences.current.string(forKey: "dailyList") ?? ""
+  @State var dailyList = ""
   @State var removals = Set<String>()
   @State var voices = AVSpeechSynthesisVoice.speechVoices()
   @State var plan = Plan()
@@ -135,8 +135,8 @@ struct Settings: View {
         } footer: {
           Text(
             tr(
-              "Keys stay in this device’s Keychain. DeepSeek receives your request, recent conversation, plan and relevant materials, including up to 10 review words only if you enable review sharing for that request. Exa receives only a topic from the current message or keywords you specify when Search is on. Requests use your provider credits.",
-              "密钥保存在本机钥匙串。DeepSeek 接收问题、近期对话、计划和相关材料（仅在本次主动打开分享时读取最多 10 个复习词）。Exa 仅在开启搜索时接收本次话题或指定关键词。调用使用你的服务额度。"
+              "Keys stay in this device’s Keychain. DeepSeek receives your request, recent conversation, plan and relevant materials, including up to 10 review words only if you enable review sharing for that request. Exa receives a public topic from this message or your keywords when Search is on, or the topic you approved for daily lessons. Requests use your provider credits.",
+              "密钥保存在本机钥匙串。DeepSeek 接收问题、近期对话、计划和相关材料（仅在本次主动打开分享时读取最多 10 个复习词）。Exa 在开启搜索时接收本次话题或指定关键词，也会接收已授权每日更新的话题。调用使用你的服务额度。"
             ))
         }
         if s.canImport {
@@ -201,10 +201,20 @@ struct Settings: View {
                 if !deep.clean.isEmpty { try Vault.put("DeepSeek", deep) }
                 if !exa.clean.isEmpty { try Vault.put("Exa", exa) }
                 for name in removals { try Vault.put(name, "") }
-                if plan == s.data.plan || s.edit({ $0.plan = plan }) {
+                var learning = s.learner
+                if dailyList != s.dailySource {
+                  learning.source = dailyList
+                  learning.blend = nil
+                }
+                if plan == s.data.plan && learning == s.learner
+                  || s.edit({
+                    $0.plan = plan
+                    $0.learner = learning
+                  })
+                {
                   Preferences.current.set(accent, forKey: "accent")
                   Preferences.current.set(voiceID, forKey: "voiceID")
-                  Preferences.current.set(dailyList, forKey: "dailyList")
+
                   dismiss()
                   Preferences.current.set(language, forKey: "language")
                 }
@@ -215,6 +225,7 @@ struct Settings: View {
         .onAppear {
           refresh()
           if openingRevision == nil {
+            dailyList = s.dailySource
             plan = s.data.plan
             dailyText = String(plan.daily)
             totalText = String(plan.total)

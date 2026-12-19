@@ -57,6 +57,9 @@ struct Shelf: View {
             Image(systemName: "plus").iconButton()
           }.accessibilityLabel(tr("Add", "添加")).accessibilityIdentifier("add")
         }
+        TutorBar(
+          request: tr("Create a lesson about ", "请帮我生成一份练习，话题是"),
+          label: tr("Create a lesson", "制作学习材料"))
         Picker("", selection: $section) {
           Text(tr("Read", "阅读")).tag(0)
           Text(tr("Listen", "听力")).tag(1)
@@ -373,6 +376,7 @@ struct DictionaryView: View {
   @State var searched = false
   @State var asking = false
   var sentence: String = ""
+  var encounter: String? = nil
   @State var clip = false
   var body: some View {
     ScrollView {
@@ -410,6 +414,7 @@ struct DictionaryView: View {
               Image(systemName: "speaker.wave.2.fill").iconButton()
             }
           }
+          WordProgress(entry: e, sentence: sentence)
           if !e.phon.isEmpty { Text("/" + e.phon + "/").foregroundStyle(.secondary) }
 
           if let m = existing {
@@ -488,6 +493,9 @@ struct DictionaryView: View {
         try? await Task.sleep(for: .milliseconds(220))
         guard !Task.isCancelled, !value.clean.isEmpty else { return }
         entry = DictionaryEntry.find(value)
+        if value == encounter, let e = entry {
+          s.markWord(e, sentence: sentence, known: false, automatic: true)
+        }
         searched = true
       }
       .onDisappear { audio.stop() }

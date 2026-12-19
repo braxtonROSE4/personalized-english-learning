@@ -14,10 +14,17 @@ struct Ask: View {
     }
     .onAppear {
       audio.stop()
+      s.agent.scope = UUID()
+      s.agent.search = false
+      s.agent.shareReviews = false
+      s.agent.keywords = ""
       s.agent.context = item
       prior = s.agent.input
       if !question.isEmpty { s.agent.input = question }
     }.onDisappear {
+      s.agent.scope = UUID()
+      s.agent.search = false
+      s.agent.keywords = ""
       if s.agent.context?.id == item?.id { s.agent.context = nil }
       s.agent.shareReviews = false
       if !question.isEmpty { s.agent.input = prior }
@@ -33,37 +40,6 @@ struct Assistant: View {
   @State var planning = false
   @FocusState var focused: Bool
   var busy: Bool { !session.status.isEmpty }
-  var shortcuts: [(String, String, String)] {
-    let topic =
-      s.data.plan.interest.clean.isEmpty
-      ? (s.data.plan.goal.clean.isEmpty ? tr("a topic I choose", "我选择的话题") : s.data.plan.goal)
-      : s.data.plan.interest
-    let level = s.data.plan.level
-    return [
-      (
-        "textformat.abc", tr("Build a word list", "创建词库"),
-        tr(
-          "Create five \(level) phrases about \(topic) with examples. Ask about my interests if missing.",
-          "围绕「\(topic)」整理五个 \(level) 表达，附例句。没指定话题就先问我。")
-      ),
-      (
-        "headphones", tr("Create listening practice", "生成听力练习"),
-        tr(
-          "Make a short listening lesson at \(level) about \(topic), with three questions.",
-          "生成一段关于「\(topic)」的 \(level) 英文听力练习，配三道题。")
-      ),
-      (
-        "book", tr("Write a reading lesson", "生成阅读练习"),
-        tr(
-          "Create a reading lesson about \(topic) at \(level). Ask if no topic.",
-          "围绕「\(topic)」生成 \(level) 阅读练习，未指定话题先问我。")
-      ),
-      (
-        "calendar", tr("Adjust my study plan", "调整学习计划"),
-        tr("Help me plan for an interview in English.", "帮我调整学习计划，准备英文面试。")
-      ),
-    ]
-  }
   var body: some View {
     ScrollViewReader { proxy in
       ScrollView {
@@ -88,43 +64,24 @@ struct Assistant: View {
               ).panel(.butter)
             }.buttonStyle(.plain)
           }
-          if s.data.messages.isEmpty {
-            HStack(spacing: 12) {
-              Image(systemName: "book.pages").font(.title2).foregroundStyle(Color.sea).frame(
-                width: 50, height: 50
-              ).background(Color.mist, in: Circle())
-              VStack(alignment: .leading, spacing: 5) {
-                Text(
-                  s.data.plan.interest.isEmpty ? tr("Your interests", "兴趣话题") : s.data.plan.interest
-                ).font(.headline)
-                Text(tr("Level ", "水平 ") + s.data.plan.level).font(.caption)
-              }
-              Spacer()
-              Button(tr("Edit", "编辑")) { settings = true }.frame(minHeight: 44)
-            }.panel(.lilac)
-            Text(tr("What would you like to practise?", "今天想练什么？")).font(.book(.title)).padding(
-              .vertical, 8)
-            ForEach(shortcuts.indices, id: \.self) { i in
-              Button {
-                session.input = shortcuts[i].2
-                focused = true
-              } label: {
-                HStack(spacing: 14) {
-                  Image(systemName: shortcuts[i].0).foregroundStyle(Color.sea).frame(
-                    width: 42, height: 42
-                  ).background([Color.mist, .apricot, .lilac, .butter][i], in: Circle())
-                  Text(shortcuts[i].1).font(.headline)
-                  Spacer()
-                  Image(systemName: "arrow.up.left").foregroundStyle(.secondary)
-                }.frame(minHeight: 52).contentShape(Rectangle())
-              }.buttonStyle(.plain)
-            }
+          if s.data.messages.isEmpty && session.context == nil {
+            StudyDesk(session: session, focused: $focused)
+          } else if session.context == nil && !busy && s.data.pending == nil {
+            DisclosureGroup(tr("My focus and shortcuts", "当前安排和常用请求")) {
+              StudyDesk(session: session, focused: $focused)
+            }.font(.subheadline.bold())
           }
           ForEach(s.data.messages) { m in
             VStack(alignment: .leading, spacing: 8) {
               if let c = m.context { Label(c, systemImage: "paperclip").font(.caption) }
               Text(m.text).textSelection(.enabled).lineSpacing(4)
               References(sources: m.sources ?? [])
+              if let tools = m.tools {
+                DisclosureGroup(tr("Actions", "操作记录")) {
+                  Text(tools.joined(separator: " → ")).font(.caption.monospaced()).textSelection(
+                    .enabled)
+                }.font(.footnote)
+              }
             }.padding(m.user ? 15 : 4).background(
               m.user ? Color.foam : Color.clear, in: RoundedRectangle(cornerRadius: 18)
             ).frame(maxWidth: .infinity, alignment: m.user ? .trailing : .leading)
@@ -153,15 +110,26 @@ struct Assistant: View {
           }
           if let u = s.data.undo, s.data.lastApplied != nil, s.data.pending == nil {
             VStack(alignment: .leading, spacing: 10) {
-              Label(tr("Changes saved", "已保存修改"), systemImage: "checkmark.circle.fill").font(
+              Label(
+                u.revision == s.data.revision
+                  ? tr("Changes saved", "已保存修改") : tr("Last change", "上次修改"),
+                systemImage: "checkmark.circle.fill"
+              ).font(
                 .headline)
+              Text(s.todayReceipt).font(.subheadline)
+              if let drill = s.learner.drills.first, drill.id != u.backup?.state?.drills.first?.id {
+                DrillLink(drill: drill)
+              }
               let words = u.ids.compactMap { s.index[$0] }.filter { $0.kind == .word }
-              if !words.isEmpty {
+              if !words.isEmpty && s.learner.mix(s.today) != nil && !s.schedule.cards.isEmpty {
+                Button(tr("Start the next round", "开始下一轮")) { s.startRound(s.schedule.cards) }
+                  .buttonStyle(Primary())
+              } else if !words.isEmpty {
                 Button(tr("Practise this list", "练这组词")) {
                   s.startRound(words.map { TaskCard(item: $0, mode: .meaning) })
                 }.buttonStyle(Primary())
               }
-              ForEach(u.ids, id: \.self) { id in
+              ForEach(u.ids.filter { s.index[$0]?.kind != .word }, id: \.self) { id in
                 if let m = s.index[id] {
                   NavigationLink {
                     MaterialView(item: m)
@@ -170,12 +138,12 @@ struct Assistant: View {
                   }.accessibilityIdentifier("result-" + m.kind.rawValue)
                 }
               }
-              if u.ids.isEmpty { Text(planSummary(s.data.plan)) }
-              if u.revision == s.data.revision {
+
+              if u.revision == s.data.revision && (u.backup?.day ?? s.today) == s.today {
                 Button(tr("Undo changes", "撤销修改")) { s.undo() }.accessibilityIdentifier("undo")
                   .frame(minHeight: 44)
               } else {
-                Text(tr("Undo is unavailable after further study or edits.", "已产生新的学习记录或编辑，无法撤销。"))
+                Text(tr("Undo expires after edits, study or a new day.", "已跨天或产生新的记录，无法撤销。"))
                   .font(.footnote).foregroundStyle(.secondary)
               }
             }.panel()
@@ -232,6 +200,11 @@ struct Assistant: View {
       if let m = session.context {
         HStack {
           Label(m.title, systemImage: "paperclip").lineLimit(1)
+          if m.kind != .word {
+            Button(tr("Make easier", "降低难度")) {
+              session.input = tr("Simplify this lesson for me.", "这篇太难了，帮我降低难度。")
+            }.frame(minHeight: 44).disabled(busy).accessibilityIdentifier("easier")
+          }
           Spacer()
           Button {
             session.context = nil
@@ -285,7 +258,7 @@ struct Assistant: View {
             let request = session.input.key
             if session.context == nil && !session.search && !session.shareReviews && s.course == nil
               && [
-                "帮我排课", "学习计划", "周计划", "课程安排", "study plan", "learning plan", "course plan",
+                "帮我排课", "制定学习计划", "安排周计划", "create a course", "make a study plan", "course plan",
                 "plan my week",
               ].contains(where: request.contains)
             {
@@ -345,7 +318,8 @@ struct PreviewChanges: View {
     NavigationStack {
       ScrollView {
         VStack(alignment: .leading, spacing: 16) {
-          if batch.revision != s.data.revision {
+          if let op = batch.change { Text(op.notice.joined(separator: "\n")).panel(.mist) }
+          if batch.revision != s.data.revision || (batch.change?.day ?? s.today) != s.today {
             Text(
               tr(
                 "New study activity since this draft. Discard it and ask again.",
@@ -383,11 +357,16 @@ struct PreviewChanges: View {
             Button(tr("Discard", "放弃")) {
               var a = s.data
               a.pending = nil
+              a.messages.append(
+                Message(
+                  user: false,
+                  text: tr("Discarded. Your plan and materials are unchanged.", "已放弃。计划和材料都没有变化。"),
+                  localOnly: true))
               if s.save(a) { dismiss() }
             }.buttonStyle(Primary(light: true))
             Button(tr("Apply", "应用")) { if s.apply(batch, fromAgent: true) { dismiss() } }
               .buttonStyle(Primary()).accessibilityIdentifier("apply").disabled(
-                batch.revision != s.data.revision)
+                batch.revision != s.data.revision || (batch.change?.day ?? s.today) != s.today)
           }.padding().background(.regularMaterial)
         }
     }.modifier(ErrorPresenter())

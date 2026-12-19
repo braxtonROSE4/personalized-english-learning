@@ -148,11 +148,20 @@ struct ErrorPresenter: ViewModifier {
         .task {
           await store.start()
           store.wakeCourse()
+          store.prepareDailyMaterials()
         }
-        .onChange(of: store.today) { _, _ in store.courseDayChanged() }
+        .onChange(of: store.today) { _, _ in
+          store.courseDayChanged()
+          store.prepareDailyMaterials()
+        }
         .onChange(of: phase) { _, v in
           if v == .active {
-            if store.today != Day.key() { store.today = Day.key() } else { store.wakeCourse() }
+            if store.today != Day.key() {
+              store.today = Day.key()
+            } else {
+              store.wakeCourse()
+              store.prepareDailyMaterials()
+            }
           } else {
             audio.stop()
           }
