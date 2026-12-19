@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		0E334A248594D03056C42594 /* Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63DE3B1DD8AAC9B5DAF99A1 /* Library.swift */; };
 		16D5049B4DB8A9D1E368833D /* PracticeUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B6FFEFDBC2EA256E38C1AE6 /* PracticeUI.swift */; };
+		221375C3837B774EA065C631 /* PersonalAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2ADF2DFF63B0DD32E3A0A11 /* PersonalAgent.swift */; };
 		309F65508E82C010F1D446A6 /* Main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07EF6370DF37F4418AD96A28 /* Main.swift */; };
 		30AB9147FDF910781B4F8486 /* Reader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 831CBEA7D9FD4D41C11391E5 /* Reader.swift */; };
 		4C49F20BEB349B5BA654F9B4 /* study-sky.png in Resources */ = {isa = PBXBuildFile; fileRef = 215E3560571C7FEC421EB4FF /* study-sky.png */; };
@@ -21,9 +22,14 @@
 		9B795C9CB31CB0D8E4F0475B /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 962C1F60133437963D5719F9 /* Settings.swift */; };
 		A719355E998A42E13EF881DB /* Harness.swift in Sources */ = {isa = PBXBuildFile; fileRef = C157DF50F308DAFF078F0315 /* Harness.swift */; };
 		AF143C37C0A6D8A146E78B57 /* Focus.swift in Sources */ = {isa = PBXBuildFile; fileRef = A394E78C5AB34B58C911A599 /* Focus.swift */; };
+		AF6BE58BE6E0D22BBA269841 /* CourseUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD2DDF00905CDDD089CEDA0A /* CourseUI.swift */; };
 		B390ACE86EBDFB8F0DCF8A76 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0075117EC2DB20425F51C40D /* Models.swift */; };
+		B66FDB36FA2254C7A7BCE86D /* Course.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70A8877A01F14F5BACA01F64 /* Course.swift */; };
 		BD4EE43B51A096DFEAD7C811 /* Assistant.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF37CBB3FD20C2755D9B6308 /* Assistant.swift */; };
+		D3DA75143D39DC6D5B3A44A4 /* CourseFixtures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D731B0BB470836D80CC0AD0 /* CourseFixtures.swift */; };
 		D93704AC1AF485952AFF1158 /* Store.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E566C50CB73D882DB750CBC /* Store.swift */; };
+		F3E8496A593DE97AB54A30A5 /* VoiceNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89C0589643EE6FE079D5B298 /* VoiceNote.swift */; };
+		FA800F385AB3E35D422D96A8 /* LessonUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF1420A4F3CA6FCF3E04A357 /* LessonUI.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -54,15 +60,21 @@
 		4B6FFEFDBC2EA256E38C1AE6 /* PracticeUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeUI.swift; sourceTree = "<group>"; };
 		4E566C50CB73D882DB750CBC /* Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Store.swift; sourceTree = "<group>"; };
 		624B03A488115346E18A5803 /* EnglishTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = EnglishTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		6D731B0BB470836D80CC0AD0 /* CourseFixtures.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseFixtures.swift; sourceTree = "<group>"; };
+		70A8877A01F14F5BACA01F64 /* Course.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Course.swift; sourceTree = "<group>"; };
 		79F40478950B005151E95D5B /* Dashboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dashboard.swift; sourceTree = "<group>"; };
 		7DEAB5454E3B575569F315FB /* Generated */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Generated; sourceTree = SOURCE_ROOT; };
 		831CBEA7D9FD4D41C11391E5 /* Reader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reader.swift; sourceTree = "<group>"; };
+		89C0589643EE6FE079D5B298 /* VoiceNote.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceNote.swift; sourceTree = "<group>"; };
 		962C1F60133437963D5719F9 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		A394E78C5AB34B58C911A599 /* Focus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Focus.swift; sourceTree = "<group>"; };
 		A63DE3B1DD8AAC9B5DAF99A1 /* Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Library.swift; sourceTree = "<group>"; };
+		AD2DDF00905CDDD089CEDA0A /* CourseUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CourseUI.swift; sourceTree = "<group>"; };
 		C157DF50F308DAFF078F0315 /* Harness.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Harness.swift; sourceTree = "<group>"; };
+		CF1420A4F3CA6FCF3E04A357 /* LessonUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LessonUI.swift; sourceTree = "<group>"; };
 		DCB7FB1E5208BDE005686BD2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DF37CBB3FD20C2755D9B6308 /* Assistant.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Assistant.swift; sourceTree = "<group>"; };
+		E2ADF2DFF63B0DD32E3A0A11 /* PersonalAgent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonalAgent.swift; sourceTree = "<group>"; };
 		FCBF6E26C5635DDAD9F1D654 /* Practice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Practice.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -110,17 +122,23 @@
 			isa = PBXGroup;
 			children = (
 				DF37CBB3FD20C2755D9B6308 /* Assistant.swift */,
+				70A8877A01F14F5BACA01F64 /* Course.swift */,
+				6D731B0BB470836D80CC0AD0 /* CourseFixtures.swift */,
+				AD2DDF00905CDDD089CEDA0A /* CourseUI.swift */,
 				79F40478950B005151E95D5B /* Dashboard.swift */,
 				A394E78C5AB34B58C911A599 /* Focus.swift */,
 				C157DF50F308DAFF078F0315 /* Harness.swift */,
 				16011DB969C25EB86D9BE1CD /* Import.swift */,
+				CF1420A4F3CA6FCF3E04A357 /* LessonUI.swift */,
 				A63DE3B1DD8AAC9B5DAF99A1 /* Library.swift */,
 				07EF6370DF37F4418AD96A28 /* Main.swift */,
 				0075117EC2DB20425F51C40D /* Models.swift */,
+				E2ADF2DFF63B0DD32E3A0A11 /* PersonalAgent.swift */,
 				FCBF6E26C5635DDAD9F1D654 /* Practice.swift */,
 				831CBEA7D9FD4D41C11391E5 /* Reader.swift */,
 				962C1F60133437963D5719F9 /* Settings.swift */,
 				4E566C50CB73D882DB750CBC /* Store.swift */,
+				89C0589643EE6FE079D5B298 /* VoiceNote.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -252,17 +270,23 @@
 			buildActionMask = 2147483647;
 			files = (
 				BD4EE43B51A096DFEAD7C811 /* Assistant.swift in Sources */,
+				B66FDB36FA2254C7A7BCE86D /* Course.swift in Sources */,
+				D3DA75143D39DC6D5B3A44A4 /* CourseFixtures.swift in Sources */,
+				AF6BE58BE6E0D22BBA269841 /* CourseUI.swift in Sources */,
 				685B0409F220504326669B03 /* Dashboard.swift in Sources */,
 				AF143C37C0A6D8A146E78B57 /* Focus.swift in Sources */,
 				A719355E998A42E13EF881DB /* Harness.swift in Sources */,
 				5D741D0A64AF0137C0E6522B /* Import.swift in Sources */,
+				FA800F385AB3E35D422D96A8 /* LessonUI.swift in Sources */,
 				0E334A248594D03056C42594 /* Library.swift in Sources */,
 				309F65508E82C010F1D446A6 /* Main.swift in Sources */,
 				B390ACE86EBDFB8F0DCF8A76 /* Models.swift in Sources */,
+				221375C3837B774EA065C631 /* PersonalAgent.swift in Sources */,
 				85A61FBD31776CF8FFD4F27A /* Practice.swift in Sources */,
 				30AB9147FDF910781B4F8486 /* Reader.swift in Sources */,
 				9B795C9CB31CB0D8E4F0475B /* Settings.swift in Sources */,
 				D93704AC1AF485952AFF1158 /* Store.swift in Sources */,
+				F3E8496A593DE97AB54A30A5 /* VoiceNote.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -383,6 +407,8 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_KEY_CFBundleDisplayName = "English Practice";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record a short English answer for local playback and transcription.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Transcribe your English answer on this device so you can check the text.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;
@@ -451,6 +477,8 @@
 				CODE_SIGN_IDENTITY = "iPhone Developer";
 				INFOPLIST_KEY_CFBundleDisplayName = "English Practice";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record a short English answer for local playback and transcription.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Transcribe your English answer on this device so you can check the text.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = UIInterfaceOrientationPortrait;

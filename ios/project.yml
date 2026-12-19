@@ -25,6 +25,8 @@ targets:
       base:
         TARGETED_DEVICE_FAMILY: 1
         PRODUCT_BUNDLE_IDENTIFIER: com.sikaili.englishpractice
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Record a short English answer for local playback and transcription.
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: Transcribe your English answer on this device so you can check the text.
         INFOPLIST_KEY_CFBundleDisplayName: English Practice
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES

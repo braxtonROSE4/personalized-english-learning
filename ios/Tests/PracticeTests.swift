@@ -1,3 +1,4 @@
+import AVFoundation
 import XCTest
 
 @testable import EnglishPractice
@@ -539,5 +540,328 @@ extension PracticeTests {
     await again.start()
     XCTAssertEqual(again.index[m.id]?.example, m.example)
     XCTAssertEqual(again.catalog.filter { $0.id == m.id }.count, 1)
+  }
+}
+
+extension PracticeTests {
+  @MainActor func testLiveCourse() async throws {
+    guard ProcessInfo.processInfo.environment["RUN_AGENT_UI"] == "1" else {
+      throw XCTSkip("Opt in for DeepSeek")
+    }
+    let t = Tutor()
+    let plan = try await t.outline(
+      "I need six weeks of practice introducing my product to developers on Tuesdays and Thursdays, 20 minutes per session. I enjoy motor racing.",
+      "B1")
+    XCTAssertEqual(plan.units.count, 6)
+    XCTAssertEqual(Set(plan.weekdays), [3, 5])
+    XCTAssertEqual(plan.minutes, 20)
+    let l = try XCTUnwrap(plan.calendar(from: Day.key()).first)
+    let recipe = Recipe(
+      day: l.day, minutes: 10, count: 1, topic: "racing", target: "save time", support: "voice",
+      level: "B1")
+    let p = try await t.packet(plan, l, recipe, prior: [])
+    XCTAssertTrue(p.valid(recipe))
+    let e = Evidence(
+      lesson: l.id, date: l.day, at: Date(), kind: .transfer, mode: .typed, hint: 0,
+      question: "Can you tell me how a new tool could save time?",
+      answer: "It helps me finish the same job in half the time.", phrase: p.phrase)
+    let reply = try await t.feedback(e, p)
+    XCTAssertTrue(reply.pass)
+    print("Course integration", plan.units.count, p.title, reply.result)
+  }
+}
+
+extension PracticeTests {
+  func testScheduleBudgetAndSupport() {
+    var p = CourseFixtures.plan
+    p.units = Array(repeating: "Explain a product", count: 6)
+    p.weekdays = [3, 5]
+    let day = "2026-12-22"
+    var c = Course(plan: p, sessions: p.calendar(from: day))
+    XCTAssertEqual(c.sessions.count, 12)
+    XCTAssertEqual(c.current?.day, day)
+    c.schedule("2026-12-24")
+    XCTAssertEqual(c.sessions[1].day, "2026-12-29")
+    XCTAssertTrue(c.sessions[1].check)
+    c.sessions[0].finished = "2026-12-24"
+    let old = c.sessions[0]
+    c.schedule("2026-12-29", skip: true)
+    XCTAssertEqual(c.sessions[0], old)
+    XCTAssertEqual(Set(c.sessions.map(\.day)).count, 12)
+    c.specialDay = c.current!.day
+    c.minutes = 5
+    XCTAssertEqual(c.budget(c.specialDay, 16).extra, 5)
+    c.update { $0.step = 2 }
+    XCTAssertEqual(c.budget(c.specialDay, 16).cards, 4)
+    XCTAssertEqual(c.budget(c.specialDay, 16).lesson, 3)
+    XCTAssertEqual(c.budget(Day.add(c.specialDay, 1), 16).minutes, 20)
+    let id = c.current!.id
+    func add(_ mode: Delivery, _ correct: Bool, _ hint: Int = 0) {
+      c.evidence.append(
+        Evidence(
+          lesson: id, date: c.specialDay, at: Date(), kind: .transfer, mode: mode, hint: hint,
+          question: "How?", answer: "No", phrase: "save time", correct: correct))
+    }
+    add(.voice, false)
+    XCTAssertNil(c.weakness(c.specialDay))
+    add(.voice, false)
+    add(.typed, true)
+    add(.corrected, true)
+    c.minutes = 25
+    XCTAssertEqual(c.recipe(c.specialDay, 0).support, "voice")
+    XCTAssertEqual(c.recipe(c.specialDay, 0).count, 1)
+    c.adapt = false
+    XCTAssertEqual(c.recipe(c.specialDay, 0).count, 3)
+    c.adapt = true
+    add(.voice, true)
+    XCTAssertNil(c.weakness(c.specialDay))
+    XCTAssertTrue(c.recent(Day.add(c.specialDay, 7)).isEmpty)
+  }
+  @MainActor func testCourseRestartAndPrivacy() async throws {
+    let s = await makeStore()
+    s.edit {
+      $0.messages = [Message(user: true, text: "private-message")]
+      $0.notes["secret"] = "private-notes"
+    }
+    var payloads = [String]()
+    s.tutor = Tutor(
+      client: Client(call: { exa, body in
+        XCTAssertFalse(exa)
+        payloads.append(try Harness.json(body))
+        return try await CourseFixtures.client.call(exa, body)
+      }))
+    s.proposeCourse("Help me demo a product")
+    await s.coachJob?.value
+    let p = try XCTUnwrap(s.proposal)
+    s.accept(p, p.calendar(from: s.today))
+    await s.coachJob?.value
+    let first = try XCTUnwrap(s.course?.current)
+    let lesson = try XCTUnwrap(first.packet)
+    XCTAssertTrue(lesson.valid(first.recipe!))
+    s.adjust {
+      $0.update {
+        $0.step = 1
+        $0.transcript = true
+      }
+    }
+    s.choose(first.id, 0)
+    s.choose(first.id, 2)
+    XCTAssertEqual(s.course?.evidence.count, 1)
+    XCTAssertFalse(s.course!.evidence[0].independent)
+    s.adjust {
+      $0.update {
+        $0.step = 3
+        $0.hint = 2
+      }
+    }
+    let e = Evidence(
+      lesson: first.id, date: s.today, at: Date(), kind: .first, mode: .typed, hint: 2,
+      question: lesson.prompt, answer: "It save time.", phrase: lesson.phrase)
+    s.evaluate(e)
+    s.evaluate(e)
+    await s.coachJob?.value
+    XCTAssertEqual(payloads.count, 3)
+    XCTAssertFalse(payloads.joined().contains("private-"))
+    let restored = Store(file: s.file)
+    await restored.start()
+    XCTAssertEqual(restored.course, s.course)
+    XCTAssertEqual(restored.course?.current?.step, 4)
+    XCTAssertEqual(restored.course?.evidence.last?.hint, 2)
+    XCTAssertTrue(restored.data.attempts.isEmpty && restored.data.memory.isEmpty)
+    XCTAssertFalse(restored.canImport)
+    let empty = await makeStore()
+    var incoming = Archive()
+    incoming.revision = 1
+    incoming.course = s.course
+    XCTAssertThrowsError(try empty.importStudy(JSONEncoder().encode(incoming)))
+    XCTAssertNil(empty.course)
+  }
+  @MainActor func testCourseCancellationRecoveryAndRecall() async throws {
+    let s = await makeStore()
+    let c = CourseFixtures.yesterday(s.today)
+    s.recordCourse(c)
+    let r = c.queue[0]
+    let now = Date()
+    XCTAssertFalse(r.available(r.day, Day.date(Day.add(r.day, -1))!.addingTimeInterval(120)))
+    XCTAssertFalse(r.available(Day.add(r.day, -1), now))
+    XCTAssertTrue(r.available(r.day, now))
+    let packet = CourseFixtures.lesson
+    let e = Evidence(
+      lesson: r.lesson, date: s.today, at: now, kind: .transfer, mode: .typed, hint: 0,
+      question: packet.transfer, answer: "It makes planning faster.", phrase: packet.phrase)
+    s.tutor.client = Client(call: { exa, body in
+      try? await Task.sleep(for: .milliseconds(100))
+      return try await CourseFixtures.client.call(exa, body)
+    })
+    s.evaluate(e)
+    let task = s.coachJob
+    s.cancelCoach()
+    await task?.value
+    XCTAssertEqual(s.course?.pending?.id, e.id)
+    XCTAssertEqual(s.course?.queue.count, 1)
+    let restored = Store(file: s.file)
+    await restored.start()
+    restored.tutor.client = CourseFixtures.client
+    restored.evaluate(try XCTUnwrap(restored.course?.pending))
+    await restored.coachJob?.value
+    restored.evaluate(e)
+    XCTAssertEqual(restored.course?.evidence.count, 2)
+    XCTAssertEqual(restored.course?.queue.count, 0)
+    restored.adjust { $0.exclude($0.evidence.last!, s.today, now) }
+    XCTAssertEqual(restored.course?.queue.count, 1)
+    XCTAssertEqual(restored.course?.recent(s.today).count, 1)
+  }
+  @MainActor func testCourseTimingAndValidation() async throws {
+    let s = await makeStore()
+    let p = CourseFixtures.plan
+    s.tutor.client = CourseFixtures.client
+    s.accept(p, p.calendar(from: s.today))
+    let task = s.coachJob
+    s.today = Day.add(s.today, 1)
+    await task?.value
+    XCTAssertNil(s.course?.current?.packet)
+    let recipe = Recipe(
+      day: s.today, minutes: 20, count: 2, topic: "", target: "wrong phrase", support: "",
+      level: "B1")
+    XCTAssertFalse(CourseFixtures.lesson.valid(recipe))
+    let quiz = CourseQuiz(
+      text: "Our team saved time by using an app.", question: "Why?", choices: ["No", "no", "Yes"],
+      answer: 2, quote: "invented evidence")
+    XCTAssertFalse(quiz.valid)
+    XCTAssertEqual(VoiceNote.mode("I can", ""), .typed)
+    XCTAssertEqual(VoiceNote.mode("I can", "I can't"), .corrected)
+    XCTAssertEqual(VoiceNote.mode("I can", "I can"), .voice)
+  }
+}
+
+extension PracticeTests {
+  @MainActor func testAdaptationActuallyPreparesNextLesson() async throws {
+    let s = await makeStore()
+    var c = CourseFixtures.yesterday(s.today)
+    let old = c.sessions[0]
+    c.auto = true
+    var miss = c.evidence[0]
+    miss.id = UUID()
+    c.evidence.append(miss)
+    c.plan.interest = "Astronomy"
+    s.recordCourse(c)
+    var requests = 0
+    s.tutor.client = Client(call: { exa, body in
+      requests += 1
+      let messages = try XCTUnwrap(body["messages"] as? [JSON])
+      let user = try XCTUnwrap(messages.last?["content"] as? String)
+      let input = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(user.utf8)) as? JSON)
+      XCTAssertEqual(input["target"] as? String, "save time")
+      XCTAssertEqual(input["topic"] as? String, "Astronomy")
+      XCTAssertEqual(input["count"] as? Int, 1)
+      let p = CourseFixtures.lesson
+      let lesson = Packet(
+        title: "A telescope app", terms: [p.terms[0]], listen: p.listen, read: p.read,
+        prompt: p.prompt, hints: p.hints, transfer: p.transfer)
+      return ["choices": [["message": ["content": try Harness.encode(lesson)]]]]
+    })
+    s.wakeCourse()
+    s.wakeCourse()
+    await s.coachJob?.value
+    s.wakeCourse()
+    XCTAssertEqual(requests, 1)
+    XCTAssertEqual(s.course?.current?.recipe?.support, "typed")
+    XCTAssertEqual(s.course?.current?.packet?.terms.count, 1)
+    XCTAssertEqual(s.course?.sessions[0], old)
+    XCTAssertEqual(s.course?.evidence.count, 2)
+  }
+  @MainActor func testVoiceRecallsRequireUnassistedSpeech() {
+    let day = Day.key()
+    var c = CourseFixtures.yesterday(day)
+    let original = c.queue[0]
+    c.queue = [
+      Revisit(
+        source: original.source, lesson: original.lesson, spoken: true, day: day, earliest: Date())
+    ]
+    for (n, choice) in [(Delivery.typed, 0), (.corrected, 0), (.voice, 3), (.voice, 0)].enumerated()
+    {
+      let date = Day.add(day, n)
+      let e = Evidence(
+        lesson: original.lesson, date: date, at: Date(), kind: .transfer, mode: choice.0,
+        hint: choice.1, question: "Why?", answer: "It makes work faster.", phrase: "save time",
+        correct: true)
+      c.pending = e
+      c.resolve(e, date, Date())
+      c.resolve(e, date, Date())
+      XCTAssertEqual(c.evidence.count, n + 2)
+      XCTAssertEqual(c.evidence.last?.meetsMode, choice.0 == .voice)
+      XCTAssertEqual(c.queue.count, n == 3 ? 0 : 1)
+    }
+  }
+  @MainActor func testVoicePlaybackAndDeletion() throws {
+    let note = VoiceNote()
+    try FileManager.default.createDirectory(
+      at: VoiceNote.directory, withIntermediateDirectories: true)
+    let url = VoiceNote.directory.appendingPathComponent("synthetic.caf")
+    let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 16000, channels: 1))
+    let samples = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 4000))
+    samples.frameLength = 4000
+    for i in 0..<4000 { samples.floatChannelData![0][i] = 0 }
+    try AVAudioFile(forWriting: url, settings: format.settings).write(from: samples)
+    note.clip = try Data(contentsOf: url)
+    note.play()
+    XCTAssertTrue((note.player?.duration ?? 0) > 0)
+    note.reset()
+    XCTAssertNil(note.clip)
+    XCTAssertNil(note.player)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: url.path))
+  }
+}
+
+extension PracticeTests {
+  @MainActor func testCachedCourseSurvivesReplacementAndExposure() async throws {
+    let s = await makeStore()
+    var c = CourseFixtures.yesterday(s.today)
+    c.update { $0.packet = CourseFixtures.lesson }
+    c.plan.interest = "music"
+    s.recordCourse(c)
+    s.tutor.client = Client(call: { _, _ in throw URLError(.notConnectedToInternet) })
+    s.wakeCourse(manual: true, replace: true)
+    await s.coachJob?.value
+    XCTAssertFalse(s.coachError.isEmpty)
+    XCTAssertEqual(s.course?.current?.packet, CourseFixtures.lesson)
+    s.adjust { $0.queue[0].paused = true }
+    XCTAssertTrue(s.course!.due(s.today).isEmpty)
+    s.adjust { $0.queue[0].paused = false }
+    XCTAssertEqual(s.course!.due(s.today).count, 1)
+    s.adjust { $0.exposed("Save time", s.today, Date()) }
+    XCTAssertTrue(s.course!.due(s.today).isEmpty)
+    XCTAssertEqual(s.course?.queue.first?.day, Day.add(s.today, 1))
+    let note = VoiceNote()
+    note.transcript = "Original text"
+    note.reset(keepTranscript: true)
+    XCTAssertEqual(VoiceNote.mode("edited", note.transcript), .corrected)
+  }
+}
+
+extension PracticeTests {
+  @MainActor func testInvalidLessonRepairIsBounded() async throws {
+    var calls = 0
+    let s = await makeStore()
+    let p = CourseFixtures.plan
+    s.tutor.client = Client(call: { exa, body in
+      calls += 1
+      XCTAssertFalse(exa)
+      if calls == 2 {
+        XCTAssertEqual((body["messages"] as? [JSON])?.count, 4)
+        return try await CourseFixtures.client.call(exa, body)
+      }
+      return ["choices": [["message": ["content": "{}"]]]]
+    })
+    s.accept(p, p.calendar(from: s.today))
+    await s.coachJob?.value
+    XCTAssertEqual(calls, 2)
+    XCTAssertNotNil(s.course?.current?.packet)
+    let cached = s.course
+    s.wakeCourse(manual: true, replace: true)
+    await s.coachJob?.value
+    XCTAssertEqual(calls, 4)
+    XCTAssertFalse(s.coachError.isEmpty)
+    XCTAssertEqual(cached, s.course)
   }
 }

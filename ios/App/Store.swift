@@ -4,6 +4,17 @@ import SwiftUI
 @MainActor final class Store: ObservableObject {
   @Published private(set) var data = Archive()
   @Published var error: String?
+  @Published var coachBusy = ""
+  @Published var coachError = ""
+  @Published var proposal: Outline?
+  var tutor = Tutor()
+  var coachJob: Task<Void, Never>?
+  var coachToken = UUID()
+  #if DEBUG
+    var testingCalendar = false
+  #else
+    let testingCalendar = false
+  #endif
   @Published var today = Day.key()
   @Published var ready = false
   @Published var activeTab = 0
@@ -33,6 +44,13 @@ import SwiftUI
       if FileManager.default.fileExists(atPath: file.path) {
         data = try JSONDecoder().decode(Archive.self, from: Data(contentsOf: file))
       }
+      #if DEBUG
+        let flags = ProcessInfo.processInfo.arguments
+        if flags.contains("-ui-testing") && flags.contains("-fixture-course") {
+          tutor = Tutor(client: CourseFixtures.client)
+          if flags.contains("-recall-day") { data.course = CourseFixtures.yesterday(today) }
+        }
+      #endif
       rebuild()
       ready = true
     } catch {
@@ -87,7 +105,8 @@ import SwiftUI
   var quota: Int { data.plan.quota(first.count - learned, day: today) }
   var weakIDs: Set<String> { Set(data.memory.values.filter { $0.rating < 3 }.map(\.item)) }
   var canImport: Bool {
-    data.imported != true && data.messages.isEmpty && data.attempts.isEmpty && data.memory.isEmpty
+    data.course == nil && data.imported != true && data.messages.isEmpty && data.attempts.isEmpty
+      && data.memory.isEmpty
       && data.materials.isEmpty && data.notes.isEmpty && data.saved.isEmpty
       && data.completed.isEmpty && data.answers.isEmpty && data.undo == nil && data.pending == nil
   }
@@ -347,7 +366,8 @@ import SwiftUI
     }
     var a = try JSONDecoder().decode(Archive.self, from: raw)
     let bad = Problem(tr("Invalid study file. Nothing was imported.", "学习文件无效，未导入。"))
-    guard a.plan.valid, a.pending == nil, a.undo == nil, a.messages.isEmpty, a.revision == 1,
+    guard a.course == nil, a.plan.valid, a.pending == nil, a.undo == nil, a.messages.isEmpty,
+      a.revision == 1,
       Set(a.materials.map(\.id)).count == a.materials.count
     else { throw bad }
     var ids = index

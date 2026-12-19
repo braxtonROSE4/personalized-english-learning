@@ -118,6 +118,7 @@ struct ErrorPresenter: ViewModifier {
   @AppStorage("language", store: Preferences.current) var language = "en"
   @Environment(\.scenePhase) var phase
   init() {
+    VoiceNote.clearOrphans()
     #if DEBUG
       if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
         _store = StateObject(
@@ -144,9 +145,17 @@ struct ErrorPresenter: ViewModifier {
         }
       }.environmentObject(store).environmentObject(audio).tint(Color.sea)
         .environment(\.locale, Locale(identifier: language == "zh" ? "zh-Hans" : "en_US"))
-        .task { await store.start() }
+        .task {
+          await store.start()
+          store.wakeCourse()
+        }
+        .onChange(of: store.today) { _, _ in store.courseDayChanged() }
         .onChange(of: phase) { _, v in
-          if v == .active { store.today = Day.key() } else { audio.stop() }
+          if v == .active {
+            if store.today != Day.key() { store.today = Day.key() } else { store.wakeCourse() }
+          } else {
+            audio.stop()
+          }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
           store.today = Day.key()
@@ -185,7 +194,7 @@ struct History: View {
     NavigationStack {
       List {
         if let days = s.data.exerciseDays, !days.isEmpty {
-          Section(tr("Reading and listening answers", "阅读和听力答题")) {
+          Section(tr("Reading, listening and course answers", "听读和课程答题")) {
             ForEach(days.keys.sorted(by: >), id: \.self) { day in
               HStack {
                 Text(day)

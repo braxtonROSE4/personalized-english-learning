@@ -219,6 +219,7 @@ struct Undo: Codable {
   var lists: [String: [String]]?
 }
 struct Archive: Codable {
+  var course: Course?
   var plan = Plan()
   var materials = [Material]()
   var attempts = [Attempt]()

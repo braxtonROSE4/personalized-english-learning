@@ -430,7 +430,9 @@ struct Harness {
     let harness = Harness(
       items: store.catalog, plan: store.data.plan, revision: store.data.revision,
       client: client ?? Client(),
-      reviewIDs: Array((store.weakIDs.sorted() + store.due.map { $0.item.id }).prefix(10)))
+      reviewIDs: Array(
+        NSOrderedSet(array: store.due.map { $0.item.id } + store.weakIDs.sorted()).array.compactMap
+        { $0 as? String }.prefix(10)))
     let history = store.data.messages
     let request = UUID()
     let web = search ? keywords : ""

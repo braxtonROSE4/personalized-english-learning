@@ -30,6 +30,7 @@ struct Assistant: View {
   @State var settings = false
   @State var clearing = false
   @State var preview = false
+  @State var planning = false
   @FocusState var focused: Bool
   var busy: Bool { !session.status.isEmpty }
   var shortcuts: [(String, String, String)] {
@@ -76,6 +77,7 @@ struct Assistant: View {
               Image(systemName: "ellipsis").iconButton()
             }.accessibilityLabel(tr("Agent menu", "对话菜单"))
           }
+          if session.context == nil { CourseLink(input: session.input) }
           if Vault.get("DeepSeek").isEmpty {
             Button {
               settings = true
@@ -200,7 +202,8 @@ struct Assistant: View {
         .onChange(of: s.data.messages.count) { _, _ in proxy.scrollTo("bottom", anchor: .bottom) }
         .onChange(of: session.status) { _, _ in proxy.scrollTo("bottom", anchor: .bottom) }
         .onAppear { if !s.data.messages.isEmpty { proxy.scrollTo("bottom", anchor: .bottom) } }
-    }.canvas().safeAreaInset(edge: .bottom) { composer }
+    }.navigationDestination(isPresented: $planning) { CourseHub(seed: session.input) }.canvas()
+      .safeAreaInset(edge: .bottom) { composer }
       .sheet(isPresented: $settings) { Settings() }
       .sheet(isPresented: $preview) { if let b = s.data.pending { PreviewChanges(batch: b) } }
       .confirmationDialog(
@@ -279,7 +282,17 @@ struct Assistant: View {
             session.stop()
           } else {
             focused = false
-            session.send(s)
+            let request = session.input.key
+            if session.context == nil && !session.search && !session.shareReviews && s.course == nil
+              && [
+                "帮我排课", "学习计划", "周计划", "课程安排", "study plan", "learning plan", "course plan",
+                "plan my week",
+              ].contains(where: request.contains)
+            {
+              planning = true
+            } else {
+              session.send(s)
+            }
           }
         } label: {
           Image(systemName: busy ? "stop.fill" : "arrow.up").bold().frame(width: 44, height: 44)

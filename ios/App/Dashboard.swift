@@ -49,6 +49,7 @@ struct Home: View {
             }.font(.subheadline.bold())
           }.panel(.mist)
         }
+        if s.course != nil { CourseLink() }
         VStack(alignment: .leading, spacing: 15) {
           HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 4) {
@@ -63,9 +64,10 @@ struct Home: View {
             Button {
               settings = true
             } label: {
-              Label(tr("Plan", "计划"), systemImage: "pencil").font(.subheadline.bold()).padding(
-                .horizontal, 14
-              ).frame(minHeight: 44).background(.white.opacity(0.76), in: Capsule())
+              Label(tr("Word plan", "词汇计划"), systemImage: "pencil").font(.subheadline.bold())
+                .padding(
+                  .horizontal, 14
+                ).frame(minHeight: 44).background(.white.opacity(0.76), in: Capsule())
             }
           }
           if !due.isEmpty {
@@ -109,6 +111,7 @@ struct Home: View {
                 startPoint: .leading, endPoint: .trailing))
           }
         }.clipShape(RoundedRectangle(cornerRadius: 25))
+        if s.course == nil { CourseLink() }
         if list.isEmpty && !topics.isEmpty && !cards.isEmpty
           && !cards.contains(where: { s.matches($0.item, topics) })
         {

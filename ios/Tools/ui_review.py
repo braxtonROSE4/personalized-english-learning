@@ -12,6 +12,9 @@ root = Path(__file__).resolve().parents[2]
 q = root / "build" / "UITestRuns"
 q.mkdir(exist_ok=True, parents=True)
 cases = {
+    "journey": ("个人课程全程及次日复测", "both"),
+    "guide": ("个人课程、听读、拒绝麦克风和追问", "testCoachJourney"),
+    "transfer": ("次日换场景复测和七天报告", "testCoachRecall"),
     "daily": ("新词、评分、回看及当天练习", "testBackAndDailyPractice"),
     "notebook": ("从收藏再次开始练习", "testNotebookRound"),
     "import": ("修改手机计划后导入 Mac 进度", "testImportAfterPlanEdit"),
@@ -36,6 +39,7 @@ def run(key):
     try:
         target = cases[key][1]
         args = (
+            ["-only-testing:EnglishUITests/PracticeUI/testCoachJourney", "-only-testing:EnglishUITests/PracticeUI/testCoachRecall"] if target == "both" else
             ["-only-testing:EnglishUITests/PracticeUI/" + target]
             if target
             else [

@@ -311,3 +311,95 @@ extension PracticeUI {
     XCTAssertEqual(daily.value as? String, "37")
   }
 }
+
+extension PracticeUI {
+  @MainActor func openCourse(_ recall: Bool = false) -> XCUIApplication {
+    continueAfterFailure = false
+    let app = XCUIApplication()
+    app.launchArguments = [
+      "-ui-testing", "-language", "en", "-freshStart", "YES", "-fixture-course", "-deny-course-mic",
+    ]
+    if recall { app.launchArguments.append("-recall-day") }
+    app.launch()
+    press(app, "course")
+    return app
+  }
+  @MainActor func press(_ app: XCUIApplication, _ key: String) {
+    let e = app.descendants(matching: .any)[key].firstMatch
+    guard e.waitForExistence(timeout: 6) else {
+      saveScreen(app, "Missing")
+      XCTFail("Missing " + key)
+      return
+    }
+    for _ in 0..<6 where !e.isHittable {
+      if e.frame.minY < app.frame.minY + 85 { app.swipeDown() } else { app.swipeUp() }
+    }
+    if !e.isHittable {
+      saveScreen(app, "Covered")
+      XCTFail("Covered " + key)
+      return
+    }
+    e.tap()
+  }
+  @MainActor func sendAnswer(_ app: XCUIApplication, _ value: String) {
+    press(app, "answer")
+    app.descendants(matching: .any)["answer"].firstMatch.typeText(value)
+    if app.keyboards.count > 0 && app.buttons["Done"].firstMatch.isHittable {
+      app.buttons["Done"].firstMatch.tap()
+    }
+    press(app, "submit-answer")
+  }
+  @MainActor func testCoachJourney() {
+    let app = openCourse()
+    press(app, "sample-goal")
+    saveScreen(app, "Goal")
+    press(app, "make-course")
+    XCTAssertTrue(app.buttons["dates"].waitForExistence(timeout: 5))
+    saveScreen(app, "Outline")
+    press(app, "dates")
+    press(app, "consent")
+    saveScreen(app, "Schedule")
+    press(app, "accept-course")
+    XCTAssertTrue(app.buttons["open-lesson"].waitForExistence(timeout: 6))
+    saveScreen(app, "Course")
+    press(app, "open-lesson")
+    saveScreen(app, "Phrases")
+    press(app, "next-step")
+    XCTAssertFalse(app.buttons["choice-0"].isEnabled)
+    press(app, "listen-dialogue")
+    press(app, "choice-0")
+    press(app, "next-step")
+    saveScreen(app, "ReadCourse")
+    press(app, "choice-1")
+    press(app, "next-step")
+    press(app, "record")
+    XCTAssertTrue(
+      app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Microphone unavailable'"))
+        .firstMatch.waitForExistence(timeout: 4))
+    saveScreen(app, "Speak")
+    sendAnswer(app, "It save time.")
+    press(app, "queue-expression")
+    saveScreen(app, "Correction")
+    press(app, "hint")
+    sendAnswer(app, "A wheel change.")
+    press(app, "finish-lesson")
+    XCTAssertTrue(
+      app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Next recall'")).firstMatch
+        .waitForExistence(timeout: 5))
+    saveScreen(app, "Finished")
+  }
+  @MainActor func testCoachRecall() {
+    let app = openCourse(true)
+    press(app, "recall")
+    XCTAssertFalse(
+      app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'save time'")).firstMatch
+        .exists)
+    saveScreen(app, "Recall")
+    sendAnswer(app, "The list makes shopping faster.")
+    press(app, "recall-done")
+    XCTAssertFalse(app.buttons["recall"].exists)
+    press(app, "course-report")
+    XCTAssertTrue(app.staticTexts["Independent answers"].waitForExistence(timeout: 5))
+    saveScreen(app, "Evidence")
+  }
+}
