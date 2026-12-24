@@ -65,6 +65,9 @@ function model(system, input) {
     if (input.sentences.some(s => /garbled/.test(s))) return { rows: "not a list" };
     return { rows: input.sentences.map((s, i) => ({ i, sense: /prisoner/.test(s) ? 2 : /peach/.test(s) ? 0 : input.senses[0].number, zh: `译文：${s.length}` })) };
   }
+  if (system === prompts.translate) {
+    return { translations: input.entries.map(e => ({ id: e.id, source: /shifted/.test(e.source) ? "another row" : e.source, chinese: `译：${e.word}${e.kind}${e.id}` })) };
+  }
   if (system === prompts.explain) {
     return {
       usage: `表示${input.sense_zh}时使用，常见于正式的书面语和新闻报道。`, caution: "不要和形近词混用。",
@@ -368,4 +371,36 @@ test("a private card gets a study note that is not stored", async () => {
   await post("/v1/lesson", { word: "podium", level: "B1", lines: ["My sister stood on the podium."] });
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM lines").get().n, 0);
   assert.equal((await post("/v1/lesson", { word: "zzzz", level: "B1" })).body.status, "unknown");
+});
+
+test("page translations are kept only for units marked as shared", async () => {
+  const units = [
+    { word: "yield", kind: "sense", text: "produce or provide", part: "v", context: ["The field yielded ten tons."], share: true },
+    { word: "yield", kind: "sentence", text: "The field  yielded ten tons.", part: "", context: [], share: true },
+    { word: "yield", kind: "sentence", text: "My landlord will not yield on the rent.", part: "", context: [] },
+    { word: "yield", kind: "sentence", text: "A shifted row.", part: "", context: [], share: true },
+  ];
+  const first = await post("/v1/translate", { units });
+  assert.equal(first.status, 200);
+  assert.deepEqual(first.body.translations.map(r => r.i), [0, 1, 2], "the row whose source came back changed is left out");
+  assert.equal(first.body.calls, 1);
+  const kept = db.prepare("SELECT * FROM translations").all();
+  assert.equal(kept.length, 2);
+  assert.deepEqual(Object.keys(kept[0]).sort(), ["created_at", "key", "zh"]);
+  calls = { model: 0, wikidata: 0 };
+  const again = await post("/v1/translate", { units: units.slice(0, 2) }, tokenB);
+  assert.deepEqual(again.body.translations, first.body.translations.slice(0, 2));
+  assert.equal(calls.model, 0);
+  // The learner's own sentence is translated again next time, because it was never kept.
+  const own = await post("/v1/translate", { units: units.slice(2, 3) }, tokenB);
+  assert.equal(own.body.calls, 1);
+  assert.equal((await post("/v1/translate", { units: [] })).status, 400);
+  assert.equal((await post("/v1/translate", { units: [{ word: "x", kind: "note", text: "y" }] })).status, 400);
+});
+
+test("every prompt names JSON, which the model's JSON mode requires", () => {
+  for (const [name, text] of Object.entries(prompts)) {
+    if (name === "model" || name === "version") continue;
+    assert.match(text, /json/i, name);
+  }
 });

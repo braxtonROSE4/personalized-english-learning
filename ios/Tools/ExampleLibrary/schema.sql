@@ -108,3 +108,11 @@ CREATE TABLE IF NOT EXISTS lines (
   zh TEXT NOT NULL,
   created_at TEXT NOT NULL
 ) WITHOUT ROWID;
+
+-- A dictionary sense, a dictionary example or a sentence printed on a built-in card, translated
+-- once for everyone. The key is the SHA-256 of the unit; neither the English nor the word is stored.
+CREATE TABLE IF NOT EXISTS translations (
+  key TEXT PRIMARY KEY,
+  zh TEXT NOT NULL,
+  created_at TEXT NOT NULL
+) WITHOUT ROWID;

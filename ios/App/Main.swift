@@ -176,6 +176,7 @@ struct ErrorPresenter: ViewModifier {
   init() {
     Font.registerEditorial()
     VoiceNote.clearOrphans()
+    ExampleLibrary.adopt()
     #if DEBUG
       if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
         _store = StateObject(

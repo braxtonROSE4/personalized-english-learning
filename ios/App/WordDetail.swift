@@ -207,6 +207,22 @@ extension WordNotes {
   func sentenceSource(_ word: String, _ line: String) -> EntrySource {
     primary.word == word ? primary.sentence(line) : .example(word, line)
   }
+  // Units whose Chinese may be kept in the shared library: dictionary senses, dictionary and
+  // course examples, and the sentences printed on a built-in card. The first `contextual` rows
+  // come from the card or from what the learner is reading, so they need to be in `cardLines`.
+  // A later row can borrow the card's topic and meaning as context. On a card the learner
+  // wrote or changed, such a row is not shared either.
+  func shareable(_ word: String, cardLines: Set<String> = [], builtInCard: Bool = false) -> Set<String> {
+    var keys = Set((entry?.definitions ?? []).map { EntrySource.sense(word, $0).key })
+    for (index, row) in examples.enumerated() {
+      guard let line = row.first else { continue }
+      let unit = sentenceSource(word, line)
+      if index < contextual ? cardLines.contains(line.clean) : builtInCard || unit.context.isEmpty {
+        keys.insert(unit.key)
+      }
+    }
+    return keys
+  }
   func missingTranslations(_ word: String) -> [EntrySource] {
     var units = (entry?.definitions ?? []).compactMap { sense -> EntrySource? in
       guard !sense.translations.contains(where: EntryBatch.valid) else { return nil }
@@ -274,7 +290,7 @@ actor EntryTranslator {
     }
     return result
   }
-  func fill(_ batch: [EntrySource], tutor: Tutor) async throws -> [String: String] {
+  func fill(_ batch: [EntrySource], tutor: Tutor, shareable: Set<String> = []) async throws -> [String: String] {
     let known = cached(batch)
     let missing = batch.filter { known[$0.key] == nil }
     var waiting = [(String,Task<[String: String], Error>)]()
@@ -287,7 +303,7 @@ actor EntryTranslator {
     }
     var result = known
     if !units.isEmpty {
-      let job = start(units, tutor: tutor)
+      let job = start(units, tutor: tutor, shareable: shareable)
       for unit in units { pending[unit.key] = job }
       defer { for unit in units { pending[unit.key] = nil } }
       result.merge(try await job.value) { a, _ in a }
@@ -296,8 +312,23 @@ actor EntryTranslator {
     return result
   }
   enum Failure: Error { case invalidRows }
-  private func start(_ units: [EntrySource], tutor: Tutor) -> Task<[String: String], Error> {
+  private func start(_ all: [EntrySource], tutor: Tutor, shareable: Set<String>) -> Task<[String: String], Error> {
     Task<[String: String], Error> {
+      // The shared library answers first. The learner's own key translates what it could not.
+      var found = [String: String]()
+      if ExampleLibrary.configured {
+        found = (try? await ExampleLibrary.shared.translations(all, shareable: shareable)) ?? [:]
+        if !found.isEmpty {
+          try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+          for unit in all {
+            if let value = found[unit.key] {
+              try Data(value.utf8).write(to: url(unit), options: [.atomic, .completeFileProtection])
+            }
+          }
+        }
+      }
+      let units = all.filter { found[$0.key] == nil }
+      guard !units.isEmpty else { return found }
       let input: [JSON] = units.enumerated().map { i, u in
         [
           "id": i, "word": u.word, "kind": u.kind, "source": EntryBatch.echo(u.text), "part": u.part,
@@ -324,7 +355,7 @@ actor EntryTranslator {
           try Data(value.utf8).write(to: url(unit), options: [.atomic, .completeFileProtection])
         }
       }
-      return values
+      return values.merging(found) { mine, _ in mine }
     }
   }
 }
@@ -352,12 +383,14 @@ struct EntryPreparation {
     let word: String
     let sources: [EntrySource]
     let existing: [String]
+    var shareable: Set<String> = []
     var missing: [EntrySource] {
       zip(sources, existing).compactMap { EntryBatch.valid($1) ? nil : $0 }
     }
   }
   // This work includes multiple SQLite lookups per word. Never perform it on the main actor.
-  static func pages(_ slots: [PhotoSlot], captions: [String:String] = [:]) async throws -> [Page] {
+  // `builtIn` holds the ids of the cards that are unchanged built-in cards.
+  static func pages(_ slots: [PhotoSlot], captions: [String:String] = [:], builtIn: Set<String> = []) async throws -> [Page] {
     var pages = [Page]()
     for slot in slots {
       try Task.checkCancellation()
@@ -365,21 +398,25 @@ struct EntryPreparation {
       let line = captions[item.id] ?? item.firstExample
       var notes = WordNotes(item, sentence: line)
       _ = notes.restoreLesson(for: item, sentence: line)
+      let lines = ExampleLibrary.cardLines(item, builtInCard: builtIn.contains(item.id))
       pages.append(Page(day: slot.day, word: item.title, sources: notes.translationSources(item.title),
-                        existing: notes.availableTranslations()))
+                        existing: notes.availableTranslations(),
+                        shareable: notes.shareable(
+                          item.title, cardLines: lines, builtInCard: builtIn.contains(item.id))))
     }
     return pages
   }
 
   // Only split rejected content. Transport, credential and quota failures never fan out.
-  private static func translate(_ batch: [EntrySource], service: EntryTranslator, tutor: Tutor) async throws {
+  private static func translate(_ batch: [EntrySource], service: EntryTranslator, tutor: Tutor,
+                                shareable: Set<String>) async throws {
     try Task.checkCancellation()
     do {
-      _ = try await service.fill(batch, tutor: tutor)
+      _ = try await service.fill(batch, tutor: tutor, shareable: shareable)
     } catch EntryTranslator.Failure.invalidRows where batch.count > 1 {
       for start in stride(from: 0, to: batch.count, by: 4) {
         try Task.checkCancellation()
-        _ = try await service.fill(Array(batch.dropFirst(start).prefix(4)), tutor: tutor)
+        _ = try await service.fill(Array(batch.dropFirst(start).prefix(4)), tutor: tutor, shareable: shareable)
       }
     }
   }
@@ -388,6 +425,7 @@ struct EntryPreparation {
                   workers: Int = 4) async throws -> Int {
     var seen = Set<EntrySource>()
     let unique = pages.flatMap(\.missing).filter { seen.insert($0).inserted }
+    let shareable = pages.reduce(into: Set<String>()) { $0.formUnion($1.shareable) }
     let existing = await service.cached(unique)
     let needed = unique.filter { existing[$0.key] == nil }
     #if DEBUG
@@ -406,7 +444,7 @@ struct EntryPreparation {
           group.addTask {
             do {
               try Task.checkCancellation()
-              try await translate(batch, service: service, tutor: tutor)
+              try await translate(batch, service: service, tutor: tutor, shareable: shareable)
               return 0
             } catch { return 1 }
           }
@@ -867,17 +905,22 @@ struct WordDeepDive: View {
         return
       }
     #endif
-    guard !Vault.get("DeepSeek").isEmpty else {
+    guard ExampleLibrary.configured || !Vault.get("DeepSeek").isEmpty else {
       needsKey = true
       return
     }
+    let card = store.base.contains {
+      $0.id == item.id && $0.body == item.body && $0.hint == item.hint && $0.example == item.example
+    }
+    let shareable = notes.shareable(
+      item.title, cardLines: ExampleLibrary.cardLines(item, builtInCard: card), builtInCard: card)
     translating = true
     defer { translating = false }
     do {
       for start in stride(from: 0, to: missing.count, by: 8) {
         try Task.checkCancellation()
         let result = try await service.fill(
-          Array(missing.dropFirst(start).prefix(8)), tutor: store.tutor)
+          Array(missing.dropFirst(start).prefix(8)), tutor: store.tutor, shareable: shareable)
         try Task.checkCancellation()
         self.notes?.applyTranslations(result, word: item.title)
       }

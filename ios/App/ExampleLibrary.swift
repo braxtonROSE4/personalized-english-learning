@@ -17,8 +17,28 @@ actor ExampleLibrary {
   // built-in card. The sentence the learner is reading can come from their own material.
   static func shareable(_ item: Material, reading sentence: String, builtInCard: Bool) -> Bool {
     guard builtInCard else { return false }
-    let own = ((item.example ?? "").components(separatedBy: "\n") + [item.reply ?? ""]).map(\.clean)
-    return sentence.clean.isEmpty || own.contains(sentence.clean)
+    return sentence.clean.isEmpty || cardLines(item, builtInCard: true).contains(sentence.clean)
+  }
+  // The sentences printed on a built-in card. Empty for a card the learner wrote or changed.
+  static func cardLines(_ item: Material, builtInCard: Bool) -> Set<String> {
+    guard builtInCard else { return [] }
+    return Set(
+      ((item.example ?? "").components(separatedBy: "\n") + [item.reply ?? ""]).map(\.clean)
+        .filter { !$0.isEmpty })
+  }
+  // A Mac the learner paired can place the token in the app's own folder, so it does not have
+  // to be typed on the phone. It is moved into the Keychain and the file is removed.
+  static let delivery = URL.applicationSupportDirectory.appendingPathComponent("ExampleLibrary.token")
+  @discardableResult static func adopt(from file: URL = delivery, save: (String) throws -> Void = {
+    try Vault.put(credential, $0)
+  }) -> Bool {
+    guard let text = try? String(contentsOf: file, encoding: .utf8) else { return false }
+    let token = text.clean
+    var saved = false
+    if wellFormed(token) { saved = (try? save(token)) != nil }
+    // Keep the file only when the Keychain refused a good token, so the next launch tries again.
+    if saved || !wellFormed(token) { try? FileManager.default.removeItem(at: file) }
+    return saved
   }
 
   struct Reply: Decodable {
@@ -82,6 +102,44 @@ actor ExampleLibrary {
       "custom": custom,
       "lines": Array(lines.map(\.clean).filter { (1...360).contains($0.count) }.prefix(3)),
     ], token: token)
+  }
+
+  // Dictionary senses and example sentences shown on a word's page. `shareable` holds the keys
+  // of the units whose translation may be kept for everyone.
+  static func translationRequest(_ units: [EntrySource], shareable: Set<String>, token: String)
+    throws -> URLRequest {
+    try post("/v1/translate", [
+      "units": units.map { unit -> [String: Any] in
+        [
+          "word": String(unit.word.prefix(80)), "kind": unit.kind, "text": unit.text, "part": unit.part,
+          "context": unit.context, "share": shareable.contains(unit.key),
+        ]
+      }
+    ], token: token)
+  }
+  static func translations(_ data: Data, for units: [EntrySource]) -> [String: String] {
+    struct Reply: Decodable {
+      struct Row: Decodable { let i: Int; let zh: String }
+      let translations: [Row]
+    }
+    guard data.count <= 400_000, let reply = try? JSONDecoder().decode(Reply.self, from: data) else { return [:] }
+    var result = [String: String]()
+    for row in reply.translations where units.indices.contains(row.i) && EntryBatch.valid(row.zh) {
+      result[units[row.i].key] = row.zh.clean
+    }
+    return result
+  }
+  func translations(_ units: [EntrySource], shareable: Set<String>) async throws -> [String: String] {
+    let token = Vault.get(Self.credential)
+    guard transport != nil || Self.wellFormed(token) else { return [:] }
+    // The server takes 14 units and text up to 600 characters. Longer ones stay with the caller.
+    let fit = units.filter { $0.text.count <= 600 && $0.context.count <= 4 && $0.context.allSatisfy { $0.count <= 300 } }
+    guard !fit.isEmpty, fit.count <= 14 else { return [:] }
+    let (data, status) = try await send(
+      Self.translationRequest(
+        fit, shareable: shareable, token: transport == nil ? token : String(repeating: "0", count: 64)))
+    guard status == 200 else { throw Tutor.invalid }
+    return Self.translations(data, for: fit)
   }
 
   private static func post(_ path: String, _ body: [String: Any], token: String) throws -> URLRequest {

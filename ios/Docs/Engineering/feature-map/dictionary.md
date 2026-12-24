@@ -25,7 +25,7 @@
 
 ```sh
 python3 -B Tools/verify.py testDailyExampleSelection testExamplePoolReusesValidatedBatches testDailyExamplesOffline testExampleIntake testMeaningControlsStayIndependent
-python3 -B Tools/verify.py testLibraryReplyBecomesReviewedVariation testLibraryReplyShortOfSentencesIsNotUsed testLibraryRequestSendsMeaningOnlyWhenAsked testLibraryTransportFailureIsReported testLibraryStudyNoteBecomesLesson testLibrarySharesOnlyCardSentences
+python3 -B Tools/verify.py testLibraryReplyBecomesReviewedVariation testLibraryReplyShortOfSentencesIsNotUsed testLibraryRequestSendsMeaningOnlyWhenAsked testLibraryTransportFailureIsReported testLibraryStudyNoteBecomesLesson testLibrarySharesOnlyCardSentences testLibraryTranslationsAndDeliveredToken testLibrarySharesOnlyPublicPageUnits
 python3 -B Tools/verify.py testDictionaryTodayMacReviews testDictionaryTodayList testPairedMacProgress testDictionaryReading testWordDetailIndex testAddingRelatedDoesNotReplaceCurrentWord testEntryTranslationsFollowExactSentences
 ```
 
@@ -39,6 +39,10 @@ DictionaryToday 从 Store.dictionaryWordsToday 读取当天词条。词典在前
 
 共用例句库返回的句子已经在服务端按话题检查过，WordVariation.reviewed 为 true 时本机不再要求句子里出现 F1 字样，相关表达可以为空。本机仍然检查原词是否原样出现、长度和是否与已有例句重复。共用例句库不可用或句子不够时，按原来的路径用 DeepSeek 生成。自动补例句只发送单词、已保存的例句话题和等级，不发送词卡释义。
 
-词条页点「让 Ask 补充例句和辨析」时，填了 ExampleLibrary 凭证就先向共用例句库取讲解，取不到再用本机的 DeepSeek 密钥生成。只有学习者正在读的句子为空，或者它就是内置词卡上印的例句时，这次请求才标记为可共用（ExampleLibrary.shareable），服务端只为这类请求保存译文。凭证不是 64 位十六进制时按没填凭证处理。学习者自己导入或改过的词卡带 `custom` 标记，服务端按词卡自带的释义为这台设备生成例句和讲解，不存库，也不套用共用库里同一个单词的词义。学习者在别处读到的句子只用于当次判断词义和翻译，服务端不保存。
+词条页点「让 Ask 补充例句和辨析」时，填了 ExampleLibrary 凭证就先向共用例句库取讲解，取不到再用本机的 DeepSeek 密钥生成。只有学习者正在读的句子为空，或者它就是内置词卡上印的例句时，这次请求才标记为可共用（ExampleLibrary.shareable），服务端只为这类请求保存译文。凭证不是 64 位十六进制时按没填凭证处理。
+
+词条页的释义和例句翻译（EntryTranslator.fill）也先向共用例句库取，取不到的再用本机的 DeepSeek 密钥翻译。WordNotes.shareable 决定哪些翻译可以共用：词典释义、词典和课程例句、内置词卡上印的例句可以，学习者正在读的句子和自己词卡上的句子只翻译不保存；自己词卡上，借用了词卡话题和释义当上下文的词典例句也不保存。
+
+凭证可以由配对的 Mac 用 Tools/ExampleLibrary/send_token.py 放进应用的 Application Support 目录（文件名 ExampleLibrary.token），应用启动时 ExampleLibrary.adopt 把它移进钥匙串并删除文件，不用在手机上手动粘贴。学习者自己导入或改过的词卡带 `custom` 标记，服务端按词卡自带的释义为这台设备生成例句和讲解，不存库，也不套用共用库里同一个单词的词义。学习者在别处读到的句子只用于当次判断词义和翻译，服务端不保存。
 
 词义和译文要对应原句，不能仅按词头复用。换例句、收藏和加入待练需要分开处理，避免覆盖原文或误记成绩。

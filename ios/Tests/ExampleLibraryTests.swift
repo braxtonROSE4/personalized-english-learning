@@ -69,6 +69,72 @@ final class ExampleLibraryTests: XCTestCase {
     XCTAssertFalse(ExampleLibrary.wellFormed(String(repeating: "A", count: 64)))
   }
 
+  func testLibraryTranslationsAndDeliveredToken() async throws {
+    let sense = EntrySource(word: "yield", kind: "sense", text: "produce or provide", part: "v", context: ["The field yielded ten tons."])
+    let line = EntrySource.example("yield", "The field yielded ten tons.")
+    let own = EntrySource.example("yield", "My landlord will not yield on the rent.")
+    let units = [sense, line, own]
+    let request = try ExampleLibrary.translationRequest(
+      units, shareable: [sense.key, line.key], token: String(repeating: "a", count: 64))
+    XCTAssertEqual(request.url?.path, "/v1/translate")
+    let sent = try XCTUnwrap(
+      (JSONSerialization.jsonObject(with: XCTUnwrap(request.httpBody)) as? [String: Any])?["units"] as? [[String: Any]])
+    XCTAssertEqual(sent.map { $0["share"] as? Bool }, [true, true, false])
+    XCTAssertEqual(Set(sent[0].keys), ["word", "kind", "text", "part", "context", "share"])
+    let reply = Data(#"{"translations":[{"i":0,"zh":"出产，提供"},{"i":2,"zh":"房东在房租上不会让步。"},{"i":1,"zh":"no Chinese"},{"i":9,"zh":"越界"}],"calls":1}"#.utf8)
+    XCTAssertEqual(ExampleLibrary.translations(reply, for: units), [sense.key: "出产，提供", own.key: "房东在房租上不会让步。"])
+
+    // The page cache takes the library's rows and asks the learner's own key only for the rest.
+    let folder = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let library = ExampleLibrary { _ in (reply, 200) }
+    let values = try await library.translations(units, shareable: [])
+    XCTAssertEqual(values.count, 2)
+
+    // A token delivered as a file is moved to the Keychain and the file is removed.
+    let file = folder.appendingPathComponent("ExampleLibrary.token")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let token = String(repeating: "b", count: 64)
+    try Data((token + "\n").utf8).write(to: file)
+    var stored = ""
+    XCTAssertTrue(ExampleLibrary.adopt(from: file) { stored = $0 })
+    XCTAssertEqual(stored, token)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    try Data("not a token".utf8).write(to: file)
+    XCTAssertFalse(ExampleLibrary.adopt(from: file) { stored = $0 })
+    XCTAssertEqual(stored, token)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
+    try Data(token.utf8).write(to: file)
+    XCTAssertFalse(ExampleLibrary.adopt(from: file) { _ in throw Tutor.invalid })
+    XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "kept for the next launch")
+  }
+
+  func testLibrarySharesOnlyPublicPageUnits() {
+    let first = "He reached the podium after a brilliant overtake."
+    let card = Material(kind: .word, title: "podium", body: "领奖台", example: first)
+    var notes = WordNotes(card, sentence: "My boss stood on the podium at our offsite.")
+    let similar = "She reached the podium with a brilliant strategy."
+    notes.examples = [
+      ["My boss stood on the podium at our offsite.", "", ""], [first, "", "ECDICT"],
+      ["A podium was set up near the finish line.", "", "Tatoeba"], [similar, "", "Tatoeba"],
+    ]
+    notes.contextual = 2
+    let reading = notes.sentenceSource("podium", "My boss stood on the podium at our offsite.").key
+    let printed = notes.sentenceSource("podium", first).key
+    let dictionary = notes.sentenceSource("podium", "A podium was set up near the finish line.").key
+    // This dictionary sentence is close to the card's first example, so it carries the card as context.
+    let borrowing = notes.sentenceSource("podium", similar)
+    XCTAssertFalse(borrowing.context.isEmpty)
+    let builtIn = notes.shareable(
+      "podium", cardLines: ExampleLibrary.cardLines(card, builtInCard: true), builtInCard: true)
+    XCTAssertTrue(builtIn.isSuperset(of: [printed, dictionary, borrowing.key]))
+    XCTAssertFalse(builtIn.contains(reading))
+    // On the learner's own card only dictionary text that carries nothing from the card is shared.
+    let own = notes.shareable("podium", cardLines: ExampleLibrary.cardLines(card, builtInCard: false))
+    XCTAssertTrue(own.contains(dictionary))
+    XCTAssertTrue(own.isDisjoint(with: [printed, reading, borrowing.key]))
+  }
+
   func testLibraryRequestSendsMeaningOnlyWhenAsked() throws {
     let token = String(repeating: "a", count: 64)
     let plain = try ExampleLibrary.request(item, interest: " F1 ", level: "B1", withMeaning: false, token: token)

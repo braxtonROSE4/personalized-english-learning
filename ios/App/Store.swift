@@ -926,7 +926,7 @@ extension Store {
       if progress { entryFollowUp = true }
       return
     }
-    guard !Vault.get("DeepSeek").isEmpty else {
+    guard ExampleLibrary.configured || !Vault.get("DeepSeek").isEmpty else {
       translationStatus = tr("Set up DeepSeek in Ask to translate.", "请在 Ask 中设置 DeepSeek。")
       return
     }
@@ -957,7 +957,12 @@ extension Store {
             if let line = realLine(slot.item)?.studySentence { captions[slot.item.id] = line }
           }
         }
-        let pages = try await EntryPreparation.pages(slots, captions: captions)
+        let cards = Dictionary(base.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let builtIn = Set(slots.map(\.item).filter {
+          guard let card = cards[$0.id] else { return false }
+          return card.body == $0.body && card.hint == $0.hint && card.example == $0.example
+        }.map(\.id))
+        let pages = try await EntryPreparation.pages(slots, captions: captions, builtIn: builtIn)
         try Task.checkCancellation()
         let n = pages.count
         if n == 0 {

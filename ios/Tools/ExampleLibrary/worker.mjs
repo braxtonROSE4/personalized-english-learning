@@ -593,6 +593,81 @@ async function lesson(request, env, ctx, device) {
   });
 }
 
+// Chinese for the dictionary senses and example sentences on a word's page. A unit the phone
+// marks as shared (dictionary text, or a sentence printed on a built-in card) is kept for
+// everyone; any other unit is translated for this request only.
+const MAX_UNITS = 14;
+const echo = value => String(value).split(/\s+/).filter(Boolean).join(" ");
+const chinese = value => typeof value === "string" && value.trim().length >= 1 && value.trim().length <= 500
+  && cjk(value) && !value.includes("http") && !value.includes("```");
+async function translate(request, env, ctx, device) {
+  const started = Date.now();
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return json({ error: "body" }, 400);
+  }
+  const units = Array.isArray(body?.units) ? body.units : null;
+  const short = (v, n) => typeof v === "string" && v.length <= n;
+  if (!units || !units.length || units.length > MAX_UNITS || !units.every(u => u && short(u.word, 80) && u.word.trim()
+    && (u.kind === "sense" || u.kind === "sentence") && short(u.text, 600) && u.text.trim() && short(u.part ?? "", 20)
+    && Array.isArray(u.context ?? []) && (u.context ?? []).length <= 4 && (u.context ?? []).every(x => short(x, 300)))) {
+    return json({ error: "request" }, 400);
+  }
+  const meter = { calls: 0, hit: 0, miss: 0, out: 0 };
+  const day = new Date().toISOString().slice(0, 10);
+  const keys = await Promise.all(units.map(u => sha(JSON.stringify([u.word, u.kind, u.text, u.part ?? "", ...(u.context ?? [])]))));
+  const [spent, stored] = await env.DB.batch([
+    env.DB.prepare("SELECT COALESCE(SUM(calls), 0) AS n FROM usage WHERE day = ?1 AND device = ?2").bind(day, device.digest),
+    env.DB.prepare(`SELECT key, zh FROM translations WHERE key IN (${marks(keys.length)})`).bind(...keys),
+  ]);
+  const known = new Map(stored.results.map(r => [r.key, r.zh]));
+  const missing = units.map((u, i) => ({ u, i })).filter(m => !known.has(keys[m.i]));
+  const served = units.length - missing.length;
+  let generated = 0;
+  if (missing.length && device.daily_cells * CALLS_PER_CELL - spent.results[0].n > 0) {
+    try {
+      const answer = await ask(env, meter, prompts.translate, {
+        entries: missing.map((m, id) => ({
+          id, word: m.u.word, kind: m.u.kind, source: echo(m.u.text), part: m.u.part ?? "",
+          [m.u.kind === "sense" ? "examples" : "lessonTopicAndMeaning"]: m.u.context ?? [],
+        })),
+      }, 0.2, 400 + 200 * missing.length);
+      const fresh = [];
+      for (const row of Array.isArray(answer.translations) ? answer.translations : []) {
+        const target = missing[row?.id];
+        // The echoed source shows the row was not shifted onto another entry.
+        if (!target || echo(row.source ?? "") !== echo(target.u.text) || !chinese(row.chinese) || known.has(keys[target.i])) continue;
+        known.set(keys[target.i], row.chinese.trim());
+        if (target.u.share === true) fresh.push({ k: keys[target.i], zh: row.chinese.trim() });
+      }
+      if (fresh.length) {
+        await env.DB.prepare(
+          `INSERT OR IGNORE INTO translations (key, zh, created_at)
+           SELECT json_extract(value, '$.k'), json_extract(value, '$.zh'), ?2 FROM json_each(?1) WHERE true`
+        ).bind(JSON.stringify(fresh), new Date().toISOString()).run();
+        generated = fresh.length;
+      }
+    } catch (error) {
+      console.error("translate", error.message);
+    }
+  }
+  ctx.waitUntil(env.DB.prepare(
+    `INSERT INTO usage (day, device, object_id, band, requests, senses, served, generated, private, pending, calls,
+                        tokens_hit, tokens_miss, tokens_out, ms)
+     VALUES (?1, ?2, -4, 0, 1, ?3, ?4, ?5, 0, 0, ?6, ?7, ?8, ?9, ?10)
+     ON CONFLICT (day, device, object_id, band) DO UPDATE SET
+       requests = requests + 1, senses = senses + excluded.senses, served = served + excluded.served,
+       generated = generated + excluded.generated, calls = calls + excluded.calls, tokens_hit = tokens_hit + excluded.tokens_hit,
+       tokens_miss = tokens_miss + excluded.tokens_miss, tokens_out = tokens_out + excluded.tokens_out, ms = ms + excluded.ms`
+  ).bind(day, device.digest, units.length, served, generated, meter.calls, meter.hit, meter.miss, meter.out, Date.now() - started).run());
+  return json({
+    translations: units.map((_, i) => ({ i, zh: known.get(keys[i]) })).filter(r => r.zh),
+    calls: meter.calls,
+  });
+}
+
 // A learner marks a sentence as wrong. Enough distinct devices retire it for everyone.
 async function report(request, env, device) {
   let body;
@@ -631,7 +706,8 @@ async function stats(env) {
     env.DB.prepare(
       `SELECT (SELECT COUNT(*) FROM senses) AS senses, (SELECT COUNT(*) FROM objects) AS objects,
               (SELECT COUNT(*) FROM cells) AS cells, (SELECT COALESCE(SUM(kept), 0) FROM cells) AS examples,
-              (SELECT COUNT(*) FROM lessons) AS lessons, (SELECT COUNT(*) FROM lines) AS lines`
+              (SELECT COUNT(*) FROM lessons) AS lessons, (SELECT COUNT(*) FROM lines) AS lines,
+              (SELECT COUNT(*) FROM translations) AS translations`
     ),
     env.DB.prepare(
       `SELECT COALESCE(SUM(requests), 0) AS requests, COALESCE(SUM(senses), 0) AS senses, COALESCE(SUM(served), 0) AS served,
@@ -656,6 +732,7 @@ export default {
       if (!device) return empty(401);
       if (request.method === "POST" && url.pathname === "/v1/examples") return await examples(request, env, ctx, device);
       if (request.method === "POST" && url.pathname === "/v1/lesson") return await lesson(request, env, ctx, device);
+      if (request.method === "POST" && url.pathname === "/v1/translate") return await translate(request, env, ctx, device);
       if (request.method === "POST" && url.pathname === "/v1/report") return await report(request, env, device);
       if (request.method === "GET" && url.pathname === "/v1/stats") return await stats(env);
       return empty(404);

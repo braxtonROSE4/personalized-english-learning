@@ -790,7 +790,7 @@ struct DictionaryView: View {
       for start in stride(from: 0, to: missing.count, by: 8) {
         try Task.checkCancellation()
         let batch = Array(missing.dropFirst(start).prefix(8))
-        let values = try await EntryTranslator.shared.fill(batch, tutor: s.tutor)
+        let values = try await EntryTranslator.shared.fill(batch, tutor: s.tutor, shareable: notes.shareable(word))
         guard !Task.isCancelled, requested == query else { return }
         self.notes?.applyTranslations(values, word: word)
       }
@@ -824,7 +824,7 @@ struct DictionaryView: View {
           ProgressView(tr("Translating…", "正在补充例句翻译…")).font(.footnote)
         } else {
           Button {
-            if Vault.get("DeepSeek").isEmpty { settings = true }
+            if Vault.get("DeepSeek").isEmpty && !ExampleLibrary.configured { settings = true }
             else { requested = query }
           } label: {
             Label(retry ? tr("Retry translation", "重新翻译") : tr("Ask to translate the rest", "让 Ask 补齐例句翻译"),

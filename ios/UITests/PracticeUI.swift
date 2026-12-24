@@ -268,6 +268,8 @@ extension PracticeUI {
     let app = XCUIApplication()
     app.launchArguments = ["-ui-testing"]
     app.launch()
+    // A first launch opens the profile page over the home screen.
+    press(app, "onboard-done")
     press(app,"word-menu")
     XCTAssertTrue(app.buttons["settings"].waitForExistence(timeout: 12))
     saveScreen(app, "Welcome")
@@ -281,8 +283,11 @@ extension PracticeUI {
     app.buttons["Language, English"].tap()
     app.buttons["简体中文"].tap()
     app.buttons["Save"].tap()
-    XCTAssertTrue(app.buttons["导入进度"].exists)
+    // Import progress sits in the home menu, which closes when Settings opens.
+    press(app, "word-menu")
+    XCTAssertTrue(app.buttons["导入进度"].waitForExistence(timeout: 5))
     saveScreen(app, "Chinese")
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)).tap()
     press(app, "open-progress")
     XCTAssertTrue(app.staticTexts["进度"].waitForExistence(timeout: 6))
   }
