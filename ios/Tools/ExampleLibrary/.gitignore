@@ -1,0 +1,8 @@
+dist/
+.wrangler/
+node_modules/
+data/*.log
+data/*-trial.jsonl
+data/import-*.sql
+data/cells-export.sql
+data/usage.json

@@ -1,0 +1,14 @@
+# Deployed as Pages Functions. The phone reaches pages.dev on networks where workers.dev times out.
+name = "english-example-library"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "english-example-library"
+database_id = "e72931b2-8d93-4be6-8f3d-5fdc6758bee0"
+
+[vars]
+# One phone uses the library for now, so a single report retires a sentence.
+REPORT_LIMIT = "1"
+EXAMPLES_PER_CELL = "12"

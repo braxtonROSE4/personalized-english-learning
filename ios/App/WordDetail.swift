@@ -907,17 +907,32 @@ struct WordDeepDive: View {
   }
   private func enrich(_ lines: [String]) {
     guard !loading else { return }
-    guard !Vault.get("DeepSeek").isEmpty else {
+    let shared = ExampleLibrary.configured
+    guard shared || !Vault.get("DeepSeek").isEmpty else {
       settings = true
       return
     }
     loading = true
     failure = ""
+    let card = store.base.contains {
+      $0.id == item.id && $0.body == item.body && $0.hint == item.hint && $0.example == item.example
+    }
+    let builtIn = ExampleLibrary.shareable(item, reading: sentence, builtInCard: card)
+    let level = store.data.plan.level
     job = Task { @MainActor in
       defer { loading = false }
       do {
         let context = store.teachingContext
-        let addition = try await store.tutor.explain(item, excluding: lines, learner:context)
+        var ready: SenseLesson?
+        if shared {
+          ready = try? await ExampleLibrary.shared.lesson(
+            item, sentence: sentence, lines: lines, level: level, builtIn: builtIn, custom: !card)
+        }
+        if ready == nil {
+          guard !Vault.get("DeepSeek").isEmpty else { throw Tutor.invalid }
+          ready = try await store.tutor.explain(item, excluding: lines, learner:context)
+        }
+        guard let addition = ready else { return }
         try Task.checkCancellation()
         page = .examples
         lesson = addition

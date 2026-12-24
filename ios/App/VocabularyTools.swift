@@ -12,17 +12,19 @@ struct WordVariation: Codable {
   var sentence: String
   var related: [RelatedExpression]
   var additional: [String]? = nil
+  // Set for sentences the shared library already reviewed against the topic.
+  var reviewed: Bool? = nil
   var sentences: [String] { [sentence] + (additional ?? []) }
   func matches(_ item: Material, topic: String, count: Int, excluding: [String]) -> Bool {
     let keys = Set(sentences.map(DailyExamples.identity))
     return (1...3).contains(count) && sentences.count == count && keys.count == count
       && keys.isDisjoint(with: excluding.map(DailyExamples.identity))
       && sentences.allSatisfy {
-        WordVariation(sentence: $0, related: related).valid(for: item, topic: topic)
+        WordVariation(sentence: $0, related: related, reviewed: reviewed).valid(for: item, topic: topic)
       }
   }
   func valid(for item: Material, topic: String = "") -> Bool {
-    if ["f1", "formula one", "formula 1"].contains(topic.key),
+    if reviewed != true, ["f1", "formula one", "formula 1"].contains(topic.key),
       ![
         "f1", "formula one", "formula 1", "grand prix", "pit stop", "pole position", "mclaren",
         "verstappen", "red bull",
@@ -31,7 +33,8 @@ struct WordVariation: Codable {
       return false
     }
     return (8...360).contains(sentence.count) && PhotoBrief.has(sentence.key, item.title.key)
-      && sentence.key != item.firstExample.key && (1...4).contains(related.count)
+      && sentence.key != item.firstExample.key
+      && ((reviewed == true ? 0 : 1)...4).contains(related.count)
       && Set(related.map { $0.term.key }).count == related.count
       && related.allSatisfy { $0.valid && $0.term.key != item.title.key }
   }
@@ -214,14 +217,19 @@ struct ExampleEditor: View {
     guard !busy, let local else { return }
     let profile = s.teachingContext
     let profileKey = profile.profileCacheKey
-    let topic = automatic ? "" : String(context.clean.prefix(100))
+    // Automatic fills follow the saved example topic only when the shared library can serve it.
+    let shared = ExampleLibrary.configured
+    let saved = shared ? s.data.exampleTopic ?? "" : ""
+    let topic = String((automatic ? saved : context.clean).prefix(100))
+    let level = s.data.plan.level
     let count = automatic ? 3 - local.entries.count : 3
     guard count > 0 else { return }
     let existing = local.entries.map(\.text)
     let root = s.file.deletingLastPathComponent()
     let tutor = s.tutor
-    let canGenerate = !automatic || s.base.contains(where: { $0.id == item.id && $0.body == item.body
+    let builtIn = s.base.contains(where: { $0.id == item.id && $0.body == item.body
       && $0.hint == item.hint && $0.example == item.example })
+    let canGenerate = !automatic || builtIn
     busy = true
     result = nil
     stored = false
@@ -233,7 +241,10 @@ struct ExampleEditor: View {
         let variation = try await ExamplePool.shared.fetch(item, topic: topic, count: count,
           excluding: existing, root: root, day: s.today, automatic: automatic, profileKey:profileKey) {
             // Never send a private import or annotation just because its sheet opened.
-            guard canGenerate, !Vault.get("DeepSeek").isEmpty else { throw Tutor.invalid }
+            guard canGenerate else { throw Tutor.invalid }
+            if shared, let ready = try? await ExampleLibrary.shared.variation(item, interest: topic, level: level,
+              count: count, excluding: existing, withMeaning: !automatic, custom: !builtIn) { return ready }
+            guard !Vault.get("DeepSeek").isEmpty else { throw Tutor.invalid }
             return try await tutor.examples(item, topic: topic, count: count, excluding: existing, learner:profile)
           }
         guard !Task.isCancelled else { return }
@@ -249,7 +260,7 @@ struct ExampleEditor: View {
         if automatic {
           failure = tr("Showing available examples. Tap below to add more.",
             "目前只显示已有例句，可点下方按钮补充。")
-        } else if Vault.get("DeepSeek").isEmpty { settings = true }
+        } else if Vault.get("DeepSeek").isEmpty && !shared { settings = true }
         else { failure = error.localizedDescription }
       }
     }

@@ -25,9 +25,12 @@ struct Settings: View {
   @State var exa = ""
   @State var hasDeep = false
   @State var hasExa = false
+  @State var library = ""
+  @State var hasLibrary = false
   func refresh() {
     hasDeep = !Vault.get("DeepSeek").isEmpty
     hasExa = !Vault.get("Exa").isEmpty
+    hasLibrary = ExampleLibrary.configured
   }
   func keyRow(_ name: String, _ key: Binding<String>, _ exists: Bool) -> some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -178,13 +181,14 @@ struct Settings: View {
         Section {
           keyRow("DeepSeek", $deep, hasDeep)
           keyRow("Exa", $exa, hasExa)
+          keyRow(ExampleLibrary.credential, $library, hasLibrary)
         } header: {
           Text("Ask")
         } footer: {
           Text(
             tr(
-              "Keys stay in this device’s Keychain. DeepSeek receives your request, recent conversation, plan and relevant materials, including up to 10 review words only if you enable review sharing for that request. Advance translations are controlled separately. Three-day photo preparation has separate permission to use vocabulary and examples, without your answers or scores. For current facts and public sources, Ink automatically sends a short public topic from your request to Exa. Daily lessons use your approved topic. Requests use your provider credits.",
-              "密钥保存在本机钥匙串。DeepSeek 接收问题、近期对话、计划和相关材料（仅在本次主动打开分享时读取最多 10 个复习词）。三天翻译可单独开关。三天备图单独授权使用单词和例句，不发送你的回答和分数。需要核实近况或查找来源时，Ink 自动从本条消息中提取简短的公开话题发给 Exa。每日更新仅使用已授权的话题。调用使用你的服务额度。"
+              "Keys stay in this device’s Keychain. DeepSeek receives your request, recent conversation, plan and relevant materials, including up to 10 review words only if you enable review sharing for that request. Advance translations are controlled separately. Three-day photo preparation has separate permission to use vocabulary and examples, without your answers or scores. For current facts and public sources, Ink automatically sends a short public topic from your request to Exa. Daily lessons use your approved topic. Requests use your provider credits. With an ExampleLibrary token, new examples come from the shared example library first. It receives the word, your example topic and your level, and a card’s definition only when you ask for examples.",
+              "密钥保存在本机钥匙串。DeepSeek 接收问题、近期对话、计划和相关材料（仅在本次主动打开分享时读取最多 10 个复习词）。三天翻译可单独开关。三天备图单独授权使用单词和例句，不发送你的回答和分数。需要核实近况或查找来源时，Ink 自动从本条消息中提取简短的公开话题发给 Exa。每日更新仅使用已授权的话题。调用使用你的服务额度。填写 ExampleLibrary 凭证后，补例句时先向共用例句库取。它只收到单词、例句话题和等级，你主动要例句时才收到词卡释义。"
             ))
         }.listRowBackground(Color.sheet)
         if s.canImport {
@@ -251,6 +255,12 @@ struct Settings: View {
                 }
                 if !deep.clean.isEmpty { try Vault.put("DeepSeek", deep) }
                 if !exa.clean.isEmpty { try Vault.put("Exa", exa) }
+                if !library.clean.isEmpty {
+                  guard ExampleLibrary.wellFormed(library.clean) else {
+                    throw Problem(tr("The ExampleLibrary token is 64 characters of 0-9 and a-f.", "ExampleLibrary 凭证应为 64 位，由 0-9 和 a-f 组成。"))
+                  }
+                  try Vault.put(ExampleLibrary.credential, library.clean)
+                }
                 for name in removals { try Vault.put(name, "") }
                 var learning = s.learner
                 if dailyList != s.dailySource {
