@@ -26,31 +26,51 @@ struct LessonPage: View {
   let id: UUID
   @State var retry = false
   @State var timing = false
+  @Environment(\.dynamicTypeSize) private var type
   var body: some View {
     ScrollView {
       if let c = s.course, let l = c.current, l.id == id, l.day == s.today, let p = l.packet {
         VStack(alignment: .leading, spacing: 16) {
           HStack(spacing: 5) {
-            ForEach(0..<5, id: \.self) { i in
+            ForEach(0..<6, id: \.self) { i in
               Capsule().fill(
                 i < l.step ? Color.sea : i == l.step ? Color.leaf : Color.secondary.opacity(0.18)
               ).frame(height: 6)
             }
           }
-          Text(
-            [
-              tr("Expressions", "本课表达"), tr("Listen", "听对白"), tr("Read", "读短文"),
-              tr("Your turn", "轮到你了"), tr("Follow-up", "追问"), tr("Reflection", "回看"),
-            ][l.step]
-          ).font(.book(.largeTitle))
+          let heading =
+            type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 8))
+          heading {
+            Text(
+              [
+                tr("Expressions", "本课表达"), tr("Listen", "听对白"), tr("Read", "读短文"),
+                tr("Your turn", "轮到你了"), tr("Follow-up", "追问"), tr("Reflection", "回看"),
+              ][l.step]
+            ).font(.book(.largeTitle))
+              .frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+              timing = true
+            } label: {
+              let minutes = c.budget(s.today, s.due.count).minutes
+              Label(tr("\(minutes) min", "\(minutes) 分钟"), systemImage: "clock")
+                .font(.subheadline.weight(.medium)).fixedSize()
+                .padding(.horizontal, 14).frame(minHeight: 44)
+                .background(Color.sheet, in: Capsule())
+            }.buttonStyle(.plain).accessibilityIdentifier("lesson-time").disabled(s.coachJob != nil)
+          }
           CoachStatus()
           if c.pending != nil {
             PendingAnswer()
           } else {
             switch l.step {
             case 0:
-              Text(p.title).font(.book())
-              Text(c.plan.success).lineSpacing(4)
+              LessonPoster(
+                photo: PhotoPlate(lesson: l, plan: c.plan), title: p.title,
+                caption: tr("Lesson ", "第 ") + String(l.position)
+                  + tr("   ·   Week ", " 课   ·   第 ") + String(l.week) + tr("", " 周"))
+              Text(c.plan.success).lineSpacing(4).foregroundStyle(.secondary)
               ForEach(p.terms.indices, id: \.self) { i in
                 let t = p.terms[i]
                 HStack {
@@ -80,10 +100,20 @@ struct LessonPage: View {
                     s.adjust { $0.update { $0.heard = true } }
                   }
                 } label: {
-                  Label(
-                    audio.playing ? tr("Stop", "停止") : tr("Play dialogue", "听对白"),
-                    systemImage: "waveform")
-                }.buttonStyle(Primary()).accessibilityIdentifier("listen-dialogue")
+                  HStack(spacing: 12) {
+                    Image(systemName: audio.playing ? "stop.fill" : "play.fill")
+                      .font(.title3).foregroundStyle(.white).frame(width: 52, height: 52)
+                      .background(Color.navy, in: Circle())
+                    Text(audio.playing ? tr("Stop", "停止") : tr("Play dialogue", "听对白"))
+                      .font(.headline).foregroundStyle(Color.ink)
+                  }.frame(maxWidth: .infinity, minHeight: 109, alignment: .leading).padding(
+                    .horizontal, 17
+                  )
+                  .background {
+                    PhotoPlate(lesson: l, plan: c.plan, softened: true)
+                  }
+                  .clipShape(RoundedRectangle(cornerRadius: 19))
+                }.buttonStyle(.plain).accessibilityIdentifier("listen-dialogue")
                 if !l.transcript && result == nil {
                   Button(tr("Reveal transcript · counts as help", "查看文本，记为使用提示")) {
                     s.adjust { $0.update { $0.transcript = true } }
@@ -91,9 +121,14 @@ struct LessonPage: View {
                 }
               }
               if !listening || l.transcript || result != nil {
-                Text(quiz.text).font(.system(.title3, design: .serif)).lineSpacing(6).textSelection(
-                  .enabled
-                ).panel()
+                if !listening {
+                  PhotoPlate(lesson: l, plan: c.plan).frame(
+                    height: 144
+                  )
+                  .clipShape(RoundedRectangle(cornerRadius: 18))
+                }
+                Text(quiz.text).font(.editorial(21, relativeTo: .body)).lineSpacing(5)
+                  .textSelection(.enabled).foregroundStyle(Color.ink)
                 DisclosureGroup(tr("Expressions", "本课表达")) {
                   ForEach(p.terms, id: \.english) { t in
                     Text(t.english + " · " + t.chinese).padding(.vertical, 6)
@@ -108,6 +143,9 @@ struct LessonPage: View {
                   s.choose(id, i)
                 } label: {
                   HStack {
+                    Text(["A", "B", "C"][i]).font(.subheadline.weight(.semibold))
+                      .frame(width: 33, height: 33).background(Color.paper, in: Circle())
+                      .accessibilityHidden(true)
                     Text(v)
                     Spacer()
                     if let result {
@@ -116,8 +154,11 @@ struct LessonPage: View {
                           ? "checkmark.circle.fill" : result.answer == v ? "xmark.circle" : "circle"
                       )
                     }
-                  }.multilineTextAlignment(.leading).foregroundStyle(Color.ink).panel(
-                    result != nil && i == quiz.answer ? .mist : .sheet)
+                  }.multilineTextAlignment(.leading).foregroundStyle(Color.ink)
+                    .padding(.horizontal, 15).padding(.vertical, 13)
+                    .background(
+                      result != nil && i == quiz.answer ? Color.mist : Color.sheet,
+                      in: RoundedRectangle(cornerRadius: 17))
                 }.disabled(result != nil || (listening && !l.heard && !l.transcript))
                   .accessibilityIdentifier("choice-\(i)")
               }
@@ -126,6 +167,9 @@ struct LessonPage: View {
                 advance(l)
               }
             case 3:
+              SpeakingScene(
+                photo: PhotoPlate(lesson: l, plan: c.plan),
+                tag: tr("Speaking", "口语"))
               Text(c.plan.audience + " · " + c.plan.success).font(.subheadline).foregroundStyle(
                 .secondary)
               AnswerBox(lesson: id, packet: p, kind: .first, question: p.prompt, hint: l.hint)
@@ -144,6 +188,7 @@ struct LessonPage: View {
                 Button(tr("Say it again in your own words", "用自己的话重说")) { retry = true }.frame(
                   minHeight: 44)
               }
+              LessonTakeaways(course: c, lesson: l, packet: p)
               Button(tr("Finish lesson", "完成本课")) {
                 guard var copy = s.course, copy.current?.id == id else { return }
                 copy.update { $0.finished = s.today }
@@ -160,15 +205,6 @@ struct LessonPage: View {
     }.id(s.course?.current?.step).scrollDismissesKeyboard(.interactively).canvas().toolbar(
       .hidden, for: .tabBar
     ).navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        if let c = s.course {
-          Button(
-            tr(
-              "\(c.budget(s.today,s.due.count).minutes) min",
-              "\(c.budget(s.today,s.due.count).minutes) 分钟")
-          ) { timing = true }.disabled(s.coachJob != nil)
-        }
-      }
       .sheet(isPresented: $timing) { if let c = s.course { CoursePreferences(c: c) } }
       .onAppear {
         guard let l = s.course?.current, l.id == id, let p = l.packet else { return }
@@ -187,18 +223,9 @@ struct Feedback: View {
   @EnvironmentObject var s: Store
   let e: Evidence
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      Text(e.mode.label + " · " + e.outcome).font(.caption.bold()).foregroundStyle(Color.sea)
-      Text(e.answer).font(.book(.title3)).textSelection(.enabled)
+    VStack(alignment: .leading, spacing: 13) {
       if let a = e.advice {
-        Divider()
-        Text(
-          a.result == .style || a.result == .clear
-            ? tr("Another way to say it", "另一种说法")
-            : a.result == .grammar ? tr("Grammar", "语法") : tr("Meaning", "表意")
-        ).font(.subheadline.bold())
-        Text(a.suggestion).lineSpacing(3)
-        Text(a.reason).font(.subheadline)
+        SpeakingComparison(mode: e.mode.label + " · " + e.outcome, answer: e.answer, advice: a)
         if !e.dispute {
           if s.course?.queue.contains(where: {
             s.course?.lesson($0.lesson)?.packet?.phrase.key == e.phrase.key
@@ -216,8 +243,12 @@ struct Feedback: View {
             s.adjust { $0.exclude(e, s.today, Date()) }
           }.font(.footnote).frame(minHeight: 44)
         }
+      } else {
+        Text(e.mode.label + " · " + e.outcome).font(.subheadline.weight(.semibold)).foregroundStyle(
+          Color.sea)
+        Text(e.answer).font(.editorial(21, relativeTo: .body)).textSelection(.enabled)
       }
-    }.panel(.lilac)
+    }
   }
 }
 
@@ -231,7 +262,7 @@ struct AnswerBox: View {
   @FocusState var focus: Bool
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text(question).font(.book()).lineSpacing(4)
+      Text(question).font(.editorial(28, relativeTo: .title2)).lineSpacing(3)
       if hint > 0 { Text(packet.hints[hint - 1]).panel(.butter) }
       if hint < 3 {
         Button(
@@ -258,15 +289,8 @@ struct AnswerBox: View {
           note.start()
         }
       } label: {
-        Label(
-          note.recording
-            ? tr("Stop recording", "停止录音")
-            : note.working
-              ? tr("Checking audio…", "正在处理录音…")
-              : note.clip == nil
-                ? tr("Record · 45 sec", "录音 · 最长 45 秒") : tr("Record again", "重新录音"),
-          systemImage: note.recording ? "stop.circle.fill" : "mic.fill")
-      }.buttonStyle(Primary(light: true)).disabled(note.working).accessibilityIdentifier("record")
+        RecordPrompt(note: note)
+      }.buttonStyle(.plain).disabled(note.working).accessibilityIdentifier("record")
       if note.clip != nil {
         HStack {
           Button(tr("Play back", "试听")) { note.play() }
@@ -309,9 +333,11 @@ struct AnswerBox: View {
       .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification))
     { _ in if note.recording { note.reset() } }
       .toolbar {
-        ToolbarItemGroup(placement: .keyboard) {
-          Spacer()
-          Button(tr("Done", "完成")) { focus = false }
+        if focus {
+          ToolbarItem(placement: .confirmationAction) {
+            Button(tr("Done", "完成")) { focus = false }
+              .accessibilityIdentifier("finish-typing")
+          }
         }
       }
   }
@@ -335,6 +361,9 @@ struct RevisitPage: View {
           } else if let r = c.due(s.today).first(where: { $0.id == id }),
             let packet = c.lesson(r.lesson)?.packet
           {
+            SpeakingScene(
+              photo: PhotoPlate(lesson: c.lesson(r.lesson), plan: c.plan),
+              tag: tr("New situation", "换场景复测"))
             Text(
               r.spoken
                 ? tr(
@@ -372,12 +401,11 @@ struct RevisitPage: View {
   }
 }
 struct LessonArchive: View {
-  let p: Packet
+  let p: Packet, photo: PhotoPlate
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
-        Text(p.title).font(.book(.title))
-        Text(tr("Fictional practice", "虚构练习")).font(.caption)
+        LessonPoster(photo: photo, title: p.title, caption: tr("Fictional practice", "虚构练习"))
         ForEach(p.terms, id: \.english) { t in Text(t.english + " · " + t.chinese) }
         ForEach([p.listen, p.read], id: \.text) { q in
           Text(q.text).lineSpacing(5).panel()
@@ -462,10 +490,117 @@ struct CourseReport: View {
     HStack {
       Text(title)
       Spacer()
+      if !list.isEmpty {
+        ProgressView(value: Double(list.filter(\.independent).count), total: Double(list.count))
+          .frame(maxWidth: 75).tint(.sea).accessibilityHidden(true)
+      }
       Text(
         list.isEmpty
           ? tr("Not tested", "未测") : "\(list.filter(\.independent).count) / \(list.count)"
       ).bold().monospacedDigit()
     }
+  }
+}
+
+struct SpeakingScene: View {
+  let photo: PhotoPlate, tag: String
+  var body: some View {
+    photo
+      .frame(height: 174)
+      .overlay(alignment: .bottomLeading) {
+        Label(tag, systemImage: "mic")
+          .font(.subheadline.weight(.medium))
+          .foregroundStyle(Color.ink)
+          .padding(.vertical, 7).padding(.horizontal, 13)
+          .background(Color.sheet.opacity(0.94), in: Capsule()).padding(14)
+      }.clipShape(RoundedRectangle(cornerRadius: 21))
+  }
+}
+
+struct RecordPrompt: View {
+  @ObservedObject var note: VoiceNote
+  var body: some View {
+    VStack(spacing: 14) {
+      Image(systemName: note.recording ? "stop.fill" : "mic")
+        .font(.system(size: 30, weight: .medium))
+        .foregroundStyle(Color.white)
+        .frame(width: 67, height: 67)
+        .background(note.recording ? Color.red : Color.navy, in: Circle())
+        .padding(8).background(Color.mist, in: Circle()).accessibilityHidden(true)
+      Text(
+        note.recording
+          ? tr("Stop recording", "停止录音")
+          : note.working
+            ? tr("Checking audio…", "正在处理录音…")
+            : note.clip == nil
+              ? tr("Record · 45 sec", "录音 · 最长 45 秒") : tr("Record again", "重新录音")
+      )
+      .font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+    }.frame(maxWidth: .infinity).contentShape(Rectangle())
+  }
+}
+
+struct SpeakingComparison: View {
+  let mode: String, answer: String, advice: Advice
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      VStack(alignment: .leading, spacing: 9) {
+        Text(mode).font(.subheadline.weight(.medium)).foregroundStyle(Color.sea)
+        Text(answer).font(.editorial(22, relativeTo: .title3)).textSelection(.enabled)
+      }.panel()
+      VStack(alignment: .leading, spacing: 9) {
+        Text(
+          advice.result == .style || advice.result == .clear
+            ? tr("Another way to say it", "另一种说法")
+            : advice.result == .grammar ? tr("Grammar", "语法") : tr("Meaning", "表意")
+        )
+        .font(.subheadline.weight(.medium)).foregroundStyle(Color.sea)
+        Text(advice.suggestion).font(.editorial(23, relativeTo: .title3)).lineSpacing(3)
+          .textSelection(.enabled)
+      }.panel(.mist)
+      Text(tr("Why it works", "为什么这样说")).font(.book())
+      Text(advice.reason).font(.body).lineSpacing(3)
+    }
+  }
+}
+
+struct LessonTakeaways: View {
+  let course: Course, lesson: SessionPlan, packet: Packet
+  var body: some View {
+    let events = course.evidence.filter { $0.lesson == lesson.id && $0.eligible }
+    let recalls = course.queue.filter { $0.lesson == lesson.id && !$0.paused }
+    VStack(alignment: .leading, spacing: 12) {
+      Text(tr("What you practised", "本课学习回顾")).font(.book())
+      Text(packet.terms.map(\.english).joined(separator: "  ·  "))
+        .font(.editorial(24, relativeTo: .title2)).foregroundStyle(Color.sea)
+      Text(
+        tr(
+          "\(events.filter(\.independent).count) independent answers out of \(events.count) rated",
+          "共评估 \(events.count) 次，独立完成 \(events.filter(\.independent).count) 次")
+      ).font(.subheadline)
+      if let next = recalls.sorted(by: { $0.day < $1.day }).first {
+        Label(tr("Next recall · ", "下次复测 · ") + next.day, systemImage: "calendar")
+          .font(.subheadline.weight(.medium))
+      }
+    }.panel(.mist)
+  }
+}
+
+struct LessonPoster: View {
+  let photo: PhotoPlate, title: String, caption: String
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      Spacer(minLength: 60)
+      Text(caption).font(.subheadline.weight(.medium))
+      Text(title).font(.editorial(30, relativeTo: .title))
+    }.padding(18).frame(maxWidth: .infinity, minHeight: 183, alignment: .bottomLeading)
+      .foregroundStyle(Color.white)
+      .background {
+        photo
+          .overlay(
+            LinearGradient(
+              colors: [.clear, Color.black.opacity(0.25), Color.black.opacity(0.88)],
+              startPoint: .top, endPoint: .bottom))
+      }.clipShape(RoundedRectangle(cornerRadius: 21))
   }
 }

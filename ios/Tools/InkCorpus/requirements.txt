@@ -1,0 +1,4 @@
+pillow==13.0.0
+pyarrow==26.0.1
+beautifulsoup4==4.15.0
+cryptography==51.0.1

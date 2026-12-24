@@ -1,0 +1,266 @@
+[
+  {
+    "title": "Week 0 HTML and CSS",
+    "url": "https://youtu.be/zFZrkCIc2Oc",
+    "page": "https://cs50.harvard.edu/web/2020/weeks/0/",
+    "sub": "https://cdn.cs50.net/web/2020/spring/lectures/0/lang/en/lecture0.srt",
+    "media": "https://cdn.cs50.net/web/2020/spring/lectures/0/lecture0-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 1 Git",
+    "url": "https://youtu.be/NcoBAfJ6l2Q",
+    "page": "https://cs50.harvard.edu/web/2020/weeks/1/",
+    "sub": "https://cdn.cs50.net/web/2020/spring/lectures/1/lang/en/lecture1.srt",
+    "media": "https://cdn.cs50.net/web/2020/spring/lectures/1/lecture1-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 2 Python",
+    "url": "https://youtu.be/EOLPQdVj5Ac",
+    "page": "https://cs50.harvard.edu/web/2020/weeks/2/",
+    "sub": "https://cdn.cs50.net/web/2020/spring/lectures/2/lang/en/lecture2.srt",
+    "media": "https://cdn.cs50.net/web/2020/spring/lectures/2/lecture2-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 3 Django",
+    "url": "https://youtu.be/w8q0C-C1js4",
+    "page": "https://cs50.harvard.edu/web/2020/weeks/3/",
+    "sub": "https://cdn.cs50.net/web/2020/spring/lectures/3/lang/en/lecture3.srt",
+    "media": "https://cdn.cs50.net/web/2020/spring/lectures/3/lecture3-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 4 SQL, Models, and Migrations",
+    "url": "https://youtu.be/YzP164YANAU",
+    "page": "https://cs50.harvard.edu/web/2020/weeks/4/",
+    "sub": "https://cdn.cs50.net/web/2020/spring/lectures/4/lang/en/lecture4.srt",
+    "media": "https://cdn.cs50.net/web/2020/spring/lectures/4/lecture4-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 5 JavaScript",
+    "url": "https://youtu.be/x5trGVMKTdY",
+    "page": "https://cs50.harvard.edu/web/2020/weeks/5/",
+    "sub": "https://cdn.cs50.net/web/2020/spring/lectures/5/lang/en/lecture5.srt",
+    "media": "https://cdn.cs50.net/web/2020/spring/lectures/5/lecture5-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 6 User Interfaces",
+    "url": "https://youtu.be/jrBhi8wbzPw",
+    "page": "https://cs50.harvard.edu/web/2020/weeks/6/",
+    "sub": "https://cdn.cs50.net/web/2020/spring/lectures/6/lang/en/lecture6.srt",
+    "media": "https://cdn.cs50.net/web/2020/spring/lectures/6/lecture6-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 7 Testing, CI/CD",
+    "url": "https://youtu.be/WbRDkJ4lPdY",
+    "page": "https://cs50.harvard.edu/web/2020/weeks/7/",
+    "sub": "https://cdn.cs50.net/web/2020/spring/lectures/7/lang/en/lecture7.srt",
+    "media": "https://cdn.cs50.net/web/2020/spring/lectures/7/lecture7-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 8 Scalability and Security",
+    "url": "https://youtu.be/6PWTxRGh_dk",
+    "page": "https://cs50.harvard.edu/web/2020/weeks/8/",
+    "sub": "https://cdn.cs50.net/web/2020/spring/lectures/8/lang/en/lecture8.srt",
+    "media": "https://cdn.cs50.net/web/2020/spring/lectures/8/lecture8-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 0 Functions",
+    "url": "https://youtu.be/JP7ITIXGpHk",
+    "page": "https://cs50.harvard.edu/python/2022/weeks/0/",
+    "sub": "https://cdn.cs50.net/python/2022/x/lectures/0/lang/en/lecture0.srt",
+    "media": "https://cdn.cs50.net/python/2022/x/lectures/0/lecture0-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 1 Conditionals",
+    "url": "https://youtu.be/_b6NgY_pMdw",
+    "page": "https://cs50.harvard.edu/python/2022/weeks/1/",
+    "sub": "https://cdn.cs50.net/python/2022/x/lectures/1/lang/en/lecture1.srt",
+    "media": "https://cdn.cs50.net/python/2022/x/lectures/1/lecture1-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 2 Loops",
+    "url": "https://youtu.be/-7xg8pGcP6w",
+    "page": "https://cs50.harvard.edu/python/2022/weeks/2/",
+    "sub": "https://cdn.cs50.net/python/2022/x/lectures/2/lang/en/lecture2.srt",
+    "media": "https://cdn.cs50.net/python/2022/x/lectures/2/lecture2-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 3 Exceptions",
+    "url": "https://youtu.be/LW7g1169v7w",
+    "page": "https://cs50.harvard.edu/python/2022/weeks/3/",
+    "sub": "https://cdn.cs50.net/python/2022/x/lectures/3/lang/en/lecture3.srt",
+    "media": "https://cdn.cs50.net/python/2022/x/lectures/3/lecture3-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 4 Libraries",
+    "url": "https://youtu.be/MztLZWibctI",
+    "page": "https://cs50.harvard.edu/python/2022/weeks/4/",
+    "sub": "https://cdn.cs50.net/python/2022/x/lectures/4/lang/en/lecture4.srt",
+    "media": "https://cdn.cs50.net/python/2022/x/lectures/4/lecture4-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 5 Unit Tests",
+    "url": "https://youtu.be/tIrcxwLqzjQ",
+    "page": "https://cs50.harvard.edu/python/2022/weeks/5/",
+    "sub": "https://cdn.cs50.net/python/2022/x/lectures/5/lang/en/lecture5.srt",
+    "media": "https://cdn.cs50.net/python/2022/x/lectures/5/lecture5-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 6 File I/O",
+    "url": "https://youtu.be/KD-Yoel6EVQ",
+    "page": "https://cs50.harvard.edu/python/2022/weeks/6/",
+    "sub": "https://cdn.cs50.net/python/2022/x/lectures/6/lang/en/lecture6.srt",
+    "media": "https://cdn.cs50.net/python/2022/x/lectures/6/lecture6-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 7 Regular Expressions",
+    "url": "https://youtu.be/hy3sd9MOAcc",
+    "page": "https://cs50.harvard.edu/python/2022/weeks/7/",
+    "sub": "https://cdn.cs50.net/python/2022/x/lectures/7/lang/en/lecture7.srt",
+    "media": "https://cdn.cs50.net/python/2022/x/lectures/7/lecture7-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 8 Object-Oriented Programming",
+    "url": "https://youtu.be/e4fwY9ZsxPw",
+    "page": "https://cs50.harvard.edu/python/2022/weeks/8/",
+    "sub": "https://cdn.cs50.net/python/2022/x/lectures/8/lang/en/lecture8.srt",
+    "media": "https://cdn.cs50.net/python/2022/x/lectures/8/lecture8-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 9 Et Cetera",
+    "url": "https://youtu.be/6pgodt1mezg",
+    "page": "https://cs50.harvard.edu/python/2022/weeks/9/",
+    "sub": "https://cdn.cs50.net/python/2022/x/lectures/9/lang/en/lecture9.srt",
+    "media": "https://cdn.cs50.net/python/2022/x/lectures/9/lecture9-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "FOSDEM 2026 · Efficient git for high stakes",
+    "url": "https://video.fosdem.org/2026/janson/3VNNBK-efficient-git-for-high-stakes.mp4",
+    "media": "https://video.fosdem.org/2026/janson/3VNNBK-efficient-git-for-high-stakes.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/3VNNBK-efficient-git-for-high-stakes.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Strategy for trusting your employer in open source a historical approach",
+    "url": "https://video.fosdem.org/2026/janson/9QVUEC-strategy_for_trusting_your_employer_in_open_source_a_historical_approach.mp4",
+    "media": "https://video.fosdem.org/2026/janson/9QVUEC-strategy_for_trusting_your_employer_in_open_source_a_historical_approach.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/9QVUEC-strategy_for_trusting_your_employer_in_open_source_a_historical_approach.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Mercurial aint you dead yet",
+    "url": "https://video.fosdem.org/2026/janson/AGWUVH-mercurial-aint-you-dead-yet.mp4",
+    "media": "https://video.fosdem.org/2026/janson/AGWUVH-mercurial-aint-you-dead-yet.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/AGWUVH-mercurial-aint-you-dead-yet.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Lightning lightning talks 1",
+    "url": "https://video.fosdem.org/2026/janson/CNPVJL-lightning_lightning_talks_1.mp4",
+    "media": "https://video.fosdem.org/2026/janson/CNPVJL-lightning_lightning_talks_1.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/CNPVJL-lightning_lightning_talks_1.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Implementing the cyber resilience act   engaging with open source",
+    "url": "https://video.fosdem.org/2026/janson/EERURR-implementing_the_cyber_resilience_act_-_engaging_with_open_source.mp4",
+    "media": "https://video.fosdem.org/2026/janson/EERURR-implementing_the_cyber_resilience_act_-_engaging_with_open_source.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/EERURR-implementing_the_cyber_resilience_act_-_engaging_with_open_source.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Foss in times of war scarcity and ai",
+    "url": "https://video.fosdem.org/2026/janson/FE7ULY-foss-in-times-of-war-scarcity-and-ai.mp4",
+    "media": "https://video.fosdem.org/2026/janson/FE7ULY-foss-in-times-of-war-scarcity-and-ai.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/FE7ULY-foss-in-times-of-war-scarcity-and-ai.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Lightning lightning talks 2",
+    "url": "https://video.fosdem.org/2026/janson/G3ZWYU-lightning_lightning_talks_2.mp4",
+    "media": "https://video.fosdem.org/2026/janson/G3ZWYU-lightning_lightning_talks_2.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/G3ZWYU-lightning_lightning_talks_2.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Next generation contributors lessons from postgres",
+    "url": "https://video.fosdem.org/2026/janson/JDZXFE-next-generation-contributors-lessons-from-postgres.mp4",
+    "media": "https://video.fosdem.org/2026/janson/JDZXFE-next-generation-contributors-lessons-from-postgres.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/JDZXFE-next-generation-contributors-lessons-from-postgres.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Openness of oss communities",
+    "url": "https://video.fosdem.org/2026/janson/MYSK9E-openness-of-oss-communities.mp4",
+    "media": "https://video.fosdem.org/2026/janson/MYSK9E-openness-of-oss-communities.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/MYSK9E-openness-of-oss-communities.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Cra foss compliance",
+    "url": "https://video.fosdem.org/2026/janson/R98AQQ-cra_foss_compliance.mp4",
+    "media": "https://video.fosdem.org/2026/janson/R98AQQ-cra_foss_compliance.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/R98AQQ-cra_foss_compliance.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Welcome to fosdem 2026",
+    "url": "https://video.fosdem.org/2026/janson/SFKNTZ-welcome_to_fosdem_2026.mp4",
+    "media": "https://video.fosdem.org/2026/janson/SFKNTZ-welcome_to_fosdem_2026.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/SFKNTZ-welcome_to_fosdem_2026.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Microsoft bob adversarial interoperability",
+    "url": "https://video.fosdem.org/2026/janson/XHSRAF-microsoft-bob-adversarial-interoperability.mp4",
+    "media": "https://video.fosdem.org/2026/janson/XHSRAF-microsoft-bob-adversarial-interoperability.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/XHSRAF-microsoft-bob-adversarial-interoperability.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · Closing fosdem 2026",
+    "url": "https://video.fosdem.org/2026/janson/XN9DAW-closing_fosdem_2026.mp4",
+    "media": "https://video.fosdem.org/2026/janson/XN9DAW-closing_fosdem_2026.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/XN9DAW-closing_fosdem_2026.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  },
+  {
+    "title": "FOSDEM 2026 · The geopolitics of open source software",
+    "url": "https://video.fosdem.org/2026/janson/XWSW3R-the_geopolitics_of_open_source_software.mp4",
+    "media": "https://video.fosdem.org/2026/janson/XWSW3R-the_geopolitics_of_open_source_software.mp4",
+    "category": "Live tech",
+    "sub": "https://video.fosdem.org/2026/janson/XWSW3R-the_geopolitics_of_open_source_software.vtt",
+    "page": "https://video.fosdem.org/2026/janson/"
+  }
+]

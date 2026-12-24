@@ -1,0 +1,68 @@
+{
+  "session": [
+    "If the session expires, sign in again to continue.",
+    "Can we resume yesterday’s session without losing the chat history?",
+    "I opened a separate session to compare the two models.",
+    "The assistant remembered my choice for the rest of the session."
+  ],
+  "agent": [
+    "I asked the agent to compare fares across three airlines.",
+    "The agent paused so I could review the draft before sending it.",
+    "Can the agent finish the booking if I close this tab?"
+  ],
+  "memory": [
+    "The assistant kept my preferred writing style in memory.",
+    "I cleared the assistant’s memory before running the test again.",
+    "Does the model have access to memory from earlier chats?"
+  ],
+  "config": [
+    "I changed one line in the config and restarted the app.",
+    "Which config does the test server use?",
+    "The default config works fine on my laptop."
+  ],
+  "credential": [
+    "The course gives you a credential you can add to your résumé.",
+    "Her teaching credential was valid in two states.",
+    "The conference issued a press credential to each reporter."
+  ],
+  "overcut": [
+    "The team tried an overcut by keeping her out for two more laps.",
+    "An overcut could work if his rival gets stuck in traffic.",
+    "Fresh tyres took so long to warm up that the overcut paid off."
+  ],
+  "endpoint": [
+    "The app sends each search query to the same endpoint.",
+    "We added an endpoint that returns a list of available models.",
+    "Which endpoint should I use to check the status of my request?"
+  ],
+  "headless": [
+    "The test opens a headless browser on the build server.",
+    "I turned off headless mode to watch the checkout flow.",
+    "Does the page look different in a headless browser?"
+  ],
+  "cache": [
+    "The browser loaded the image from its local cache.",
+    "We keep recent search results in a cache for ten minutes.",
+    "The app checks the cache before it sends another request."
+  ],
+  "timeout": [
+    "The upload failed because the timeout was too short.",
+    "We increased the timeout to thirty seconds.",
+    "Can I set a different timeout for each request?"
+  ],
+  "iframe": [
+    "The payment form loads inside an iframe.",
+    "The video in the iframe stopped playing when I switched tabs.",
+    "The button is inside an iframe below the main menu."
+  ],
+  "popup": [
+    "A popup asked me to confirm my email address.",
+    "The browser blocked the login popup.",
+    "I closed the popup before I could read the message."
+  ],
+  "debugging": [
+    "I spent the morning debugging the checkout flow.",
+    "Screen recordings make debugging much easier.",
+    "Can you share the logs from your debugging session?"
+  ]
+}

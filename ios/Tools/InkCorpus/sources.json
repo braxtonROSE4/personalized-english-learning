@@ -1,0 +1,114 @@
+[
+  {
+    "dataset": "QCRI/MemeLens",
+    "rev": "073a78a58b15ca7761d19b12380bc7767d73d9ea",
+    "path": "offensive_en__memotion/test-00000-of-00001.parquet",
+    "size": 144366568,
+    "sha": "21bc1ff10972f4bf201ab5145803c25ab576533e0e0768a5b1f598b21dbb8892",
+    "license": "CC-BY-NC-4.0"
+  },
+  {
+    "dataset": "QCRI/MemeLens",
+    "rev": "073a78a58b15ca7761d19b12380bc7767d73d9ea",
+    "path": "offensive_en__memotion/train-00000-of-00002.parquet",
+    "size": 252671953,
+    "sha": "a70e243b965d8ee1c7bd3223a8d60a6b7b98413a104e28fd7853d05a81871bcb",
+    "license": "CC-BY-NC-4.0"
+  },
+  {
+    "dataset": "QCRI/MemeLens",
+    "rev": "073a78a58b15ca7761d19b12380bc7767d73d9ea",
+    "path": "offensive_en__memotion/train-00001-of-00002.parquet",
+    "size": 271839785,
+    "sha": "52077c43443b98e11908c3e3379d27005fe7366df4236cf4167ad9c8c4f2ab56",
+    "license": "CC-BY-NC-4.0"
+  },
+  {
+    "dataset": "QCRI/MemeLens",
+    "rev": "073a78a58b15ca7761d19b12380bc7767d73d9ea",
+    "path": "offensive_en__memotion/validation-00000-of-00001.parquet",
+    "size": 72615798,
+    "sha": "f16543c31d5d4c0dc4f6901e9d0fe312f329652584f9f7b2ffafb7a4a4856cf4",
+    "license": "CC-BY-NC-4.0"
+  },
+  {
+    "dataset": "QCRI/MemeLens",
+    "rev": "073a78a58b15ca7761d19b12380bc7767d73d9ea",
+    "path": "offensiveness_detection_en__MET_Meme/test-00000-of-00001.parquet",
+    "size": 78289947,
+    "sha": "a0b422ece309d149e1ed9d41b140ef7174e7e3799195bc7aa6c5e0de83bb613b",
+    "license": "CC-BY-NC-4.0"
+  },
+  {
+    "dataset": "QCRI/MemeLens",
+    "rev": "073a78a58b15ca7761d19b12380bc7767d73d9ea",
+    "path": "offensiveness_detection_en__MET_Meme/train-00000-of-00001.parquet",
+    "size": 257792594,
+    "sha": "05da92755c319fd105ee3af8e65ab8aa72db0a42b2b0bac14a7d32d96a3ee367",
+    "license": "CC-BY-NC-4.0"
+  },
+  {
+    "dataset": "QCRI/MemeLens",
+    "rev": "073a78a58b15ca7761d19b12380bc7767d73d9ea",
+    "path": "offensiveness_detection_en__MET_Meme/validation-00000-of-00001.parquet",
+    "size": 32365675,
+    "sha": "8162dc8c4c0b56fd86ec839d96df81c02e4a0bd831e9be94091cc9059d5bc0bc",
+    "license": "CC-BY-NC-4.0"
+  },
+  {
+    "dataset": "Dhruv-goyal/memes_with_captions",
+    "rev": "7861a18da13984b9ddaf157befc0a7f7c6cd5f7c",
+    "path": "data/train-00000-of-00100.parquet",
+    "size": 756333732,
+    "sha": "89ad02c277f074c29ad8f1cfec5076b8c442fc0cf02187b3918518d39649495e",
+    "license": "unverified"
+  },
+  {
+    "dataset": "Dhruv-goyal/memes_with_captions",
+    "rev": "7861a18da13984b9ddaf157befc0a7f7c6cd5f7c",
+    "path": "data/train-00020-of-00100.parquet",
+    "size": 370980789,
+    "sha": "eb56e8cbe863d4d5721888951fefe974eebd65f56702726fde05eba39c1db773",
+    "license": "unverified"
+  },
+  {
+    "dataset": "Dhruv-goyal/memes_with_captions",
+    "rev": "7861a18da13984b9ddaf157befc0a7f7c6cd5f7c",
+    "path": "data/train-00021-of-00100.parquet",
+    "size": 84378748,
+    "sha": "dd6c6610508b9f8aa62e27865f3a3a70c5f46558a6db94d9eb8e9ae19ca7782b",
+    "license": "unverified"
+  },
+  {
+    "dataset": "Dhruv-goyal/memes_with_captions",
+    "rev": "7861a18da13984b9ddaf157befc0a7f7c6cd5f7c",
+    "path": "data/train-00022-of-00100.parquet",
+    "size": 65266006,
+    "sha": "b46cc4bd268e17fb33fd7e08006fbe03191b168b4aabcb3070b5cf0c18f15f19",
+    "license": "unverified"
+  },
+  {
+    "dataset": "Dhruv-goyal/memes_with_captions",
+    "rev": "7861a18da13984b9ddaf157befc0a7f7c6cd5f7c",
+    "path": "data/train-00043-of-00100.parquet",
+    "size": 87310398,
+    "sha": "3a956a42b55eb5c5217331175f6434c6dd6575f6b318fa5a9af380f1a93d8bec",
+    "license": "unverified"
+  },
+  {
+    "dataset": "Dhruv-goyal/memes_with_captions",
+    "rev": "7861a18da13984b9ddaf157befc0a7f7c6cd5f7c",
+    "path": "data/train-00001-of-00100.parquet",
+    "size": 646521361,
+    "sha": "bab0b7f725a2dc12830a0f8b3714f61e614663e59592ae986a19a1fe1651dd67",
+    "license": "unverified"
+  },
+  {
+    "dataset": "Dhruv-goyal/memes_with_captions",
+    "rev": "7861a18da13984b9ddaf157befc0a7f7c6cd5f7c",
+    "path": "data/train-00002-of-00100.parquet",
+    "size": 727834973,
+    "sha": "cefbf1cf750aff3e2a23222aa154711d6cdf0c04ed53131fdbb00a071f5c719a",
+    "license": "unverified"
+  }
+]

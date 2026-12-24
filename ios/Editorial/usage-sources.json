@@ -1,0 +1,226 @@
+[
+  {
+    "title": "Week 0 Search",
+    "url": "https://youtu.be/WbzNRTTrX0g",
+    "page": "https://cs50.harvard.edu/ai/2024/weeks/0/",
+    "sub": "https://cdn.cs50.net/ai/2020/spring/lectures/0/lang/en/lecture0.srt",
+    "media": "https://cdn.cs50.net/ai/2020/spring/lectures/0/lecture0-360p.mp4",
+    "category": "CS50 AI"
+  },
+  {
+    "title": "Week 1 Knowledge",
+    "url": "https://youtu.be/HWQLez87vqM",
+    "page": "https://cs50.harvard.edu/ai/2024/weeks/1/",
+    "sub": "https://cdn.cs50.net/ai/2020/spring/lectures/1/lang/en/lecture1.srt",
+    "media": "https://cdn.cs50.net/ai/2020/spring/lectures/1/lecture1-360p.mp4",
+    "category": "CS50 AI"
+  },
+  {
+    "title": "Week 2 Uncertainty",
+    "url": "https://youtu.be/D8RRq3TbtHU",
+    "page": "https://cs50.harvard.edu/ai/2024/weeks/2/",
+    "sub": "https://cdn.cs50.net/ai/2020/spring/lectures/2/lang/en/lecture2.srt",
+    "media": "https://cdn.cs50.net/ai/2020/spring/lectures/2/lecture2-360p.mp4",
+    "category": "CS50 AI"
+  },
+  {
+    "title": "Week 3 Optimization",
+    "url": "https://youtu.be/qK46ET1xk2A",
+    "page": "https://cs50.harvard.edu/ai/2024/weeks/3/",
+    "sub": "https://cdn.cs50.net/ai/2020/spring/lectures/3/lang/en/lecture3.srt",
+    "media": "https://cdn.cs50.net/ai/2020/spring/lectures/3/lecture3-360p.mp4",
+    "category": "CS50 AI"
+  },
+  {
+    "title": "Week 4 Learning",
+    "url": "https://youtu.be/-g0iJjnO2_w",
+    "page": "https://cs50.harvard.edu/ai/2024/weeks/4/",
+    "sub": "https://cdn.cs50.net/ai/2020/spring/lectures/4/lang/en/lecture4.srt",
+    "media": "https://cdn.cs50.net/ai/2020/spring/lectures/4/lecture4-360p.mp4",
+    "category": "CS50 AI"
+  },
+  {
+    "title": "Week 5 Neural Networks",
+    "url": "https://youtu.be/J1QD9hLDEDY",
+    "page": "https://cs50.harvard.edu/ai/2024/weeks/5/",
+    "sub": "https://cdn.cs50.net/ai/2020/spring/lectures/5/lang/en/lecture5.srt",
+    "media": "https://cdn.cs50.net/ai/2020/spring/lectures/5/lecture5-360p.mp4",
+    "category": "CS50 AI"
+  },
+  {
+    "title": "Week 6 Language",
+    "url": "https://youtu.be/QAZc9xsQNjQ",
+    "page": "https://cs50.harvard.edu/ai/2024/weeks/6/",
+    "sub": "https://cdn.cs50.net/ai/2023/x/lectures/6/lang/en/lecture6.srt",
+    "media": "https://cdn.cs50.net/ai/2023/x/lectures/6/lecture6-360p.mp4",
+    "category": "CS50 AI"
+  },
+  {
+    "title": "Week 0 Scratch",
+    "url": "https://youtu.be/UuIEbpQms8o",
+    "page": "https://cs50.harvard.edu/x/2026/weeks/0/",
+    "sub": "https://cdn.cs50.net/2025/fall/lectures/0/lang/en/lecture0.srt",
+    "media": "https://cdn.cs50.net/2025/fall/lectures/0/lecture0-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 1 C",
+    "url": "https://youtu.be/SlqjA04_dpk",
+    "page": "https://cs50.harvard.edu/x/2026/weeks/1/",
+    "sub": "https://cdn.cs50.net/2025/fall/lectures/1/lang/en/lecture1.srt",
+    "media": "https://cdn.cs50.net/2025/fall/lectures/1/lecture1-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 2 Arrays",
+    "url": "https://youtu.be/h5Gc1n8ZuU8",
+    "page": "https://cs50.harvard.edu/x/2026/weeks/2/",
+    "sub": "https://cdn.cs50.net/2025/fall/lectures/2/lang/en/lecture2.srt",
+    "media": "https://cdn.cs50.net/2025/fall/lectures/2/lecture2-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 3 Algorithms",
+    "url": "https://youtu.be/6Svu_ae5ebk",
+    "page": "https://cs50.harvard.edu/x/2026/weeks/3/",
+    "sub": "https://cdn.cs50.net/2025/fall/lectures/3/lang/en/lecture3.srt",
+    "media": "https://cdn.cs50.net/2025/fall/lectures/3/lecture3-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 4 Memory",
+    "url": "https://youtu.be/db0H0U13YsA",
+    "page": "https://cs50.harvard.edu/x/2026/weeks/4/",
+    "sub": "https://cdn.cs50.net/2025/fall/lectures/4/lang/en/lecture4.srt",
+    "media": "https://cdn.cs50.net/2025/fall/lectures/4/lecture4-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 5 Data Structures",
+    "url": "https://youtu.be/PmAI76OGE_E",
+    "page": "https://cs50.harvard.edu/x/2026/weeks/5/",
+    "sub": "https://cdn.cs50.net/2025/fall/lectures/5/lang/en/lecture5.srt",
+    "media": "https://cdn.cs50.net/2025/fall/lectures/5/lecture5-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 6 Python",
+    "url": "https://youtu.be/Rl0ludWTLxs",
+    "page": "https://cs50.harvard.edu/x/2026/weeks/6/",
+    "sub": "https://cdn.cs50.net/2025/fall/lectures/6/lang/en/lecture6.srt",
+    "media": "https://cdn.cs50.net/2025/fall/lectures/6/lecture6-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 7 SQL",
+    "url": "https://youtu.be/oqRU2So6Z2Y",
+    "page": "https://cs50.harvard.edu/x/2026/weeks/7/",
+    "sub": "https://cdn.cs50.net/2025/fall/lectures/7/lang/en/lecture7.srt",
+    "media": "https://cdn.cs50.net/2025/fall/lectures/7/lecture7-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 8 HTML, CSS, JavaScript",
+    "url": "https://youtu.be/cUJlRNRguAM",
+    "page": "https://cs50.harvard.edu/x/2026/weeks/8/",
+    "sub": "https://cdn.cs50.net/2025/fall/lectures/8/lang/en/lecture8.srt",
+    "media": "https://cdn.cs50.net/2025/fall/lectures/8/lecture8-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 9 Flask",
+    "url": "https://youtu.be/am7POvSZ4GE",
+    "page": "https://cs50.harvard.edu/x/2026/weeks/9/",
+    "sub": "https://cdn.cs50.net/2025/fall/lectures/9/lang/en/lecture9.srt",
+    "media": "https://cdn.cs50.net/2025/fall/lectures/9/lecture9-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "Week 10",
+    "url": "https://youtu.be/ApQTgFkf8TU",
+    "page": "https://cs50.harvard.edu/x/2026/weeks/10/",
+    "sub": "https://cdn.cs50.net/2025/fall/lectures/10/lang/en/lecture10.srt",
+    "media": "https://cdn.cs50.net/2025/fall/lectures/10/lecture10-360p.mp4",
+    "category": "CS50"
+  },
+  {
+    "title": "FOSDEM 2026 · Raylib 12 year adventure",
+    "media": "https://video.fosdem.org/2026/janson/883PBF-raylib-12-year-adventure.mp4",
+    "url": "https://video.fosdem.org/2026/janson/883PBF-raylib-12-year-adventure.mp4",
+    "page": "https://video.fosdem.org/2026/janson/",
+    "sub": "https://video.fosdem.org/2026/janson/883PBF-raylib-12-year-adventure.vtt",
+    "category": "Live tech"
+  },
+  {
+    "title": "FOSDEM 2026 · Who pays your bills",
+    "media": "https://video.fosdem.org/2026/janson/AUFR8F-who-pays-your-bills.mp4",
+    "url": "https://video.fosdem.org/2026/janson/AUFR8F-who-pays-your-bills.mp4",
+    "page": "https://video.fosdem.org/2026/janson/",
+    "sub": "https://video.fosdem.org/2026/janson/AUFR8F-who-pays-your-bills.vtt",
+    "category": "Live tech"
+  },
+  {
+    "title": "FOSDEM 2026 · Oss in spite of ai",
+    "media": "https://video.fosdem.org/2026/janson/B7YKQ7-oss-in-spite-of-ai.mp4",
+    "url": "https://video.fosdem.org/2026/janson/B7YKQ7-oss-in-spite-of-ai.mp4",
+    "page": "https://video.fosdem.org/2026/janson/",
+    "sub": "https://video.fosdem.org/2026/janson/B7YKQ7-oss-in-spite-of-ai.vtt",
+    "category": "Live tech"
+  },
+  {
+    "title": "FOSDEM 2026 · The big fosdem quiz of the year",
+    "media": "https://video.fosdem.org/2026/janson/DCWSEA-the_big_fosdem_quiz_of_the_year.mp4",
+    "url": "https://video.fosdem.org/2026/janson/DCWSEA-the_big_fosdem_quiz_of_the_year.mp4",
+    "page": "https://video.fosdem.org/2026/janson/",
+    "sub": "https://video.fosdem.org/2026/janson/DCWSEA-the_big_fosdem_quiz_of_the_year.vtt",
+    "category": "Live tech"
+  },
+  {
+    "title": "FOSDEM 2026 · Defining sovereign ai",
+    "media": "https://video.fosdem.org/2026/janson/HEGWFW-defining_sovereign_ai.mp4",
+    "url": "https://video.fosdem.org/2026/janson/HEGWFW-defining_sovereign_ai.mp4",
+    "page": "https://video.fosdem.org/2026/janson/",
+    "sub": "https://video.fosdem.org/2026/janson/HEGWFW-defining_sovereign_ai.vtt",
+    "category": "Live tech"
+  },
+  {
+    "title": "FOSDEM 2026 · Evolving git for the next decade",
+    "media": "https://video.fosdem.org/2026/janson/HTJK33-evolving_git_for_the_next_decade.mp4",
+    "url": "https://video.fosdem.org/2026/janson/HTJK33-evolving_git_for_the_next_decade.mp4",
+    "page": "https://video.fosdem.org/2026/janson/",
+    "sub": "https://video.fosdem.org/2026/janson/HTJK33-evolving_git_for_the_next_decade.vtt",
+    "category": "Live tech"
+  },
+  {
+    "title": "FOSDEM 2026 · Art of esoteric code",
+    "media": "https://video.fosdem.org/2026/janson/KX9P7J-art-of-esoteric-code.mp4",
+    "url": "https://video.fosdem.org/2026/janson/KX9P7J-art-of-esoteric-code.mp4",
+    "page": "https://video.fosdem.org/2026/janson/",
+    "sub": "https://video.fosdem.org/2026/janson/KX9P7J-art-of-esoteric-code.vtt",
+    "category": "Live tech"
+  },
+  {
+    "title": "FOSDEM 2026 · Free as in burned out",
+    "media": "https://video.fosdem.org/2026/janson/L3BK7S-free-as-in-burned-out.mp4",
+    "url": "https://video.fosdem.org/2026/janson/L3BK7S-free-as-in-burned-out.mp4",
+    "page": "https://video.fosdem.org/2026/janson/",
+    "sub": "https://video.fosdem.org/2026/janson/L3BK7S-free-as-in-burned-out.vtt",
+    "category": "Live tech"
+  },
+  {
+    "title": "FOSDEM 2026 · Prs maintainers will love",
+    "media": "https://video.fosdem.org/2026/janson/L7ERNP-prs-maintainers-will-love.mp4",
+    "url": "https://video.fosdem.org/2026/janson/L7ERNP-prs-maintainers-will-love.mp4",
+    "page": "https://video.fosdem.org/2026/janson/",
+    "sub": "https://video.fosdem.org/2026/janson/L7ERNP-prs-maintainers-will-love.vtt",
+    "category": "Live tech"
+  },
+  {
+    "title": "FOSDEM 2026 · Who funds the egg cracking the foss funding paradox",
+    "media": "https://video.fosdem.org/2026/janson/UHDG9Z-who_funds_the_egg_cracking_the_foss_funding_paradox.mp4",
+    "url": "https://video.fosdem.org/2026/janson/UHDG9Z-who_funds_the_egg_cracking_the_foss_funding_paradox.mp4",
+    "page": "https://video.fosdem.org/2026/janson/",
+    "sub": "https://video.fosdem.org/2026/janson/UHDG9Z-who_funds_the_egg_cracking_the_foss_funding_paradox.vtt",
+    "category": "Live tech"
+  }
+]

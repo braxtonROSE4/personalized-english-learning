@@ -1,0 +1,306 @@
+[
+  {
+    "topic": "F1",
+    "credit": "English Practice · Fictional practice",
+    "words": [
+      "grip",
+      "pit stop"
+    ],
+    "hint": "抓地力",
+    "id": "field-f1-read",
+    "title": "One lap too late",
+    "body": "A few drops hit the camera on the first lap. By the end of the second, a thin line of water ran across the last corner.\n\n“One more lap,” the driver said. The front tyres lost grip as he turned in. The car slid wide, and two rivals slipped past.\n\nHe came in for wet tyres. The stop took only seconds. Waiting a lap had cost him two places.",
+    "kind": "reading",
+    "quiz": [
+      {
+        "question": "Why did the driver lose two places?",
+        "choices": [
+          "The pit stop took too long.",
+          "He waited too long to change tyres.",
+          "He missed the start."
+        ],
+        "answer": 1,
+        "reason": "Waiting a lap had cost him two places."
+      }
+    ]
+  },
+  {
+    "topic": "F1",
+    "credit": "English Practice · Fictional practice",
+    "words": [
+      "grip",
+      "pit stop"
+    ],
+    "hint": "抓地力",
+    "id": "field-f1-audio",
+    "title": "Call for a pit stop",
+    "body": "Box this lap. The rain is getting heavier. We are losing grip in the last corner. Let’s switch to wet tyres before the next lap.",
+    "kind": "listening",
+    "quiz": [
+      {
+        "question": "Which expression did you hear?",
+        "choices": [
+          "grip",
+          "revenue",
+          "prototype"
+        ],
+        "answer": 0,
+        "reason": "Box this lap. The rain is getting heavier. We are losing grip in the last corner. Let’s switch to wet tyres before the next lap."
+      }
+    ]
+  },
+  {
+    "topic": "AI and speech",
+    "credit": "English Practice · Fictional practice",
+    "words": [
+      "latency",
+      "response"
+    ],
+    "hint": "响应延迟",
+    "id": "field-ai-read",
+    "title": "The pause before hello",
+    "body": "We tested two versions of our voice assistant on Monday. Both gave the same answer to the same question. Only one sounded like a conversation.\n\nThe difference was latency. The first version waited two seconds before it spoke. In that gap, people started asking the question again.\n\nWe cut the delay. This time, nobody repeated a word.",
+    "kind": "reading",
+    "quiz": [
+      {
+        "question": "Why did people ask twice?",
+        "choices": [
+          "The pause made them unsure.",
+          "The answer was too short.",
+          "The microphone was broken."
+        ],
+        "answer": 0,
+        "reason": "In that gap, people started asking the question again."
+      }
+    ]
+  },
+  {
+    "topic": "AI and speech",
+    "credit": "English Practice · Fictional practice",
+    "words": [
+      "latency",
+      "response"
+    ],
+    "hint": "响应延迟",
+    "id": "field-ai-audio",
+    "title": "Explain a faster model",
+    "body": "Both models gave the same answer. The faster one had lower latency. People could finish a question and hear a reply without wondering whether the app had heard them.",
+    "kind": "listening",
+    "quiz": [
+      {
+        "question": "Which expression did you hear?",
+        "choices": [
+          "revenue",
+          "latency",
+          "prototype"
+        ],
+        "answer": 1,
+        "reason": "Both models gave the same answer. The faster one had lower latency. People could finish a question and hear a reply without wondering whether the app had heard them."
+      }
+    ]
+  },
+  {
+    "topic": "Startups",
+    "credit": "English Practice · Fictional practice",
+    "words": [
+      "pitch",
+      "sign up"
+    ],
+    "hint": "简短推介",
+    "id": "field-founders-read",
+    "title": "The first ten customers",
+    "body": "Our first pitch took twenty minutes and twelve slides. At the end, a shop owner asked what the product did.\n\nThe next day, we put the laptop away. “How much time do you spend chasing late payments?” we asked. She pulled out a thick notebook.\n\nThat notebook became our demo. We used a single page to show her how to send reminders.",
+    "kind": "reading",
+    "quiz": [
+      {
+        "question": "What changed the second time?",
+        "choices": [
+          "They lowered the price.",
+          "They brought more slides.",
+          "They asked about a real problem."
+        ],
+        "answer": 2,
+        "reason": "“How much time do you spend chasing late payments?” we asked."
+      }
+    ]
+  },
+  {
+    "topic": "Startups",
+    "credit": "English Practice · Fictional practice",
+    "words": [
+      "pitch",
+      "sign up"
+    ],
+    "hint": "简短推介",
+    "id": "field-founders-audio",
+    "title": "Pitch an idea",
+    "body": "The first pitch was too long. We put the slides away and asked a shop owner about her day. Her answer gave us a much better way to show the product.",
+    "kind": "listening",
+    "quiz": [
+      {
+        "question": "Which expression did you hear?",
+        "choices": [
+          "revenue",
+          "prototype",
+          "pitch"
+        ],
+        "answer": 2,
+        "reason": "The first pitch was too long. We put the slides away and asked a shop owner about her day. Her answer gave us a much better way to show the product."
+      }
+    ]
+  },
+  {
+    "topic": "Product design",
+    "credit": "English Practice · Fictional practice",
+    "words": [
+      "sketch",
+      "layout"
+    ],
+    "hint": "画草图",
+    "id": "field-design-read",
+    "title": "Before the first tap",
+    "body": "Before anyone opened a design tool, Mei put a sheet of paper on the table. “Can you sketch the first screen?” she asked.\n\nI drew a search box and six buttons. She handed the page to a colleague and asked him to book a ticket. His finger hovered over two almost identical labels.\n\nWe crossed one out. The next person knew where to tap.",
+    "kind": "reading",
+    "quiz": [
+      {
+        "question": "Why did the colleague hesitate?",
+        "choices": [
+          "Two labels looked alike.",
+          "The page was blank.",
+          "The search box was missing."
+        ],
+        "answer": 0,
+        "reason": "His finger hovered over two almost identical labels."
+      }
+    ]
+  },
+  {
+    "topic": "Product design",
+    "credit": "English Practice · Fictional practice",
+    "words": [
+      "sketch",
+      "layout"
+    ],
+    "hint": "画草图",
+    "id": "field-design-audio",
+    "title": "Walk through a design",
+    "body": "Let’s sketch the first screen on paper. Give it to someone who has never seen the app. Watch where they point before you explain what each button does.",
+    "kind": "listening",
+    "quiz": [
+      {
+        "question": "Which expression did you hear?",
+        "choices": [
+          "sketch",
+          "revenue",
+          "prototype"
+        ],
+        "answer": 0,
+        "reason": "Let’s sketch the first screen on paper. Give it to someone who has never seen the app. Watch where they point before you explain what each button does."
+      }
+    ]
+  },
+  {
+    "id": "field-gp-max",
+    "kind": "reading",
+    "topic": "F1 2026 · Max Verstappen",
+    "title": "Verstappen takes the flag",
+    "body": "Max Verstappen took the chequered flag in Abu Dhabi. After 58 laps, the gap to Oscar Piastri was less than two seconds. In a race report, “took the flag” means he finished first.",
+    "credit": "Abu Dhabi GP · 6 Dec 2026 · Race report",
+    "quiz": [
+      {
+        "question": "Who crossed the line first?",
+        "choices": [
+          "Oscar Piastri",
+          "Max Verstappen",
+          "Kimi Antonelli"
+        ],
+        "answer": 1,
+        "reason": "Max Verstappen took the chequered flag in Abu Dhabi. After 58 laps, the gap to Oscar Piastri was less than two seconds. In a race report, “took the flag” means he finished first."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Formula 1 · Abu Dhabi GP 2026 · Race result",
+        "url": "https://www.formula1.com/en/results/2026/races/1302/united-arab-emirates/race-result"
+      }
+    ]
+  },
+  {
+    "id": "field-gp-red",
+    "kind": "reading",
+    "topic": "F1 2026 · Red Bull Racing",
+    "title": "Red Bull at the front",
+    "body": "The driver and the team appear in different columns of the results. Max Verstappen won the race for Red Bull Racing. To describe this from the team’s point of view, say “Red Bull took the win.”",
+    "credit": "Abu Dhabi GP · 6 Dec 2026 · Race report",
+    "quiz": [
+      {
+        "question": "Which team took the win?",
+        "choices": [
+          "McLaren",
+          "Mercedes",
+          "Red Bull Racing"
+        ],
+        "answer": 2,
+        "reason": "The driver and the team appear in different columns of the results. Max Verstappen won the race for Red Bull Racing. To describe this from the team’s point of view, say “Red Bull took the win.”"
+      }
+    ],
+    "sources": [
+      {
+        "title": "Formula 1 · Abu Dhabi GP 2026 · Race result",
+        "url": "https://www.formula1.com/en/results/2026/races/1302/united-arab-emirates/race-result"
+      }
+    ]
+  },
+  {
+    "id": "field-gp-papaya",
+    "kind": "reading",
+    "topic": "F1 2026 · McLaren",
+    "title": "McLaren closes the gap",
+    "body": "McLaren’s Oscar Piastri finished just 1.672 seconds behind the winner. A commentator might call that a narrow margin. The margin is the difference between the two finishing times.",
+    "credit": "Abu Dhabi GP · 6 Dec 2026 · Race report",
+    "quiz": [
+      {
+        "question": "How far behind was Piastri?",
+        "choices": [
+          "Under two seconds",
+          "More than a lap",
+          "Exactly ten seconds"
+        ],
+        "answer": 0,
+        "reason": "McLaren’s Oscar Piastri finished just 1.672 seconds behind the winner. A commentator might call that a narrow margin. The margin is the difference between the two finishing times."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Formula 1 · Abu Dhabi GP 2026 · Race result",
+        "url": "https://www.formula1.com/en/results/2026/races/1302/united-arab-emirates/race-result"
+      }
+    ]
+  },
+  {
+    "id": "field-gp-silver",
+    "kind": "reading",
+    "topic": "F1 2026 · Mercedes",
+    "title": "Mercedes on the podium",
+    "body": "Kimi Antonelli finished third for Mercedes. His teammate George Russell came home fourth. When someone says a driver made the podium, they mean the driver finished in the top three.",
+    "credit": "Abu Dhabi GP · 6 Dec 2026 · Race report",
+    "quiz": [
+      {
+        "question": "Which Mercedes driver made the podium?",
+        "choices": [
+          "George Russell",
+          "Kimi Antonelli",
+          "Both drivers"
+        ],
+        "answer": 1,
+        "reason": "Kimi Antonelli finished third for Mercedes. His teammate George Russell came home fourth. When someone says a driver made the podium, they mean the driver finished in the top three."
+      }
+    ],
+    "sources": [
+      {
+        "title": "Formula 1 · Abu Dhabi GP 2026 · Race result",
+        "url": "https://www.formula1.com/en/results/2026/races/1302/united-arab-emirates/race-result"
+      }
+    ]
+  }
+]

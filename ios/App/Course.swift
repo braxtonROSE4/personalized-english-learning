@@ -47,21 +47,65 @@ struct CourseQuiz: Codable, Equatable {
 struct Expression: Codable, Equatable { let english: String, chinese: String }
 struct Packet: Codable, Equatable {
   let title: String, terms: [Expression], listen: CourseQuiz, read: CourseQuiz, prompt: String,
-    hints: [String], transfer: String
+    hints: [String]
+  var transfer: String
+  var photoSubject: String?
   var phrase: String { terms.first?.english.clean ?? "" }
-  func valid(_ brief: Recipe) -> Bool {
-    !title.clean.isEmpty && title.count <= 100 && terms.count == brief.count
-      && Set(terms.map { $0.english.key }).count == terms.count
-      && terms.allSatisfy {
-        !$0.english.clean.isEmpty && $0.english.count <= 60 && !$0.chinese.clean.isEmpty
-          && $0.chinese.count <= 200 && (listen.text + " " + read.text).key.contains($0.english.key)
+  func valid(_ brief: Recipe) -> Bool { issues(brief).isEmpty }
+  // Only descriptors from this list go back as repair instructions. Keep
+  // generated strings and profile data out of the validation messages.
+  func issues(_ brief: Recipe) -> [String] {
+    var errors = [String]()
+    if title.clean.isEmpty || title.count > 100 {
+      errors.append("Use a title of 1 to 100 characters.")
+    }
+    if terms.count != brief.count || Set(terms.map { $0.english.key }).count != terms.count {
+      errors.append("Include exactly \(brief.count) distinct English expressions.")
+    }
+    for (i, term) in terms.enumerated() {
+      if term.english.clean.isEmpty || term.english.count > 60 || term.chinese.clean.isEmpty
+        || term.chinese.count > 200
+      {
+        errors.append("Term \(i+1) needs English (1-60 characters) and Chinese (1-200 characters).")
+      } else if !(listen.text + " " + read.text).key.contains(term.english.key) {
+        errors.append("Use term \(i+1) word for word in listen.text or read.text.")
       }
-      && (brief.target.isEmpty || phrase.key == brief.target.key)
-      && listen.valid && read.valid && listen.text.key != read.text.key
-      && listen.text.key.contains(phrase.key) && read.text.key.contains(phrase.key)
-      && (10...600).contains(prompt.count) && (10...600).contains(transfer.count)
-      && transfer.key != prompt.key && !transfer.key.contains(phrase.key) && hints.count == 3
-      && hints.allSatisfy { (1...500).contains($0.clean.count) }
+    }
+    if !brief.target.isEmpty && phrase.key != brief.target.key {
+      errors.append("Set the first term to the supplied target, without changing its form.")
+    }
+    for (name, q) in [("listen", listen), ("read", read)] {
+      if !q.text.key.contains(phrase.key) {
+        errors.append(
+          "Include the first term verbatim in \(name).text, without inflecting any word. Use a subject such as we or a modal such as can."
+        )
+      }
+      if !q.valid {
+        if q.quote.clean.count < 8 || !q.text.contains(q.quote.clean) {
+          errors.append(
+            "Copy \(name).quote exactly from \(name).text, at least 8 characters, preserving case and punctuation."
+          )
+        } else {
+          errors.append(
+            "Check \(name): text 30-950 characters, question 1-400, three unique nonempty choices of at most 300 characters and a zero-based answer index."
+          )
+        }
+      }
+    }
+    if listen.text.key == read.text.key { errors.append("Use two different texts.") }
+    if !(10...600).contains(prompt.count) || !(10...600).contains(transfer.count)
+      || transfer.key == prompt.key
+    {
+      errors.append("Use distinct prompt and transfer questions of 10-600 characters.")
+    }
+    if transfer.key.contains(phrase.key) {
+      errors.append(
+        "Remove the entire first expression from transfer. Use a paraphrase in a new situation.")
+    }
+    if hints.count != 3 || !hints.allSatisfy({ (1...500).contains($0.clean.count) }) {
+      errors.append("Write exactly three hints, 1-500 characters each.")
+    }
+    return errors
   }
 }
 struct Recipe: Codable, Equatable {
@@ -73,6 +117,7 @@ struct SessionPlan: Codable, Identifiable, Equatable {
   var day: String, week: Int, action: String, check: Bool, position: Int
   var recipe: Recipe?
   var packet: Packet?
+  var preparedEarly: Bool?
   var step = 0
   var heard = false
   var transcript = false
@@ -218,6 +263,27 @@ struct Course: Codable, Equatable {
       day: today, minutes: time, count: weak != nil || time < 12 ? 1 : (time < 25 ? 2 : 3),
       topic: specialDay == today && !topic.clean.isEmpty ? topic : plan.interest, target: target,
       support: weak?.mode.rawValue ?? "", level: plan.level)
+  }
+  // A preview is a real packet for the next scheduled day. Never carry its
+  // extra support into a changed course, or rewrite a lesson already started.
+  mutating func reconcilePreview(_ today: String, due: Int) {
+    guard let next = current, next.preparedEarly == true, next.step == 0 else { return }
+    let wanted = recipe(next.day, next.day == today ? due : 0)
+    guard let saved = next.recipe, !wanted.support.isEmpty, saved.day == next.day,
+      saved.target == wanted.target, saved.support == wanted.support, saved.topic == wanted.topic,
+      saved.level == wanted.level, saved.count == wanted.count,
+      // Cards and recall tasks can shrink the time slot overnight. Keep the
+      // single-expression lesson unless the learner lowered the time limit.
+      saved.minutes <= (specialDay == next.day ? minutes ?? plan.minutes : plan.minutes)
+    else {
+      update {
+        $0.packet = nil
+        $0.recipe = nil
+        $0.preparedEarly = nil
+      }
+      return
+    }
+    if next.day == today { update { $0.preparedEarly = nil } }
   }
   mutating func enqueue(_ e: Evidence, _ today: String, _ now: Date) {
     guard e.advice != nil, !e.dispute,

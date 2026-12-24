@@ -39,6 +39,7 @@ goal = prefs.get("wordGoal", {})
 out = dict(
     plan=dict(
         daily=goal.get("daily", 10),
+        reviewLimit=goal.get("reviewLimit", goal.get("daily", 10)),
         total=goal.get("total", 3000),
         end=goal.get("end", "") if goal.get("mode") == "date" else "",
         level="B1",

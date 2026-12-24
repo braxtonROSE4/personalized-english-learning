@@ -106,3 +106,5 @@ if __name__ == "__main__":
         tmp.unlink(missing_ok=True)
         dictionary_data.restore(tmp)
         tmp.replace(db)
+    from word_details import build as build_details
+    build_details(G)

@@ -1,0 +1,12 @@
+name = "english-practice-cards"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[[r2_buckets]]
+binding = "CARDS"
+bucket_name = "english-practice-private-cards"

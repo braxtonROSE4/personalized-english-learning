@@ -1,0 +1,48 @@
+<!DOCTYPE html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ink · 英语素材库</title>
+<style>
+*{box-sizing:border-box}body{background:#f7f6f1;color:#262723;font:15px/1.55 -apple-system,BlinkMacSystemFont,sans-serif;margin:auto;padding:36px 32px 72px;max-width:1200px}
+header,form,nav,footer,.line{display:flex;align-items:center;gap:12px}header,footer,nav,.line{justify-content:space-between}
+h1{font:500 36px/1.25 Georgia;margin:0;letter-spacing:-1px}h1 i{font-weight:bold;color:#325d82}small,aside,footer,summary{color:#666860;font-size:13px}p{margin:8px 0 16px}
+input,button{font:inherit;color:inherit;border:1px solid #0001;border-radius:12px;background:#fff;padding:10px 15px;min-width:0}input{flex:1}button{cursor:pointer;background:#252723;color:#fff;font-weight:500;padding-inline:23px}button:disabled{opacity:.35}
+form{margin:24px 0 18px}#q{flex:1.3;background:#fff}nav{font-size:14px;margin:0 0 14px}label{color:#655f58}input[type=checkbox]{accent-color:#385a7e;vertical-align:-1px}main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px 20px}
+article{min-width:0}figure{cursor:zoom-in;display:flex;align-items:center;justify-content:center;background:#edece6;overflow:hidden;border-radius:18px;margin:0;height:246px}figure img{display:block;object-fit:contain;height:100%;max-width:100%}h2{font:500 29px/1.2 Georgia;margin:11px 0 4px;letter-spacing:-.7px}article p{margin:4px 0;font-size:15px;overflow-wrap:anywhere}summary{cursor:pointer;padding:6px 0}small{font-variant-numeric:tabular-nums}details{overflow-wrap:anywhere}details p{font-size:13px}a{color:#29577d}footer{margin-top:30px;padding-top:18px;border-top:1px solid #0002}
+dialog{padding:0;border:0;background:none;max-width:90vw}dialog img{display:block;max-width:90vw;max-height:85vh}dialog::backdrop{background:#151512ce}
+@media(max-width:850px){main{grid-template-columns:1fr 1fr}form{flex-wrap:wrap}input{flex-basis:40%}header,nav{align-items:start;flex-direction:column;gap:6px}}
+@media(max-width:560px){main{grid-template-columns:1fr}body{padding:22px 18px}form{gap:8px}#q{flex-basis:100%}input{flex-basis:44%}button{padding:9px 16px}h1{font-size:32px}}
+</style>
+<header><h1><i>Ink</i> &nbsp;英语素材库</h1><small id="stats"></small></header>
+<form><input id="q" aria-label="查找单词" placeholder="查单词或短语，比如 skip" maxlength="70"><input id="context" aria-label="例句" placeholder="例句（可选）"><input id="topics" aria-label="兴趣" placeholder="兴趣，比如 gaming"><button>搜索</button></form>
+<nav><span id="count"></span><label><input type="checkbox" id="raw"> 包含未通过文字初筛的图片</label></nav>
+<main></main><footer><span>仅限本机研究。图片可能含不当内容，未核实使用授权或教学适用性。点击原图放大。</span><div><button id="prev">上一页</button> <button id="next">下一页</button></div></footer>
+<dialog aria-label="原图"><img alt="点击关闭"></dialog>
+<script>
+const el=s=>document.querySelector(s),main=el('main'),modal=el('dialog')
+function add(parent,name,value){let child=document.createElement(name);child.textContent=value;parent.append(child);return child}
+let page=0,serial=0;
+async function show(i){
+const run=++serial;page=i;const q=el('#q').value.trim()
+const params=new URLSearchParams({q,page,context:el('#context').value,topics:el('#topics').value,raw:+el('#raw').checked})
+el("#count").textContent="正在检索，本机首次识别最多 24 张图片…";
+try {
+const data=await (await fetch('find?'+params)).json();if(run!==serial)return
+el('#stats').textContent=data.stats.images.toLocaleString()+' 张图片　 /　'+data.stats.families.toLocaleString()+' 组相似画面'
+el('#count').textContent=q?(data.count?'共 '+data.count+' 条候选　 ·　第 '+(page+1)+' 页':'没有合适的图片，可以换个词或查看原始候选。'):'编辑抽样　 ·　以下图片可在原图中读到目标词，仍需核对词义'
+el('#prev').disabled=!page; el('#next').disabled=(page+1)*12>=data.count
+main.replaceChildren()
+for(let r of data.hits){
+let card=add(main,'article',''),figure=add(card,'figure',''),img=add(figure,'img','')
+img.src=String(r.id);img.alt=r.word;img.tabIndex=0
+img.onclick=()=>{modal.querySelector('img').src=img.src;modal.showModal()}
+img.onkeydown=e=>{if(e.key==='Enter')img.click()}
+let line=add(card,'div','');line.className='line';add(line,'h2',r.word)
+add(line,'small',r.dataset.startsWith('Library/')?(r.dataset=='Library/iShowSpeed'?'封面和第三方转录':r.dataset=='Library/Formula 1'?'官方图注':r.dataset=='Library/Memes'?'梗图原文':'字幕对白'):r.seen?'原图含词':r.transcription==null?'未识别':'未确认')
+add(card,'p',r.caption)
+let details=add(card,'details','');add(details,'summary',(r.dataset.startsWith('Library/')?r.dataset.slice(8):r.dataset.split('/')[0])+'　 ·　'+r.w+' × '+r.h+'　 ·　查看出处')
+add(details,'p','图上识别文字　'+(r.transcription||'待确认')); add(details,'p','来源记录　'+r.origin);add(details,'p','文件 SHA-256　'+r.sha)
+let a=add(details,'a',r.dataset+' ↗');if(['https://huggingface.co/datasets/','https://youtu.be/','https://video.fosdem.org/','https://github.com/declare-lab/MELD/','https://www.formula1.com/','https://imgflip.com/','https://frinkiac.com/','https://morbotron.com/'].some(base=>r.link.startsWith(base))){a.href=r.link;a.target='_blank';a.rel='noreferrer'}
+}
+window.scrollTo(0,0)
+}catch{el('#count').textContent='请重新打开本机素材库。'}
+}
+el('form').onsubmit=e=>{e.preventDefault();show(0)};el('#raw').onchange=()=>show(0);el('#prev').onclick=()=>show(page-1);el('#next').onclick=()=>show(page+1);modal.onclick=()=>modal.close();show(0)
+</script></html>

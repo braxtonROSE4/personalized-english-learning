@@ -1,0 +1,12 @@
+name = "english-practice-cards"
+main = "worker.mjs"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = false
+
+[[kv_namespaces]]
+binding = "PRIVATE_KV"
+id = "REPLACE_WITH_PRIVATE_NAMESPACE_ID"

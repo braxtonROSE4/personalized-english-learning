@@ -1,5 +1,19 @@
 import SwiftUI
 
+extension SessionPlan {
+  var photoContext: String {
+    [packet?.title, packet?.read.text, action].compactMap { $0 }.joined(separator: " ")
+  }
+}
+
+extension PhotoPlate {
+  init(lesson: SessionPlan?, plan: Outline, softened: Bool = false) {
+    self.init(
+      topic: lesson?.recipe?.topic ?? plan.interest, context: lesson?.photoContext ?? plan.goal,
+      softened: softened, photoSubject: lesson?.packet?.photoSubject)
+  }
+}
+
 struct CourseLink: View {
   @EnvironmentObject var s: Store
   var input = ""
@@ -10,13 +24,20 @@ struct CourseLink: View {
       let c = s.course
       let n = c?.queue.filter { !$0.paused && $0.day <= s.today }.count ?? 0
       HStack(spacing: 14) {
-        Image(systemName: "graduationcap.fill").font(.title2).foregroundStyle(Color.sea).frame(
-          width: 48, height: 48
-        ).background(Color.sheet, in: Circle())
+        if let c {
+          PhotoPlate(lesson: c.current, plan: c.plan)
+            .frame(width: 64, height: 72).clipShape(RoundedRectangle(cornerRadius: 13))
+        } else {
+          Image(systemName: "calendar.badge.plus").font(.title3).foregroundStyle(Color.sea)
+            .frame(width: 44, height: 44).background(
+              Color.foam, in: RoundedRectangle(cornerRadius: 13)
+            )
+            .accessibilityHidden(true)
+        }
         VStack(alignment: .leading, spacing: 4) {
           Text(
             c == nil
-              ? tr("Plan with my Agent", "让 Agent 帮我排课")
+              ? tr("Ask Ink to plan", "请 Ink 帮我排课")
               : tr("My course", "我的课程") + (n > 0 ? tr(" · \(n) recalls", " · \(n) 条复测") : "")
           ).font(.headline)
           Text(
@@ -32,7 +53,8 @@ struct CourseLink: View {
         }
         Spacer(minLength: 0)
         Image(systemName: "chevron.right").font(.subheadline.bold())
-      }.multilineTextAlignment(.leading).foregroundStyle(Color.ink).panel(.mist)
+      }.multilineTextAlignment(.leading).foregroundStyle(Color.ink)
+        .padding(c == nil ? 14 : 11).background(Color.sheet, in: RoundedRectangle(cornerRadius: 19))
     }.buttonStyle(.plain).accessibilityIdentifier("course")
   }
 }
@@ -60,85 +82,145 @@ struct CourseHub: View {
   @State private var input: String
   @State private var creating = false
   @State private var settings = false
+  @State private var topic = ""
+  @State private var minutes = 0
+  @State private var days: [Int] = []
+  @State private var loadedProfile = false
   @FocusState var focused: Bool
-  init(seed: String = "") { _input = State(initialValue: seed) }
+  private var request: String {
+    var fields = [input.clean]
+    if !topic.isEmpty { fields.append("Preferred topics: " + topic) }
+    if minutes > 0 { fields.append("Minutes per lesson: " + String(minutes)) }
+    if !days.isEmpty {
+      let names = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+      fields.append("Study days: " + days.sorted().map { names[$0 - 1] }.joined(separator: ", "))
+    }
+    return fields.joined(separator: "\n")
+  }
+  init(seed: String = "", requested: Bool = false) {
+    _input = State(initialValue: seed)
+    _creating = State(initialValue: requested)
+  }
   var body: some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 16) {
-        CoachStatus()
-        if let draft = s.proposal {
-          OutlineEditor(plan: draft, creating: $creating)
-        } else if s.course == nil || creating {
-          Label(tr("PERSONAL COURSE", "个人课程"), systemImage: "graduationcap.fill").font(
-            .caption.bold()
-          ).tracking(1.2).foregroundStyle(Color.sea)
-          Text(tr("What do you want to do in English?", "你希望用英语做什么？")).font(.book(.largeTitle))
-          Text(
-            tr(
-              "Describe a real situation, who you’re speaking to and when you can practise.",
-              "说说真实场景、沟通对象和可以练习的时间。")
-          ).foregroundStyle(.secondary)
-          TextField(tr("I want to…", "我想…"), text: $input, axis: .vertical).lineLimit(4...10)
-            .focused($focused).panel().accessibilityIdentifier("brief")
-          Button {
-            input = tr(
-              "For two weeks, help me introduce my product to developers. Every day, 20 minutes. I like racing.",
-              "帮我练两周，学会向开发者介绍产品。我每天有 20 分钟，喜欢赛车。")
-          } label: {
-            Label(tr("Try a product demo", "试试产品演示"), systemImage: "plus.circle").frame(
-              minHeight: 44)
-          }.accessibilityIdentifier("sample-goal")
-          Button(tr("Plan my weeks", "生成每周大纲")) {
-            focused = false
-            s.proposeCourse(input.clean)
-          }.buttonStyle(Primary()).disabled(
-            input.clean.isEmpty || input.count > 1500 || s.coachJob != nil
-          ).accessibilityIdentifier("make-course")
-          Text(
-            tr(
-              "Sends only this request and your level to DeepSeek. Up to two paid requests per step. You’ll review the plan first.",
-              "仅将这段需求和当前等级发给 DeepSeek，本步最多调用 2 次付费 API。生成后请先核对大纲。")
-          ).font(.footnote)
-          Button(tr("DeepSeek settings", "设置 DeepSeek")) { settings = true }.frame(minHeight: 44)
-          if creating {
-            Button(tr("Keep current course", "保留当前课程")) { creating = false }.disabled(
+    ScrollViewReader { proxy in
+      ScrollView {
+        VStack(alignment: .leading, spacing: 13) {
+          CoachStatus()
+          if let proposal = s.proposal {
+            // SwiftUI can still read the outgoing editor during the transition to a saved course.
+            let draft = Binding(
+              get: { s.proposal ?? proposal }, set: { if s.proposal != nil { s.proposal = $0 } })
+            OutlineEditor(plan: draft, creating: $creating, lessons: $s.proposedDates) {
+              proxy.scrollTo("course-top", anchor: .top)
+            }
+          } else if s.course == nil || creating {
+            InkMark(size: 56)
+            Text(tr("What would you like to say in English?", "你希望用英语做什么？")).font(InkUI.read(34))
+              .tracking(-0.8)
+            TextField(
+              tr("Describe a situation and who you’ll speak to…", "说说场景和沟通对象…"), text: $input,
+              axis: .vertical
+            )
+            .lineLimit(3...10).focused($focused).padding(16).background(
+              InkPaper(color: InkUI.blue, radius: 20)
+            ).accessibilityIdentifier("brief").disabled(
               s.coachJob != nil)
+            Button {
+              input = tr(
+                "For two weeks, help me introduce my product to developers. Every day, 20 minutes. I like racing.",
+                "帮我练两周，学会向开发者介绍产品。我每天有 20 分钟，喜欢赛车。")
+            } label: {
+              Label(tr("Try a product demo", "试试产品演示"), systemImage: "plus.circle").frame(
+                minHeight: 44)
+            }.accessibilityIdentifier("sample-goal").disabled(s.coachJob != nil)
+            Group {
+              SectionTitle(tr("Focus on", "感兴趣的话题"))
+              StudyInterestGrid(value: $topic)
+              SectionTitle(tr("Time per lesson", "每节课时长"))
+                .onAppear {
+                  guard !loadedProfile else { return }
+                  loadedProfile = true
+                  let profile = s.data.plan.profile
+                  if let regular = profile.minutes {
+                    minutes = regular
+                    days = profile.weekdays.sorted()
+                  }
+                }
+              Picker(tr("Time per lesson", "每节课时长"), selection: $minutes) {
+                Text(tr("Auto", "自动")).tag(0)
+                ForEach(Set([5, 10, 15, 20, 30, s.data.plan.profile.minutes ?? 30]).sorted(), id: \.self) { n in Text(tr("\(n)m", "\(n)分")).tag(n) }
+              }.pickerStyle(.segmented)
+              SectionTitle(tr("Practice days", "每周学习日"))
+              LessonDays(days: $days)
+            }.disabled(s.coachJob != nil)
+            if request.count > 1500 {
+              Text(
+                tr(
+                  "Shorten your request to 1,500 characters, including preferences.",
+                  "请将需求和偏好合计缩短到 1500 字符以内。")
+              ).font(.footnote).foregroundStyle(.red)
+            }
+            Button(tr("Preview my plan", "预览学习计划")) {
+              focused = false
+              s.proposeCourse(request, topic: topic, minutes: minutes, days: days)
+            }.buttonStyle(Primary()).disabled(
+              input.clean.isEmpty || request.count > 1500 || s.coachJob != nil
+            ).accessibilityIdentifier("make-course")
+            Text(
+              tr(
+                "DeepSeek receives your request, selections, level and any enabled profile details. Up to two paid requests per step. You’ll review the plan first.",
+                "DeepSeek 接收需求、所选偏好、当前等级和已授权的补充资料，本步最多调用 2 次付费 API。生成后请先核对大纲。")
+            ).font(.footnote)
+            Button(tr("DeepSeek settings", "设置 DeepSeek")) { settings = true }.frame(minHeight: 44)
+            if creating {
+              Button(tr("Keep current course", "保留当前课程")) { creating = false }.disabled(
+                s.coachJob != nil)
+            }
+          } else if let c = s.course {
+            CourseOverview(c: c)
+            Button(tr("Plan a new course", "规划新课程")) {
+              creating = true
+              s.coachError = ""
+            }.disabled(c.pending != nil || s.coachJob != nil).frame(minHeight: 44)
           }
-        } else if let c = s.course {
-          CourseOverview(c: c)
-          Button(tr("Plan a new course", "规划新课程")) {
-            creating = true
-            s.coachError = ""
-          }.disabled(c.pending != nil || s.coachJob != nil).frame(minHeight: 44)
-        }
-      }.padding(20)
+        }.padding(20).id("course-top")
+      }
     }.id(s.proposal != nil ? 1 : s.course != nil && !creating ? 2 : 0).scrollDismissesKeyboard(
       .interactively
-    ).canvas().navigationTitle(tr("Personal Agent", "个人学习 Agent")).navigationBarTitleDisplayMode(
-      .inline
-    )
-    .sheet(isPresented: $settings) { Settings() }
-    .onAppear { s.wakeCourse() }
-    .toolbar {
-      ToolbarItemGroup(placement: .keyboard) {
-        Spacer()
-        Button(tr("Done", "完成")) { focused = false }
+    ).canvas().navigationTitle(
+      s.proposal != nil
+        ? tr("Learning plan", "学习计划")
+        : s.course == nil || creating ? tr("New plan", "新计划") : tr("Study plan", "课程安排")
+    ).navigationBarTitleDisplayMode(.inline)
+      .sheet(isPresented: $settings) { Settings() }
+      .onAppear { s.wakeCourse() }
+      .toolbar {
+        ToolbarItemGroup(placement: .keyboard) {
+          Spacer()
+          Button(tr("Done", "完成")) { focused = false }
+        }
       }
-    }
-    .modifier(ErrorPresenter()).toolbar(.hidden, for: .tabBar)
+      .modifier(ErrorPresenter()).toolbar(.hidden, for: .tabBar)
   }
 }
 struct OutlineEditor: View {
   @EnvironmentObject var s: Store
-  @State var plan: Outline
+  @Binding var plan: Outline
   @Binding var creating: Bool
-  @State var lessons = [SessionPlan]()
-  @State var show = false
+  @Binding var lessons: [SessionPlan]
+  let returnToTop: () -> Void
+  private var show: Bool { !lessons.isEmpty }
   @State var consent = false
 
   var body: some View {
     if !show {
-      Text(tr("Your outline", "你的课程大纲")).font(.book(.largeTitle))
+      CourseCover(
+        photo: PhotoPlate(lesson: nil, plan: plan, softened: true),
+        title: plan.interest.clean.isEmpty || plan.interest.count > 65
+          ? tr("\(plan.units.count) weeks of practice", "\(plan.units.count) 周学习计划")
+          : plan.interest,
+        caption: tr("Your outline", "你的课程大纲") + "   ·   "
+          + tr("\(plan.minutes) min", "\(plan.minutes) 分钟"))
       VStack(alignment: .leading, spacing: 12) {
         field(tr("Goal", "目标"), $plan.goal)
         field(tr("Audience", "沟通对象"), $plan.audience)
@@ -153,25 +235,17 @@ struct OutlineEditor: View {
         Stepper(
           tr("\(plan.minutes) min per lesson", "每课 \(plan.minutes) 分钟"), value: $plan.minutes,
           in: 5...60, step: 1)
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 44), spacing: 3)], spacing: 5) {
-          ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { d in
-            let on = plan.weekdays.contains(d)
-            Button {
-              if on { plan.weekdays.removeAll { $0 == d } } else { plan.weekdays.append(d) }
-            } label: {
-              Text(
-                tr(
-                  ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][d - 1],
-                  ["日", "一", "二", "三", "四", "五", "六"][d - 1])
-              ).font(.body.bold()).frame(width: 44, height: 44).foregroundStyle(
-                on ? Color.navy : .ink
-              ).background(on ? Color.leaf : Color.sheet, in: Circle())
-            }.accessibilityAddTraits(on ? .isSelected : [])
-          }
-        }
-      }.panel(.mist)
+        LessonDays(days: $plan.weekdays)
+      }.padding(18).background(InkSlip(color: InkUI.blue))
       ForEach(plan.units.indices, id: \.self) { i in
-        field(tr("Week \(i+1)", "第 \(i+1) 周"), $plan.units[i]).panel()
+        let unit = plan.units[i]
+        field(
+          tr("Week \(i+1)", "第 \(i+1) 周"),
+          Binding(
+            get: { plan.units.indices.contains(i) ? plan.units[i] : unit },
+            set: { if plan.units.indices.contains(i) { plan.units[i] = $0 } }
+          )
+        ).panel()
       }
       Stepper(
         tr("\(plan.units.count) weeks", "\(plan.units.count) 周"),
@@ -179,15 +253,25 @@ struct OutlineEditor: View {
         onDecrement: plan.units.count > 1 ? { _ = plan.units.popLast() } : nil)
       Button(tr("Preview dates", "预览日程")) {
         lessons = plan.calendar(from: s.today)
-        show = true
+        returnToTop()
       }.buttonStyle(Primary()).disabled(!plan.valid).accessibilityIdentifier("dates")
-      Button(tr("Edit my request", "修改需求")) { s.proposal = nil }.frame(minHeight: 44)
+      Button(tr("Edit my request", "修改需求")) {
+        creating = true
+        s.proposal = nil
+      }.frame(minHeight: 44)
     } else {
-      Text(tr("Your schedule", "你的日程")).font(.book(.largeTitle))
-      Text(plan.goal).font(.headline)
+      LessonCalendar(lessons: lessons, day: lessons.first?.day ?? s.today)
+      CourseCover(
+        photo: PhotoPlate(lesson: nil, plan: plan, softened: true),
+        title: tr("\(lessons.count) lessons", "\(lessons.count) 节课"),
+        caption: tr(
+          "\(plan.units.count) weeks   ·   \(plan.minutes) min",
+          "\(plan.units.count) 周   ·   每次 \(plan.minutes) 分钟"))
+      Text(plan.goal).font(.book(.title2))
       Button(tr("Edit outline", "调整大纲")) {
-        show = false
+        lessons = []
         consent = false
+        returnToTop()
       }.frame(minHeight: 44)
       Text(
         tr(
@@ -271,45 +355,28 @@ struct CourseOverview: View {
     let budget = c.budget(s.today, s.due.count, clock)
     let lesson = c.current
     let active = lesson?.day == s.today
-    VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        Text(active ? tr("TODAY", "今天") : (lesson?.day ?? tr("COMPLETE", "已结课"))).font(
-          .caption.bold()
-        ).tracking(1.4)
-        Spacer()
-        Label(tr("\(budget.minutes) min", "\(budget.minutes) 分钟"), systemImage: "clock").font(
-          .subheadline.bold())
-      }
-      Text(lesson?.packet?.title ?? lesson?.task ?? c.plan.goal).font(.book(.title))
+    if let next = lesson, next.day > s.today, let weak = c.weakness(next.day), next.step == 0 {
+      AdaptationCard(course: c, evidence: weak, next: next)
+    }
+    LessonCalendar(lessons: c.sessions, day: s.today)
+    CourseCover(
+      photo: PhotoPlate(lesson: lesson, plan: c.plan, softened: true),
+      title: lesson?.packet?.title
+        ?? (lesson == nil || c.plan.interest.clean.isEmpty ? c.plan.goal : c.plan.interest),
+      caption: (active ? tr("Today", "今天") : (lesson?.day ?? tr("Complete", "已结课"))) + "   ·   "
+        + tr(
+          "\(active ? budget.minutes : c.plan.minutes) min",
+          "\(active ? budget.minutes : c.plan.minutes) 分钟"))
+    VStack(alignment: .leading, spacing: 8) {
+      if let lesson, lesson.packet == nil { Text(lesson.action).font(.book(.title3)) }
       Text(c.plan.success).font(.callout)
-      HStack(spacing: 4) {
-        ForEach(0..<min(14, c.sessions.count), id: \.self) { i in
-          let n = c.sessions.filter { $0.finished != nil }.count
-          let part = i * c.sessions.count / min(14, c.sessions.count)
-          Capsule().fill(part < n ? Color.navy : part == n ? Color.white : .white.opacity(0.42))
-            .frame(height: 6)
-        }
-      }.padding(.top, 4)
+      let finished = c.sessions.filter { $0.finished != nil }.count
+      ProgressView(value: Double(finished), total: Double(max(1, c.sessions.count))).tint(Color.sea)
       Text(
-        tr(
-          "\(c.sessions.filter{$0.finished != nil}.count) of \(c.sessions.count) lessons",
-          "已完成 \(c.sessions.filter{$0.finished != nil}.count) / \(c.sessions.count) 课")
-      ).font(.footnote)
-    }.foregroundStyle(Color.navy).padding(20).frame(maxWidth: .infinity, alignment: .leading)
-      .background {
-        GeometryReader { g in
-          Image(
-            uiImage: UIImage(
-              contentsOfFile: Bundle.main.bundleURL.appendingPathComponent("study-sky.png").path)
-              ?? UIImage()
-          )
-          .resizable().scaledToFill().frame(width: g.size.width, height: g.size.height).clipped()
-          .overlay(
-            LinearGradient(
-              colors: [Color.white.opacity(0.77), Color.white.opacity(0.15)], startPoint: .leading,
-              endPoint: .trailing))
-        }
-      }.clipShape(RoundedRectangle(cornerRadius: 25))
+        tr("\(finished) of \(c.sessions.count) lessons", "已完成 \(finished) / \(c.sessions.count) 课")
+      )
+      .font(.footnote).foregroundStyle(.secondary)
+    }
     if c.pending != nil { PendingAnswer() }
     if let r = c.queue.filter({ !$0.paused }).sorted(by: {
       max(Day.date($0.day) ?? clock, $0.earliest) < max(Day.date($1.day) ?? clock, $1.earliest)
@@ -439,7 +506,7 @@ struct CourseOverview: View {
           Text(l.day + " · " + l.task).font(.subheadline)
           if l.id != c.current?.id, let packet = l.packet {
             NavigationLink {
-              LessonArchive(p: packet)
+              LessonArchive(p: packet, photo: PhotoPlate(lesson: l, plan: c.plan))
             } label: {
               Label(packet.title, systemImage: l.finished != nil ? "checkmark.circle" : "book")
                 .frame(minHeight: 44)
@@ -470,8 +537,38 @@ struct CoursePreferences: View {
   var body: some View {
     NavigationStack {
       Form {
+        Section {
+          HStack {
+            VStack(alignment: .leading, spacing: 8) {
+              Text(tr("Usual plan", "常规计划")).font(.subheadline).foregroundStyle(Color.sea)
+              Text(tr("\(c.plan.minutes) min", "\(c.plan.minutes) 分钟")).font(.book(.title2))
+            }
+            Spacer()
+            Image(systemName: "arrow.right")
+            Spacer()
+            VStack(alignment: .leading, spacing: 8) {
+              Text(tr("Today", "今天")).font(.subheadline).foregroundStyle(Color.sea)
+              Text(tr("\(minutes) min", "\(minutes) 分钟")).font(.book(.title2))
+            }
+          }.padding(.vertical, 9)
+        }.listRowBackground(Color.mist)
         Section(tr("Today only", "仅今天")) {
+          let allocation = TimeBudget(
+            minutes, s.due.count, c.due(s.today).count, c.current?.day == s.today ? c.current : nil)
           Stepper(tr("\(minutes) min", "\(minutes) 分钟"), value: $minutes, in: 5...60)
+          Text(
+            tr(
+              "\(allocation.lesson) min lesson · \(allocation.reviews) recalls · \(allocation.cards) word cards",
+              "课程 \(allocation.lesson) 分钟 · 复测 \(allocation.reviews) 条 · 词卡 \(allocation.cards) 张")
+          )
+          .font(.subheadline).foregroundStyle(.secondary)
+          if allocation.extra > 0 {
+            Text(
+              tr(
+                "Starting this lesson may take \(allocation.extra) extra minutes.",
+                "开始本课可能需要额外 \(allocation.extra) 分钟。")
+            ).font(.footnote)
+          }
           TextField(tr("Today’s topic", "临时主题"), text: $topic)
           if c.current?.step == 0, c.current?.packet != nil, c.current?.day == s.today {
             Toggle(
@@ -516,7 +613,10 @@ struct CoursePreferences: View {
         }.disabled(
           topic.count > 300 || interest.count > 300 || focus.count > 60 || s.coachJob != nil
         ).accessibilityIdentifier("save-time")
-      }.navigationTitle(tr("Preferences", "课程偏好")).toolbar { Close() }
+      }.scrollContentBackground(.hidden).background(Color.paper)
+        .navigationTitle(tr("Preferences", "课程偏好")).navigationBarTitleDisplayMode(.inline).toolbar {
+          Close()
+        }
         .onAppear {
           minutes = c.budget(s.today, s.due.count).minutes
           topic = c.specialDay == s.today ? c.topic : ""
@@ -525,5 +625,179 @@ struct CoursePreferences: View {
           auto = c.auto
         }
     }
+  }
+}
+
+struct LessonDays: View {
+  @Binding var days: [Int]
+  @Environment(\.dynamicTypeSize) var size
+  var body: some View {
+    let columns = size.isAccessibilitySize ? 3 : 7
+    LazyVGrid(
+      columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: columns), spacing: 6
+    ) {
+      ForEach([2, 3, 4, 5, 6, 7, 1], id: \.self) { d in
+        let on = days.contains(d)
+        Button {
+          if on { days.removeAll { $0 == d } } else { days.append(d) }
+        } label: {
+          Text(
+            tr(
+              ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"][d - 1],
+              ["日", "一", "二", "三", "四", "五", "六"][d - 1])
+          )
+          .font(.subheadline.weight(.medium)).minimumScaleFactor(0.8)
+          .foregroundStyle(on ? Color.sheet : .ink)
+          .frame(maxWidth: .infinity, minHeight: 44)
+          .background(on ? Color.sea : Color.sheet, in: Circle())
+        }.buttonStyle(.plain).accessibilityAddTraits(on ? .isSelected : [])
+      }
+    }
+  }
+}
+
+struct LessonCalendar: View {
+  let lessons: [SessionPlan], day: String
+  @Environment(\.locale) private var locale
+  @Environment(\.dynamicTypeSize) private var size
+  @State private var offset = 0
+  private func date(_ day: String) -> Date { Day.date(day) ?? Date() }
+  var body: some View {
+    let first = Day.add(
+      day, -((Day.calendar.component(.weekday, from: date(day)) + 5) % 7) + offset * 7)
+    let end = Day.add(first, 6)
+    let marker = first <= day && day <= end ? day : first
+    VStack(spacing: 8) {
+      HStack {
+        Text(date(marker).formatted(.dateTime.month(.wide).year().locale(locale)))
+          .font(.editorial(26, relativeTo: .title2))
+        Spacer()
+        Button {
+          offset -= 1
+        } label: {
+          Image(systemName: "chevron.left").frame(width: 44, height: 44)
+        }
+        .disabled(min(lessons.first?.day ?? day, day) >= first)
+        .accessibilityLabel(tr("Previous week", "上一周"))
+        Button {
+          offset += 1
+        } label: {
+          Image(systemName: "chevron.right").frame(width: 44, height: 44)
+        }
+        .disabled(max(lessons.last?.day ?? day, day) <= end)
+        .accessibilityLabel(tr("Next week", "下一周"))
+      }
+      LazyVGrid(
+        columns: Array(
+          repeating: GridItem(.flexible(), spacing: 4), count: size.isAccessibilitySize ? 3 : 7),
+        spacing: 6
+      ) {
+        ForEach(0..<7, id: \.self) { i in
+          let key = Day.add(first, i)
+          let lesson = lessons.first { $0.day == key }
+          VStack(spacing: 6) {
+            Text(date(key).formatted(.dateTime.weekday(.narrow).locale(locale)))
+              .font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            Text(String(Day.calendar.component(.day, from: date(key))))
+              .font(.subheadline.weight(.medium))
+              .foregroundStyle(day == key ? Color.sheet : .ink)
+              .frame(maxWidth: .infinity, minHeight: 34)
+              .background(
+                day == key ? Color.sea : lesson == nil ? Color.paper : Color.mist, in: Circle())
+          }.accessibilityElement(children: .ignore)
+            .accessibilityLabel(key + " " + (lesson?.task ?? tr("No lesson", "未排课")))
+        }
+      }.padding(12).background(Color.sheet, in: RoundedRectangle(cornerRadius: 18))
+      if offset != 0 {
+        ForEach(lessons.filter { $0.day >= first && $0.day <= end }) { lesson in
+          HStack(alignment: .firstTextBaseline) {
+            Text(lesson.day.suffix(5)).foregroundStyle(Color.sea).monospacedDigit()
+            Text(lesson.task)
+            Spacer()
+          }.font(.subheadline)
+        }
+      }
+    }
+  }
+}
+
+struct CourseCover: View {
+  let photo: PhotoPlate, title: String, caption: String
+  @Environment(\.dynamicTypeSize) private var type
+  var body: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      Text(caption).font(.subheadline.weight(.semibold)).foregroundStyle(Color.sea)
+      Text(title).font(.editorial(title.count > 30 ? 25 : 32, relativeTo: .title))
+        .tracking(-0.45).fixedSize(horizontal: false, vertical: true)
+    }.padding(.trailing, type.isAccessibilitySize ? 0 : 99)
+      .frame(maxWidth: .infinity, minHeight: 124, alignment: .leading).padding(18)
+      .background {
+        photo
+          .overlay(type.isAccessibilitySize ? Color.mist.opacity(0.87) : Color.clear)
+      }
+      .foregroundStyle(Color.ink)
+      .clipShape(RoundedRectangle(cornerRadius: 22))
+  }
+}
+
+struct AdaptationCard: View {
+  @EnvironmentObject var s: Store
+  let course: Course
+  let evidence: Evidence
+  let next: SessionPlan
+  var body: some View {
+    let prepared = next.preparedEarly == true && next.packet != nil
+    VStack(alignment: .leading, spacing: 13) {
+      HStack(spacing: 9) {
+        AgentOrb().frame(width: 28, height: 28)
+        Text(prepared ? tr("Next lesson ready", "下一课已备好") : tr("Next lesson adjusted", "下一课已调整"))
+          .font(.subheadline.weight(.semibold)).foregroundStyle(Color.sea)
+        Spacer()
+        if let date = Day.date(next.day) {
+          Text(date, format: .dateTime.month(.abbreviated).day()).font(.footnote.weight(.medium))
+            .foregroundStyle(.secondary)
+        }
+      }
+      Text(evidence.phrase).font(.editorial(32, relativeTo: .title)).tracking(-0.7).fixedSize(
+        horizontal: false, vertical: true)
+      Text(
+        tr(
+          "Two \(evidence.mode.label.lowercased()) answers needed another try. We’ll practise this expression in a new situation with shorter examples.",
+          "近七天两次\(evidence.mode.label)作答需要重练。下一课会换一个场景，用短句集中练这个表达。")
+      )
+      .lineSpacing(3).font(.subheadline)
+      if let previous = course.lesson(evidence.lesson)?.recipe, previous.count > 1 {
+        HStack(spacing: 12) {
+          Text(tr("\(previous.count) expressions", "\(previous.count) 个表达")).foregroundStyle(
+            .secondary)
+          Image(systemName: "arrow.right").font(.footnote)
+          Text(tr("1 expression", "1 个表达")).bold()
+        }.font(.subheadline).foregroundStyle(Color.sea)
+      }
+      if prepared, let packet = next.packet {
+        Divider()
+        Text(packet.title).font(.book(.title3))
+        Label(
+          tr(
+            "A new listening exercise and a reading, followed by a question for you.",
+            "先听一段新材料，读一篇短文，再试着自己回答。"), systemImage: "waveform"
+        ).font(.subheadline).lineSpacing(3)
+          .fixedSize(horizontal: false, vertical: true)
+      } else if next.packet == nil {
+        Button {
+          s.wakeCourse(manual: true, prepareNext: true)
+        } label: {
+          HStack {
+            Text(tr("Prepare next lesson", "提前备课"))
+            Spacer()
+            Image(systemName: "arrow.right")
+          }
+        }.buttonStyle(Primary(light: true)).disabled(s.coachJob != nil).accessibilityIdentifier(
+          "prepare-next")
+        Text(tr("Uses DeepSeek. Your study dates stay the same.", "使用 DeepSeek，不改变课程日期。")).font(
+          .caption
+        ).foregroundStyle(.secondary)
+      }
+    }.foregroundStyle(Color.ink).panel(.mist).accessibilityElement(children: .contain)
   }
 }

@@ -4,7 +4,7 @@ import SwiftUI
 extension Store {
   func openTutor(_ request: String = "", search: String? = nil) {
     guard agent.status.isEmpty else {
-      activeTab = 3
+      openAgent()
       return
     }
     agent.scope = UUID()
@@ -13,7 +13,7 @@ extension Store {
     agent.keywords = search ?? ""
     agent.shareReviews = false
     agent.input = request
-    activeTab = 3
+    openAgent()
   }
 }
 struct TutorBar: View {
@@ -25,22 +25,21 @@ struct TutorBar: View {
       s.openTutor(request)
     } label: {
       HStack(spacing: 12) {
-        Image(systemName: "sparkles").font(.title3).foregroundStyle(Color.navy).frame(
-          width: 40, height: 40
-        ).background(Color.leaf, in: Circle())
+        AgentOrb().frame(width: 42, height: 42).accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 3) {
-          Text(label).font(.subheadline.weight(.semibold))
+          Text(label).font(.headline)
           Text(
             s.data.plan.interest.isEmpty
-              ? tr("Ask your learning Agent", "告诉你的学习 Agent")
+              ? tr("Ask Ink", "问 Ink")
               : s.data.plan.level + "   ·   " + s.data.plan.interest
           ).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
         }
         Spacer(minLength: 4)
-        Image(systemName: "arrow.up.right").font(.body.bold()).foregroundStyle(Color.sea).frame(
+        Image(systemName: "chevron.right").font(.subheadline).foregroundStyle(Color.sea).frame(
           width: 32, height: 32)
-      }.padding(12).foregroundStyle(Color.ink).multilineTextAlignment(.leading).background(
-        Color.sheet, in: RoundedRectangle(cornerRadius: 22))
+      }.padding(.horizontal, 15).padding(.vertical, 14).foregroundStyle(Color.ink)
+        .multilineTextAlignment(.leading).background(
+          Color.mist, in: RoundedRectangle(cornerRadius: 19))
     }.buttonStyle(.plain).accessibilityIdentifier("ask-tutor")
   }
 }
@@ -49,7 +48,7 @@ struct LessonQueue: View {
   var body: some View {
     if !s.encountered.isEmpty {
       Button {
-        s.startRound(s.encountered)
+        s.startRound(Array(s.encountered.prefix(s.newSlots)))
       } label: {
         Line(
           icon: "bookmark.fill",
@@ -57,7 +56,7 @@ struct LessonQueue: View {
             "From your lessons · \(s.encountered.count)", "读听和纠错待练 · \(s.encountered.count)"),
           detail: s.encountered.prefix(4).map { $0.item.title }.joined(separator: "  ·  ")
         ).panel(.apricot)
-      }.buttonStyle(.plain).accessibilityIdentifier("encountered")
+      }.buttonStyle(.plain).disabled(s.newSlots == 0).accessibilityIdentifier("encountered")
     }
     if let drill = s.learner.drills.first {
       DrillLink(drill: drill)
@@ -93,6 +92,7 @@ struct DrillView: View {
   @Environment(\.scenePhase) var phase
   @StateObject var note = VoiceNote()
   @State var text = ""
+  @FocusState private var typing: Bool
 
   @State var pending: Task<Void, Never>?
   @State var error = ""
@@ -103,8 +103,12 @@ struct DrillView: View {
         let retest = d.nextDate.map { $0 <= s.today } == true && !d.passed
         let question = retest ? d.next : (d.history?.last?.cue ?? d.cue)
         VStack(alignment: .leading, spacing: 16) {
-          Text(retest ? tr("A different situation", "换一个场景") : d.topic).font(.book(.largeTitle))
+          SpeakingScene(
+            photo: PhotoPlate(topic: d.topic, context: question),
+            tag: retest ? tr("New situation", "换场景复测") : tr("Speaking", "口语"))
+          Text(d.topic).font(.editorial(30, relativeTo: .title))
           Text(tr("Fictional practice · AI-generated", "模拟练习 · 由 AI 生成")).font(.caption)
+            .foregroundStyle(.secondary)
           Button {
             audio.play(question)
           } label: {
@@ -121,11 +125,9 @@ struct DrillView: View {
                 note.start()
               }
             } label: {
-              Label(
-                note.recording
-                  ? tr("Stop recording", "停止录音") : tr("Answer by voice · 45 sec", "开口回答 · 最长 45 秒"),
-                systemImage: "mic.fill")
-            }.buttonStyle(Primary(light: true)).disabled(note.working || pending != nil)
+              RecordPrompt(note: note)
+            }.buttonStyle(.plain).accessibilityIdentifier("drill-record").disabled(
+              note.working || pending != nil)
             if note.working { ProgressView() }
             if note.clip != nil {
               HStack {
@@ -139,7 +141,7 @@ struct DrillView: View {
             }
             if !note.message.isEmpty { Text(note.message).font(.footnote) }
             TextField(tr("Type or check transcript", "打字或核对转写"), text: $text, axis: .vertical)
-              .lineLimit(3...8).panel().accessibilityIdentifier("drill-answer")
+              .focused($typing).lineLimit(3...8).panel().accessibilityIdentifier("drill-answer")
             if !error.isEmpty { Text(error).panel(.butter) }
             if pending != nil {
               Button(tr("Stop", "停止")) {
@@ -158,8 +160,8 @@ struct DrillView: View {
               ).font(.footnote)
             }
           } else if let a = d.feedback {
-            Text((d.mode?.label ?? "") + " · " + (d.response ?? "")).font(.headline)
-            Text(a.suggestion + "\n" + a.reason).panel(.lilac)
+            SpeakingComparison(
+              mode: d.mode?.label ?? tr("Your answer", "你的回答"), answer: d.response ?? "", advice: a)
             if (d.history?.count ?? 0) < 2 && d.example.key != a.suggestion.key {
               Text(d.example).panel()
             }
@@ -190,6 +192,12 @@ struct DrillView: View {
         }.padding(20)
       }
     }.scrollDismissesKeyboard(.interactively).canvas().toolbar(.hidden, for: .tabBar)
+      .toolbar {
+        ToolbarItemGroup(placement: .keyboard) {
+          Spacer()
+          Button(tr("Done", "完成")) { typing = false }
+        }
+      }
       .onChange(of: note.transcript) { _, t in if !t.isEmpty { text = t } }
       .onDisappear {
         pending?.cancel()
@@ -203,6 +211,7 @@ struct DrillView: View {
     { _ in if note.recording { note.reset() } }
   }
   func submit(_ d: Situation, _ question: String, _ retest: Bool) {
+    typing = false
     let answer = text.clean
     let mode = VoiceNote.mode(answer, note.transcript)
     let date = s.today
@@ -252,20 +261,20 @@ struct StudyDesk: View {
   @FocusState.Binding var focused: Bool
   var body: some View {
     VStack(alignment: .leading, spacing: 12) {
-      HStack {
-        Label(tr("Your focus", "当前重点"), systemImage: "scope").font(.headline)
-        Spacer()
-        Text(s.data.plan.level).font(.headline).padding(.horizontal, 12).padding(.vertical, 6)
-          .background(Color.sheet, in: Capsule())
-      }
-      Text(
+      let topic =
         s.data.plan.interest.clean.isEmpty
-          ? (s.dailySource.isEmpty ? tr("Everyday English", "日常英语") : s.sourceCaption)
-          : s.data.plan.interest
-      ).font(.book(.title))
-      Text(s.todayReceipt).font(.subheadline).lineSpacing(4)
-    }.panel(.lilac)
-    Text(tr("What should we change?", "想调整什么？")).font(.book())
+        ? (s.dailySource.isEmpty ? tr("Everyday English", "日常英语") : s.sourceCaption)
+        : s.data.plan.interest
+      VStack(alignment: .leading, spacing: 9) {
+        Text(tr("Your focus", "当前重点") + "   ·   " + s.data.plan.level)
+          .font(.subheadline.weight(.medium)).foregroundStyle(Color.sea)
+        Text(topic).font(.editorial(27, relativeTo: .title2))
+      }.frame(maxWidth: .infinity, alignment: .leading).padding(.trailing, 80).padding(18)
+        .frame(minHeight: 112).background { PhotoPlate(topic: topic, context: "", softened: true) }
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+      Text(s.todayReceipt).font(.subheadline).lineSpacing(3).foregroundStyle(.secondary)
+    }
+    Text(tr("What should we change?", "想调整什么？")).font(.book(.title2))
     let examples = [
       (
         "flag.checkered", tr("Switch my vocabulary", "换一组新词"),
@@ -293,51 +302,78 @@ struct StudyDesk: View {
           + (s.data.plan.interest.isEmpty ? tr("the Lakers", "湖人") : s.data.plan.interest)
       ),
     ]
-    ForEach(examples.indices, id: \.self) { i in
-      Button {
-        session.input = examples[i].2
-        session.search = i == 4
-        session.keywords = ""
-        focused = true
-      } label: {
-        HStack(spacing: 12) {
-          Image(systemName: examples[i].0).font(.title3).frame(width: 44, height: 44).background(
-            [Color.apricot, .lilac, .butter, .mist, .foam][i],
-            in: RoundedRectangle(cornerRadius: 14))
-          Text(examples[i].1).font(.headline)
-          Spacer()
-          Image(systemName: "arrow.up.left")
-        }.multilineTextAlignment(.leading).foregroundStyle(Color.ink).frame(minHeight: 48)
-          .contentShape(Rectangle())
-      }.buttonStyle(.plain).accessibilityIdentifier("idea-\(i)")
-    }
+    VStack(spacing: 9) {
+      ForEach(examples.indices, id: \.self) { i in
+        if i > 0 { Divider() }
+        Button {
+          session.input = examples[i].2
+          session.search = false
+          session.keywords = ""
+          focused = true
+        } label: {
+          HStack(spacing: 12) {
+            Image(systemName: examples[i].0).font(.title3).frame(width: 44, height: 44).background(
+              [Color.apricot, .lilac, .butter, .mist, .foam][i],
+              in: RoundedRectangle(cornerRadius: 14))
+            Text(examples[i].1).font(.headline)
+            Spacer()
+            Image(systemName: "arrow.up.left")
+          }.multilineTextAlignment(.leading).foregroundStyle(Color.ink).frame(minHeight: 48)
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("idea-\(i)")
+      }
+    }.panel()
   }
 }
 struct WordProgress: View {
   @EnvironmentObject var s: Store
   let entry: DictionaryEntry, sentence: String
+  @State private var confirmQueue = false
   var body: some View {
     let id = s.terms[entry.word.key] ?? ""
     let known = s.learner.known.contains(id)
     let added = s.learner.encountered.contains(id)
     let trained = s.first[id] != nil
-    HStack {
-      Label(
-        trained
-          ? (s.weakIDs.contains(id) ? tr("Learning", "学习中") : tr("Studied", "已学"))
-          : known ? tr("Known", "已认识") : added ? tr("Queued for review", "已加入待练") : tr("New", "新词"),
-        systemImage: known ? "checkmark.circle" : "bookmark")
-      Spacer()
-      if !trained {
-        if !added && !known {
-          Button(tr("Practise", "加入待练")) { s.markWord(entry, sentence: sentence, known: false) }
-            .frame(minHeight: 44)
+    VStack(spacing: 6) {
+      if trained {
+        Label(s.weakIDs.contains(id) ? tr("Learning", "学习中") : tr("Studied", "已学"),
+              systemImage: "checkmark.circle").frame(minHeight: 44)
+      } else if added {
+        HStack {
+          Label(tr("Queued", "已加入待复习"), systemImage: "checkmark.circle.fill")
+          Spacer()
+          Button(tr("Undo", "撤销")) { s.unqueue(id) }
+            .padding(.horizontal, 16).frame(minHeight: 44).background(Color.sheet, in: Capsule())
+            .accessibilityIdentifier("undo-practice")
         }
-        Button(known ? tr("Practise", "加入复习") : tr("I know it", "我认识")) {
-          s.markWord(entry, sentence: sentence, known: !known)
-        }.frame(minHeight: 44).accessibilityIdentifier("word-status")
+        Text(s.schedule.cards.contains { $0.item.id == id }
+          ? tr("In your next new words. Your daily goal stays the same.", "已排进接下来的新词，今日总量不变。")
+          : tr("Saved for a later round of new words.", "已留到后续的新词练习。"))
+          .font(.footnote).foregroundStyle(WordField.muted)
+      } else {
+        Text(known ? tr("Already known", "已标记认识") : s.loadSummary)
+          .font(.footnote).foregroundStyle(WordField.muted)
+        HStack(spacing: 10) {
+          if !known {
+            Button(tr("I know it", "我认识")) { s.markWord(entry, sentence: sentence, known: true) }
+              .buttonStyle(Primary(light: true)).accessibilityIdentifier("word-status")
+          }
+          Button {
+            if s.intakeFull { confirmQueue = true }
+            else { s.markWord(entry, sentence: sentence, known: false) }
+          } label: {
+            Label(tr("Add to review", "加入待复习"), systemImage: "plus")
+              .labelStyle(.titleOnly)
+          }.buttonStyle(Primary()).accessibilityIdentifier("add-to-practice")
+        }
       }
-    }.font(.subheadline.bold()).panel(.mist)
+    }.font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+      .frame(maxWidth: .infinity).padding(.horizontal, 20).padding(.vertical, 9)
+      .background(Color.paper)
+      .confirmationDialog(tr("You already have \(s.encountered.count) words waiting.", "已有 \(s.encountered.count) 个词待练。"), isPresented:$confirmQueue, titleVisibility:.visible) {
+        Button(tr("Queue for later", "加入后续练习")) { s.markWord(entry,sentence:sentence,known:false) }
+        Button(tr("Cancel","取消"),role:.cancel) {}
+      } message: {Text(tr("This won’t raise your daily goal. Automatic additions are paused.", "每天总量不变，自动加入已暂停。"))}
   }
 }
 struct FocusDetail: View {
@@ -394,7 +430,7 @@ struct TopicLessons: View {
     if !topic.isEmpty && topic.count <= 120 {
       let enabled = s.learner.watch == topic
       VStack(alignment: .leading, spacing: 8) {
-        Label(topic, systemImage: "globe").font(.headline)
+        Text(topic).font(.headline)
         if enabled {
           if s.feedBusy {
             ProgressView(tr("Making today’s lesson…", "正在制作今天的练习…"))

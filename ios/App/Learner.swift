@@ -45,7 +45,38 @@ struct Selection {
   var cards: [TaskCard], main: Int, other: Int
   var shortage: Int = 0
 }
+struct WordQueueCache {
+  var studiedIDs: Set<String>?
+  var learned: Int?
+  var outstanding: [TaskCard]?
+  var reviews: [TaskCard]?
+  var cards: [TaskCard]?
+}
+
 extension Store {
+  var outstanding: [TaskCard] {
+    if let cached = wordCache.outstanding { return cached }
+    let order = Dictionary((data.mac?.reviewOrder ?? []).enumerated().map { ($1, $0) }, uniquingKeysWith: min)
+    let sorted: [TaskCard] = data.memory.values.filter { $0.due <= today }.sorted {
+      if $0.due != $1.due { return $0.due < $1.due }
+      let left = order[Memory.key($0.item, $0.mode)] ?? Int.max
+      let right = order[Memory.key($1.item, $1.mode)] ?? Int.max
+      if left != right { return left < right }
+      return ($0.rating, $0.item, $0.mode.rawValue) < ($1.rating, $1.item, $1.mode.rawValue)
+    }
+      .compactMap { r in
+        guard let m = index[r.item] else { return nil }
+        return TaskCard(item: m, mode: r.mode.supports(m) ? r.mode : .recall, scheduledMode: r.mode)
+      }
+    wordCache.outstanding = sorted
+    return sorted
+  }
+  var learned: Int {
+    if let cached = wordCache.learned { return cached }
+    let count = first.values.filter { $0 == today }.count
+    wordCache.learned = count
+    return count
+  }
   var learner: LearningState {
     data.learner ?? LearningState(source: Preferences.current.string(forKey: "dailyList") ?? "")
   }
@@ -56,15 +87,87 @@ extension Store {
       return TaskCard(item: m, mode: .meaning)
     }
   }
-  var availableMinutes: Int? { learner.budget(today) }
-  var dailyLimit: Int {
-    guard let m = availableMinutes else { return quota }
+  var availableMinutes: Int? { learner.budget(today) ?? data.plan.profile.time(on:today) }
+  var studiedIDs: Set<String> {
+    if let cached = wordCache.studiedIDs { return cached }
+    let ids = Set(data.attempts.lazy.filter { a in
+      guard a.day == self.today, a.practiceOnly != true else { return false }
+      if let credit = a.macCredit { return credit != .other }
+      return self.data.mac != nil || self.index[a.item]?.isTerm == true
+    }.map(\.item))
+    wordCache.studiedIDs = ids
+    return ids
+  }
+  var wordsDone: Int { studiedIDs.count }
+  var reviewedToday: Int { max(0, wordsDone - learned) }
+  var allWordReviews: [TaskCard] {
+    if let cached = wordCache.reviews { return cached }
+    var seen = studiedIDs
+    let reviews = outstanding.filter { (data.mac != nil || $0.item.isTerm) && seen.insert($0.item.id).inserted }
+    wordCache.reviews = reviews
+    return reviews
+  }
+  var dailyLimit: Int { wordLimit(for: quota, minutes: availableMinutes) }
+  var reviewWords: [TaskCard] {
+    let cards = allWordReviews
+    return Array(cards.prefix(budget(for: quota, minutes: availableMinutes, due: cards.count).reviews))
+  }
+  var deferredReviews: Int { max(0, allWordReviews.count - reviewWords.count) }
+  var due: [TaskCard] { data.mac != nil ? reviewWords : reviewWords + outstanding.filter { !$0.item.isTerm } }
+  var newSlots: Int { budget(for: quota, minutes: availableMinutes, due: 0).fresh }
+  var wordProgress: String {
+    tr("New \(learned)/\(quota) · Reviews \(reviewedToday)/\(data.plan.reviewCap)",
+       "新词 \(learned)/\(quota) · 复习 \(reviewedToday)/\(data.plan.reviewCap)")
+  }
+  var loadSummary: String {
+    let reviews = reviewWords.count, fresh = newSlots, waiting = deferredReviews
+    let text = tr("\(reviews) reviews · \(fresh) new left", "还需复习 \(reviews) 个 · 新学 \(fresh) 个")
+    if waiting > 0 { return text + tr(" · \(waiting) carried over", " · \(waiting) 个顺延") }
+    return text
+  }
+  func wordLimit(for quota: Int, minutes: Int?, plan: Plan? = nil) -> Int {
+    let left = budget(for: quota, minutes: minutes, due: allWordReviews.count, plan: plan)
+    return wordsDone + left.fresh + left.reviews
+  }
+  // Only an explicit time budget can shorten both queues. Reserve time for new words first.
+  private func budget(for quota: Int, minutes: Int?, due: Int, plan: Plan? = nil)
+    -> (fresh: Int, reviews: Int) {
+    let target = plan ?? data.plan
+    let fresh = max(0, min(target.total - first.count, quota - learned))
+    let reviews = max(0, min(due, target.reviewCap - reviewedToday))
+    guard let m = minutes else { return (fresh, reviews) }
     let costly = data.attempts.suffix(20).filter { $0.rating == 1 }.count >= 6
-    let oldAttempts = max(0, data.attempts.filter { $0.day == today }.count - learned)
-    let courseTime = course?.budget(today, due.count)
+    let freshCost = costly ? 90 : 60
+    var previewCourse = course
+    previewCourse?.specialDay = today
+    previewCourse?.minutes = m
+    let courseTime = previewCourse?.budget(today, outstanding.count)
     let reserved = courseTime.map { $0.lesson + 2 * $0.reviews } ?? 0
-    let left = max(0, (m - reserved) * 60 - (due.count + oldAttempts) * 30)
-    return min(quota, max(learned, left / (costly ? 90 : 60)))
+    let left = max(0, (m - reserved) * 60 - reviewedToday * 30 - learned * freshCost)
+    let planned = min(fresh, left / freshCost)
+    return (planned, min(reviews, (left - planned * freshCost) / 30))
+  }
+  var todayCards: [TaskCard] {
+    if let cached = wordCache.cards { return cached }
+    var reviews = reviewWords.prefix(10), fresh = schedule.cards.prefix(10)
+    var cards = [TaskCard]()
+    var reviewNext = reviewedToday <= learned
+    while cards.count < 10 && (!reviews.isEmpty || !fresh.isEmpty) {
+      if fresh.isEmpty || (reviewNext && !reviews.isEmpty) {
+        cards.append(reviews.removeFirst())
+      } else {
+        cards.append(fresh.removeFirst())
+      }
+      reviewNext.toggle()
+    }
+    wordCache.cards = cards
+    return cards
+  }
+  var intakeFull: Bool { encountered.count >= max(1, quota) }
+  func unqueue(_ id: String) {
+    var state = learner
+    state.encountered.removeAll { $0 == id }
+    edit { $0.learner = state }
   }
   func setSource(_ name: String) {
     guard listKeys.contains(name) else { return }
@@ -74,7 +177,24 @@ extension Store {
     edit { $0.learner = state }
   }
   var schedule: Selection {
-    let limit = max(0, min(10, dailyLimit - learned))
+    let limit = min(10,newSlots)
+    if limit == 0 { return Selection(cards:[],main:0,other:0) }
+    let pool = sourceSelection(limit)
+    guard !encountered.isEmpty else {return pool}
+    var seen = Set<String>()
+    var cards = [TaskCard]()
+    if let held = currentWord, held.day == today, let item = index[held.id], first[held.id] == nil,
+      !learner.known.contains(held.id) {
+      seen.insert(item.id)
+      cards.append(TaskCard(item:item,mode:.meaning))
+    }
+    // Personal lookups replace slots in the current plan, never extend it.
+    for card in encountered + pool.cards where cards.count < limit && seen.insert(card.item.id).inserted {
+      cards.append(card)
+    }
+    return Selection(cards:cards,main:cards.count,other:0)
+  }
+  private func sourceSelection(_ limit:Int) -> Selection {
     guard let blend = learner.mix(today) else {
       let cards = Array(newCards(in: learner.source).prefix(limit))
       return Selection(cards: cards, main: cards.count, other: 0)
@@ -147,11 +267,11 @@ extension Store {
   var pace: String {
     let p = data.plan
     let remaining = max(0, data.plan.total - first.count)
-    let postponed = max(0, quota - dailyLimit)
+    let postponed = max(0, quota - learned - newSlots)
     if remaining == 0 { return tr("Vocabulary goal reached", "已完成词汇目标") }
     if !p.end.isEmpty {
       let later = Day.distance(today, p.end)
-      let left = max(0, remaining - max(0, dailyLimit - learned))
+      let left = max(0, remaining - newSlots)
       if later <= 0 && left > 0 {
         return tr("\(left) words beyond the deadline", "截止日后仍剩 \(left) 词")
       }
@@ -161,8 +281,8 @@ extension Store {
       }
       return tr("Target date · ", "目标日期 · ") + p.end
     }
-    let later = max(0, remaining - max(0, dailyLimit - learned))
-    return tr("At \(p.daily)/day · finish ", "按每天 \(p.daily) 个词预计完成 ")
+    let later = max(0, remaining - newSlots)
+    return tr("Estimated finish · ", "预计完成日期为 ")
       + Day.add(today, (later + p.daily - 1) / max(p.daily, 1))
   }
   var sourceEstimate: String? {
@@ -175,7 +295,7 @@ extension Store {
     }.count
     let name = listName(mix.fallback)
     let perDay = quota - (quota * mix.share + 50) / 100
-    let slots = max(0, dailyLimit - learned)
+    let slots = newSlots
     let done = todayWords.filter { main.contains($0.id) }.count
     let count = min(left, max(0, slots - max(0, ((learned + slots) * mix.share + 50) / 100 - done)))
     let remaining = max(0, left - count)
@@ -191,7 +311,7 @@ extension Store {
   var todayReceipt: String {
     let p = data.plan
     let line = tr("Next round · ", "下一轮 · ") + distribution
-    let dueText = tr("Due \(due.count) · Goal \(p.total)", "到期 \(due.count) · 总目标 \(p.total)")
+    let dueText = loadSummary + tr(" · Goal \(p.total)", " · 总目标 \(p.total)")
     return [line, dueText, pace, sourceEstimate].compactMap { $0 }.joined(separator: "\n")
   }
   func markWord(_ e: DictionaryEntry, sentence: String, known: Bool, automatic: Bool = false) {
@@ -200,7 +320,7 @@ extension Store {
     let existing = terms[e.word.key]
     let id = existing ?? UUID().uuidString
     guard !e.word.clean.isEmpty, first[id] == nil,
-      !automatic || (!state.known.contains(id) && !state.encountered.contains(id))
+      !automatic || (!intakeFull && newSlots > encountered.count && !state.known.contains(id) && !state.encountered.contains(id))
     else { return }
     if existing == nil {
       let m = Material(
@@ -257,19 +377,18 @@ extension Store {
         c.specialDay = today
         c.minutes = minutes
       }
-      c.plan.interest = a.plan.interest
-      c.plan.level = a.plan.level
+      if a.plan.interest != data.plan.interest { c.plan.interest = a.plan.interest }
+      if data.plan.level != a.plan.level { c.plan.level = a.plan.level }
       a.course = c
     }
     if let record { a.messages.append(record) }
     if fromAgent {
-      if let i = a.messages.indices.last, a.messages[i].user == false, a.messages[i].tools != nil {
-        a.messages.removeLast()
-      }
+      let draft = a.messages.last.flatMap { !$0.user && $0.tools != nil ? $0 : nil }
+      if draft != nil { a.messages.removeLast() }
       a.messages.append(
         Message(
-          user: false, text: tr("Applied · ", "已应用 · ") + op.notice.joined(separator: "\n"),
-          localOnly: true, tools: op.operations))
+          user: false, text: op.notice.joined(separator: "\n"), sources: draft?.sources,
+          localOnly: true, tools: draft?.tools ?? op.operations))
     }
     a.lastApplied = batch.id
     a.pending = nil
@@ -277,8 +396,8 @@ extension Store {
   }
   func syncProfile(_ a: inout Archive) {
     if var c = a.course {
-      c.plan.level = a.plan.level
-      c.plan.interest = a.plan.interest
+      if data.plan.level != a.plan.level { c.plan.level = a.plan.level }
+      if a.plan.interest != data.plan.interest { c.plan.interest = a.plan.interest }
       a.course = c
     }
   }
@@ -343,6 +462,9 @@ extension Store {
 }
 extension Store {
   func prepareDailyMaterials() {
+    prepareTranslations()
+    prepareWordPhotos()
+    prepareLessonPhotos()
     let day = today
     Task {
       await coachJob?.value

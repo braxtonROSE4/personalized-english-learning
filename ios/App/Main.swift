@@ -12,22 +12,32 @@ extension Color {
           blue: CGFloat(n & 255) / 255, alpha: 1)
       })
   }
-  static let paper = adaptive(0xf7f5ef, 0x101d28), sheet = adaptive(0xfffefa, 0x1b2c3b),
-    ink = adaptive(0x20211f, 0xf6f2eb), sea = adaptive(0x0b4f7c, 0x9edafb),
+  static let paper = adaptive(0xf5f4ef, 0x101d28), sheet = adaptive(0xfffefa, 0x1b2c3b),
+    ink = adaptive(0x242321, 0xf6f2eb), sea = adaptive(0x335e7b, 0x9edafb),
     butter = adaptive(0xf9edc8, 0x493921), foam = adaptive(0xdceef4, 0x214761),
-    navy = adaptive(0x143d52, 0x143d52), leaf = adaptive(0xcae19d, 0xcae19d),
+    navy = adaptive(0x143d52, 0x143d52), leaf = adaptive(0xd8edae, 0xd8edae),
     apricot = adaptive(0xf9e5c3, 0x483828), lilac = adaptive(0xe9e3f6, 0x39314b),
     mist = adaptive(0xe0f1fa, 0x214057)
 }
 extension Font {
   static func book(_ style: Font.TextStyle = .title2) -> Font {
-    .system(style, design: .serif, weight: .semibold)
+    let size: CGFloat =
+      switch style {
+      case .largeTitle: 36
+      case .title: 30
+      case .title2: 24
+      case .title3: 22
+      case .headline: 19
+      case .caption, .footnote: 15
+      default: 20
+      }
+    return .custom("PracticeEditorial430", size: size, relativeTo: style)
   }
 }
 extension View {
   func panel(_ color: Color = .sheet) -> some View {
     padding(18).frame(maxWidth: .infinity, alignment: .leading).background(
-      color, in: RoundedRectangle(cornerRadius: 21))
+      color, in: RoundedRectangle(cornerRadius: 19))
   }
   func canvas() -> some View {
     frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.paper.ignoresSafeArea())
@@ -40,32 +50,78 @@ struct Primary: ButtonStyle {
   var light = false
   @Environment(\.isEnabled) var enabled
   func makeBody(configuration: Configuration) -> some View {
-    configuration.label.font(.headline).multilineTextAlignment(.center).padding(.horizontal, 14)
-      .padding(.vertical, 12).frame(maxWidth: .infinity, minHeight: 50).foregroundStyle(
-        light ? Color.sea : .navy
-      ).background(light ? Color.sheet : Color.leaf, in: RoundedRectangle(cornerRadius: 16))
-      .opacity(
-        enabled ? (configuration.isPressed ? 0.72 : 1) : 0.45)
+    configuration.label.font(.body.weight(.semibold)).multilineTextAlignment(.center).padding(
+      .horizontal, 14
+    )
+    .padding(.vertical, 12).frame(maxWidth: .infinity, minHeight: 50).foregroundStyle(
+      light ? Color.ink : Color(red: 0.16, green: 0.23, blue: 0.13)
+    ).background(light ? Color.sheet : Color.leaf, in: Capsule())
+    .opacity(
+      enabled ? (configuration.isPressed ? 0.72 : 1) : 0.45)
   }
 }
+private enum StudyHeightKey: EnvironmentKey {
+  static let defaultValue: CGFloat = 0
+}
+extension EnvironmentValues {
+  var studyHeight: CGFloat {
+    get { self[StudyHeightKey.self] }
+    set { self[StudyHeightKey.self] = newValue }
+  }
+}
+struct LearningScroll<Header: View, Content: View>: View {
+  @Environment(\.dynamicTypeSize) private var type
+  @ViewBuilder let header: () -> Header
+  @ViewBuilder let content: () -> Content
+
+  private var bar: some View {
+    header().padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 12).background(Color.paper)
+  }
+  var body: some View {
+    VStack(spacing: 0) {
+      if !type.isAccessibilitySize { bar }
+      GeometryReader { viewport in
+        ScrollView {
+          if type.isAccessibilitySize { bar }
+          content().environment(\.studyHeight, type.isAccessibilitySize ? 0 : viewport.size.height)
+        }.frame(width: viewport.size.width, height: viewport.size.height).clipped()
+      }
+    }
+  }
+}
+
 struct PageHeader<T: View>: View {
+  @EnvironmentObject private var s: Store
+  @Environment(\.dynamicTypeSize) private var type
   let title: String, caption: String
+  let shelf: ShelfFocus
   @ViewBuilder let tools: () -> T
-  init(_ title: String, _ caption: String, @ViewBuilder tools: @escaping () -> T) {
+  init(
+    _ title: String, _ caption: String, shelf: ShelfFocus = .all,
+    @ViewBuilder tools: @escaping () -> T
+  ) {
     self.title = title
     self.caption = caption
+    self.shelf = shelf
     self.tools = tools
   }
   var body: some View {
-    HStack(alignment: .center) {
-      VStack(alignment: .leading, spacing: 6) {
-        Text(caption.uppercased()).tracking(1.2).font(.caption.weight(.semibold)).foregroundStyle(
-          Color.sea)
-        Text(title).font(.book(.largeTitle)).foregroundStyle(Color.ink)
+    let layout =
+      type.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+      : AnyLayout(HStackLayout(spacing: 4))
+    layout {
+      VStack(alignment: .leading, spacing: 5) {
+        Text(title).font(.system(.title, design: .default, weight: .semibold)).tracking(-1.1)
+          .foregroundStyle(Color.ink)
+          .lineLimit(type.isAccessibilitySize ? nil : 1).minimumScaleFactor(0.65)
+          .accessibilityAddTraits(.isHeader)
+      }.frame(maxWidth: .infinity, alignment: .leading)
+      HStack(spacing: 8) {
+        tools()
+        InkAgentButton(shelf: shelf)
       }
-      Spacer(minLength: 6)
-      tools()
-    }.padding(.top, 10)
+    }
   }
 }
 struct Line: View {
@@ -89,7 +145,7 @@ struct SectionTitle: View {
   let text: String
   init(_ text: String) { self.text = text }
   var body: some View {
-    Text(text).font(.book()).foregroundStyle(Color.ink).frame(
+    Text(text).font(.title3.weight(.semibold)).tracking(-0.55).foregroundStyle(Color.ink).frame(
       maxWidth: .infinity, alignment: .leading
     ).padding(.top, 5)
   }
@@ -118,6 +174,7 @@ struct ErrorPresenter: ViewModifier {
   @AppStorage("language", store: Preferences.current) var language = "en"
   @Environment(\.scenePhase) var phase
   init() {
+    Font.registerEditorial()
     VoiceNote.clearOrphans()
     #if DEBUG
       if ProcessInfo.processInfo.arguments.contains("-ui-testing") {
@@ -146,16 +203,32 @@ struct ErrorPresenter: ViewModifier {
       }.environmentObject(store).environmentObject(audio).tint(Color.sea)
         .environment(\.locale, Locale(identifier: language == "zh" ? "zh-Hans" : "en_US"))
         .task {
+          do { try CardService.provision() }
+          catch { store.error = tr("Could not connect the picture library.", "未能配置私人图库。") }
           await store.start()
+          if store.ready {
+            store.receiveMacStudy()
+            if let sample = store.index["单词/podium"] {
+              Task { await CardService.shared.verifyConnection(sample) }
+            }
+            await store.drive.resume(store)
+          }
           store.wakeCourse()
           store.prepareDailyMaterials()
+        }
+        .onReceive(Timer.publish(every: 10, on: .main, in: .common).autoconnect()) { _ in
+          if phase == .active && store.activeTab == .vocabulary && !store.showProgress {
+            store.receiveMacStudy()
+          }
         }
         .onChange(of: store.today) { _, _ in
           store.courseDayChanged()
           store.prepareDailyMaterials()
         }
         .onChange(of: phase) { _, v in
+          if store.ready && v != .inactive {store.drive.schedule(now:true)}
           if v == .active {
+            store.receiveMacStudy()
             if store.today != Day.key() {
               store.today = Day.key()
             } else {
@@ -178,23 +251,44 @@ struct ErrorPresenter: ViewModifier {
 struct Root: View {
   @EnvironmentObject var s: Store
   @EnvironmentObject var audio: Speaker
+  private var hidesTabs: Bool { s.presentingAgent || s.round != nil }
   var body: some View {
     TabView(selection: $s.activeTab) {
-      NavigationStack { Home() }.tabItem {
-        Label(tr("Progress", "进度"), systemImage: "chart.bar.fill")
-      }.tag(0)
-      NavigationStack { Practice() }.tabItem {
-        Label(tr("Practice", "练习"), systemImage: "rectangle.stack")
-      }.tag(1)
-      NavigationStack { Shelf() }.tabItem {
-        Label(tr("Library", "书库"), systemImage: "books.vertical")
-      }.tag(2)
-      NavigationStack { Assistant(session: s.agent) }.tabItem {
-        Label("Agent", systemImage: "bubble.left.and.text.bubble.right")
-      }.tag(3)
-    }.onChange(of: s.activeTab) { _, _ in audio.stop() }
-      .fullScreenCover(item: $s.round) { round in Drill(round: round).modifier(ErrorPresenter()) }
-      .modifier(ErrorPresenter())
+      NavigationStack {
+        Home().toolbar(hidesTabs ? .hidden : .automatic, for: .tabBar)
+          .navigationDestination(isPresented: $s.showProgress) { ProgressPage() }
+      }
+        .tabItem {
+          Label(LearningPage.vocabulary.title, systemImage: LearningPage.vocabulary.icon)
+        }.tag(LearningPage.vocabulary)
+      NavigationStack { Practice().toolbar(hidesTabs ? .hidden : .automatic, for: .tabBar) }
+        .tabItem {
+          Label(LearningPage.practice.title, systemImage: LearningPage.practice.icon)
+        }.tag(LearningPage.practice)
+      NavigationStack { LivePractice().toolbar(hidesTabs ? .hidden : .automatic, for: .tabBar) }
+        .tabItem {
+          Label(LearningPage.live.title, systemImage: LearningPage.live.icon)
+        }.tag(LearningPage.live)
+      NavigationStack {
+        Notebook().toolbar(hidesTabs ? .hidden : .automatic, for: .tabBar)
+          .navigationDestination(isPresented: $s.showLibrary) { Shelf() }
+      }.tabItem {
+        Label(LearningPage.notebook.title, systemImage: LearningPage.notebook.icon)
+      }.tag(LearningPage.notebook)
+    }.accessibilityHidden(hidesTabs).tint(Color.ink).onChange(of: s.activeTab) { _, _ in
+      audio.stop()
+    }
+    .fullScreenCover(isPresented: $s.presentingAgent, onDismiss: s.agentDismissed) {
+      NavigationStack { Assistant(session: s.agent) }.interactiveDismissDisabled()
+        .modifier(ErrorPresenter())
+        .fullScreenCover(item: $s.round) { round in Drill(round: round).modifier(ErrorPresenter())
+        }
+        .onAppear { audio.stop() }
+    }
+    .fullScreenCover(
+      item: Binding(get: { s.presentingAgent ? nil : s.round }, set: { s.round = $0 })
+    ) { round in Drill(round: round).modifier(ErrorPresenter()) }
+    .modifier(ErrorPresenter())
   }
 }
 struct History: View {

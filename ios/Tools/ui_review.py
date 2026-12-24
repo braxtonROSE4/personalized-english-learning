@@ -12,6 +12,15 @@ root = Path(__file__).resolve().parents[2]
 q = root / "build" / "UITestRuns"
 q.mkdir(exist_ok=True, parents=True)
 cases = {
+    "cards": ("无图词、有图词和释义", "testWordEvidence"),
+    "engage": ("例句点词、保存原句和复练", "testLookUpAndSave"),
+    "modes": ("四种题型和草稿", "testPracticeTabsAndDrafts"),
+    "select": ("听力查词和返回原句", "testSelectInTranscript"),
+    "voice": ("先听后看和麦克风不可用", "testVoiceFallback"),
+    "round": ("从练习中提问后返回原题", "testInkInRound"),
+    "ink": ("Ink 全屏、返回原页和保留草稿", "testInkReturn"),
+    "tabs": ("四个入口和临时授权", "testGlobalAgent"),
+    "plan": ("时长、词汇比例和每日进度", "testInkEditors"),
     "tools": ("学习 Agent 调整词库、撤销和确认", "testAgentJourney"),
     "journey": ("个人课程全程及次日复测", "both"),
     "guide": ("个人课程、听读、拒绝麦克风和追问", "testCoachJourney"),
@@ -19,12 +28,15 @@ cases = {
     "daily": ("新词、评分、回看及当天练习", "testBackAndDailyPractice"),
     "notebook": ("从收藏再次开始练习", "testNotebookRound"),
     "import": ("修改手机计划后导入 Mac 进度", "testImportAfterPlanEdit"),
-    "timer": ("暂停、计时和设置取消", "testFocusAndCancel"),
+    "words-menu": ("词库菜单和取消设置", "testWordsMenuAndCancel"),
     "audio": ("播放、暂停调速、恢复和停止", "testPlaybackControls"),
     "read": ("查词、听力理解和逐句跟读", "testWalkthrough"),
     "privacy": ("文章引用和独立提问", "testReferenceDismissal"),
     "form": ("键盘输入与回看", "testPreserveInput"),
     "setup": ("首次启动和切换中文", "testSetupAndLanguage"),
+    "photos": ("兴趣选图、课程与听写", "testEditorialTour"),
+    "race": ("车手、车队、四篇阅读和图片来源", "testRaceGallery"),
+    "profile": ("个人资料、自动搜图开关和兴趣变更", "testProfileAndPhotos"),
     "all": ("运行全套离线界面验收", ""),
 }
 paths = {}
@@ -46,6 +58,10 @@ def run(key):
             else [
                 "-only-testing:EnglishUITests",
                 "-skip-testing:EnglishUITests/PracticeUI/testConversation",
+                "-skip-testing:EnglishUITests/PracticeUI/testInkLive",
+                "-skip-testing:EnglishUITests/PracticeUI/testInkExample",
+                "-skip-testing:EnglishUITests/PracticeUI/testSceneWithDeepSeek",
+                "-skip-testing:EnglishUITests/PracticeUI/testLivePhotoJourney",
             ]
         )
         with (q / (name + ".log")).open("w") as log:

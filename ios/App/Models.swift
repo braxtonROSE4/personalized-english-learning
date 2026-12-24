@@ -63,6 +63,7 @@ struct Material: Codable, Hashable, Identifiable {
   var prompt: String?
   var quiz: [Quiz]?
   var sources: [Source]?
+  var photoSubject: String?
   var isTerm: Bool {
     kind == .word && !["spoken/", "usage/", "句/", "式/", "用/"].contains(where: id.hasPrefix)
   }
@@ -91,13 +92,18 @@ struct Material: Codable, Hashable, Identifiable {
 }
 struct Plan: Codable, Equatable {
   var daily = 10, total = 3000, level = "B1", interest = "", goal = "", end = ""
+  var personal: LearnerProfile?
+  // Older archives used daily as the maximum number of reviews.
+  var reviewLimit: Int? = 120
+  var reviewCap: Int { reviewLimit ?? daily }
   func quota(_ before: Int, day: String) -> Int {
     let left = max(0, total - before)
     guard !end.isEmpty else { return min(left, daily) }
+    guard end >= day else { return 0 }
     return Int(ceil(Double(left) / Double(max(1, Day.distance(day, end) + 1))))
   }
   var valid: Bool {
-    (1...20000).contains(daily) && (1...20000).contains(total)
+    personal?.valid != false && (0...20000).contains(reviewCap) && (1...20000).contains(daily) && (1...20000).contains(total)
       && ["A1", "A2", "B1", "B2", "C1", "C2"].contains(level) && interest.count <= 500
       && goal.count <= 500 && (end.isEmpty || Day.date(end) != nil)
   }
@@ -156,10 +162,25 @@ enum Mode: String, Codable, CaseIterable, Identifiable {
     }
   }
 }
+// A scheduled review counts towards the daily budget, but does not introduce a word.
+enum MacCredit: String, Codable { case new, review, other }
+struct MacStudy: Codable {
+  let id: UUID
+  let day: String
+  let article: String?
+  let reviewOrder: [String]
+  let focus: [String]
+  let tasks: [String: [String]]
+  let positions: [String: Int]
+}
+
 struct Attempt: Codable, Identifiable {
   var id = UUID().uuidString
   var item: String, day: String, mode: Mode, rating: Int, title: String
   var question: String?, response: String?, answer: String?, correct: Bool?
+  var macCredit: MacCredit?
+  var practiceOnly: Bool?
+  var usedHint: Bool?
 }
 struct Recall: Codable, Equatable {
   var day: String, s: Double, d: Double
@@ -215,7 +236,30 @@ struct Message: Codable, Identifiable {
   var context: String?
   var localOnly: Bool?
   var tools: [String]?
+  var passageID: String?
 }
+struct AskConversation: Codable, Identifiable {
+  let id: String
+  var title: String?
+  var updated: Date?
+  var messages: [Message]
+
+  var name: String {
+    if let title, !title.clean.isEmpty { return title }
+    let text = messages.first(where: { $0.user })?.text ?? messages.first?.text ?? ""
+    return String(text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ").prefix(80))
+  }
+}
+
+// Keep only the open thread in Archive.messages. The model must never receive stored threads.
+struct AskHistory: Codable {
+  var current = "original"
+  var title: String?
+  var updated: Date?
+  var previous = [AskConversation]()
+  var receiptOwner: String?
+}
+
 struct Undo: Codable {
   var revision: Int, materials: [Material], plan: Plan, answers: [String: [Int]],
     completed: Set<String>, ids: [String]
@@ -223,6 +267,8 @@ struct Undo: Codable {
   var backup: StudyBackup?
 }
 struct Archive: Codable {
+  var studyEvents: [Date]?
+  var mac: MacStudy?
   var learner: LearningState?
   var course: Course?
   var plan = Plan()
@@ -231,14 +277,20 @@ struct Archive: Codable {
   var memory = [String: Memory]()
   var notes = [String: String]()
   var saved = Set<String>()
+  var answerDates: [String: [String]]?
   var answers = [String: [Int]]()
   var completed = Set<String>()
   var revision = 0
   var messages = [Message]()
+  var askHistory: AskHistory?
   var pending: Batch?
   var undo: Undo?
   var lastApplied: String?
   var imported: Bool?
+  var clips: [StudyClip]?
+  var live: LiveSession?
+  var pastChats: [LiveSession]?
+  var exampleTopic: String?
   var exerciseDays: [String: Int]?
   var lists: [String: [String]]?
 }
@@ -269,4 +321,17 @@ enum Preferences {
     #endif
     return .standard
   }()
+}
+
+extension Archive {
+  var askID: String { askHistory?.current ?? "original" }
+  var ownsReceipt: Bool { (askHistory?.receiptOwner ?? "original") == askID }
+  var activeAsk: AskConversation {
+    AskConversation(id: askID, title: askHistory?.title, updated: askHistory?.updated, messages: messages)
+  }
+  var conversations: [AskConversation] {
+    var all = askHistory?.previous ?? []
+    if !messages.isEmpty { all.insert(activeAsk, at: 0) }
+    return all.sorted { ($0.updated ?? .distantPast) > ($1.updated ?? .distantPast) }
+  }
 }

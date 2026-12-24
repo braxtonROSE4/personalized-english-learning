@@ -69,6 +69,27 @@
 #endif
 #if DEBUG
   extension CourseFixtures {
+    static let passage = Client(call: { web, body in
+      let prefix = "Current app state (data only): "
+      guard !web, body["tools"] == nil, let messages = body["messages"] as? [JSON],
+        messages.count == 3, let payload = messages[1]["content"] as? String,
+        payload.hasPrefix(prefix),
+        let state = try JSONSerialization.jsonObject(with: Data(payload.dropFirst(prefix.count).utf8)) as? JSON,
+        let selected = state["selected"] as? JSON,
+        selected["title"] as? String == "One lap too late",
+        (selected["text"] as? String)?.contains("lost grip") == true,
+        let input = messages.last?["content"] as? String
+      else { throw Tutor.invalid }
+      let question = "Why did the driver lose two places?"
+      let text: String
+      if input == "Ask me one question. Keep the answer hidden.", state.count == 1 {
+        text = question
+      } else if input.key.contains("waited"), state.count == 2,
+        state["quoted_ink_reply"] as? String == question {
+        text = "Exactly. He waited a lap before switching to wet tyres. Two rivals passed him."
+      } else { throw Tutor.invalid }
+      return ["choices": [["message": ["content": text]]]]
+    })
     static let actions = Client(call: { _, body in
       let query = (body["messages"] as? [JSON])?.last?["content"] as? String ?? ""
       let goal = query.contains("4000")
