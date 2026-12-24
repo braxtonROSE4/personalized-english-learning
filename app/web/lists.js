@@ -65,11 +65,12 @@ function renderVocabulary(){
    return
  }
  const {due,fresh}=listQueue(list)
- voiceSettings.queue((due.length?due:fresh.length?fresh:list.words).slice(0,10).map(e=>e.word))
+ voiceSettings.queue((due.length+fresh.length?[...due,...fresh]:list.words).slice(0,10).map(e=>e.word))
  const n=list.words.length
- const totals=inChinese()?['已学 '+num(n-fresh.length),'待复习 '+num(due.length),'新词 '+num(fresh.length)]:
-   [num(n-fresh.length)+' studied',num(due.length)+' due',num(fresh.length)+' new']
- const action=due.length?L('Start review'):fresh.length?L('Study new words'):L('Practice again')
+ const waiting=due.length+fresh.length
+ const totals=inChinese()?['已学 '+num(n-fresh.length),'今天可学 '+num(waiting)]:
+   [num(n-fresh.length)+' studied',num(waiting)+' to study']
+ const action=waiting?L('Start'):L('Practice again')
  $('#body').innerHTML=header+'<section class="list-summary"><div class="split"><h2>'+esc(list.name)+'</h2>'+
    btn(L('Delete list'),'vl-delete','quiet',list.id)+'</div><div class="split"><div><b>'+num(n)+'</b> '+((inChinese()?'个词条':n===1?'entry':'entries'))+
    '<small class="list-totals">'+meta(...totals)+'</small></div>'+
@@ -115,7 +116,7 @@ async function listAction(a,v){
  if(a==='vl-page'){listOffset+=Number(v);renderListRows();$('#listSearch').scrollIntoView({block:'center'});return}
  if(a==='vl-study'||a==='vl-one'||a==='vl-spell'){
    const list=currentList(),{due,fresh}=listQueue(list)
-   const items=a==='vl-spell'?list.words:a==='vl-one'?list.words.filter(w=>w.key===v):due.length?due:fresh.length?fresh:list.words
+   const items=a==='vl-spell'?list.words:a==='vl-one'?list.words.filter(w=>w.key===v):due.length+fresh.length?[...due,...fresh]:list.words
    if(items.length){listSession={items,pos:0,dictation:a==='vl-spell'};reset()}
    return
  }

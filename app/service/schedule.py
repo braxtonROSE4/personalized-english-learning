@@ -1,15 +1,35 @@
 """SQLite is authoritative. Existing users can keep their previous report as a mirror."""
-import fcntl
+import fcntl,time
 from collections import defaultdict
 from datetime import date,datetime,timedelta,timezone
 import recall
 
 MODES=('识义','提取','听辨','发音','换景')
-TODAY=datetime.now(timezone(timedelta(hours=8))).date()
+# A study day starts at 4:00 on the Mac's own clock, so practice after midnight belongs to the evening before.
+DAY_START_HOUR=4
+TODAY=None
 REPORT=None
 
+def now():
+    time.tzset() # The service keeps running while the Mac moves to another time zone.
+    return datetime.now(timezone.utc)
+
+def study_date(moment,zone,recorded):
+    """The day that answers, daily limits and the plan belong to. The iPhone app has the same rule."""
+    local=moment.astimezone(zone)
+    day=local.date()
+    if local.hour<DAY_START_HOUR:day-=timedelta(days=1)
+    # Never go back a day after flying west or correcting the clock.
+    # Dates further ahead came from a wrong clock and are left out, whatever else was recorded.
+    tomorrow=day+timedelta(days=1)
+    return tomorrow if str(tomorrow) in recorded else day
+
+def current_day(db):
+    return study_date(now(),None,{row[0] for row in db.execute('select distinct day from attempts')})
+
 def initialize(db,folder,selected):
-    global START,REPORT
+    global START,REPORT,TODAY
+    TODAY=current_day(db)
     with db:
         db.execute('create table if not exists schedule_meta(start text not null)')
         row=db.execute('select start from schedule_meta').fetchone()

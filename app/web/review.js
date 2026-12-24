@@ -1,7 +1,11 @@
 const usageRatings=['I can use it','I needed a hint','I could not use it'], speakingRatings=['I said it on my own','I needed a hint','I could not say it']
 const labelsBySkill={'听写':['I spelled it','I hesitated','I could not spell it'],'句式':usageRatings,'口语表达':speakingRatings,'提取':speakingRatings,'换景':speakingRatings}
+// An answer to a due item is saved to that item and its skill, even when the word needs
+// a different exercise. Otherwise the same item would come back every day.
+const dueAnswer=()=>page==='vocab'&&stage==='due'&&kind==='正式'&&!isFreePractice()&&!studyingList()
 function exerciseSkill(){
  const c=C[key]
+ if(dueAnswer())return mode
  if(c.usageCard||state.line)return '句式'
  if(c.spoken)return '口语表达'
  return ({'Dictation':'听写','Recall':'提取','Dialogue':'提取'}[state.type]||mode||'识义')
@@ -26,7 +30,7 @@ function toggleWord(i){
 function ratingBar(k,skill,formal){
  const labels=labelsBySkill[skill]||levels
  const heading={'听写':L('Could you spell the word?'),'句式':L('How well did you recall the word in this sentence?'),'提取':L('Did you say a full sentence using this word?'),'口语表达':L('How did you answer?'),'换景':L('Could you use it in the new situation?')}[skill]||L('How well do you know this word?')
- const optional=formal&&skill=='句式'&&C[C[k].parent||k]
+ const optional=formal&&skill=='句式'&&(C[k].usageCard||!dueAnswer())&&C[C[k].parent||k]
  return '<div class="assess">'+(optional?optionalWord():'')+'<div class="split"><strong>'+heading+'</strong><small>'+L('Choose a rating to continue')+'</small></div><div class="ratings" data-word="'+esc(k)+'" data-skill="'+esc(skill)+'">'+labels.map((label,i)=>'<button type="button" class="rate r'+i+'" data-do="'+(formal?'grade':'mark')+'" data-v="'+i+'" title="'+L(levels[i])+'"><span>'+(formal?'<span class="key">'+(i+1)+'</span> ':'')+L(label)+'</span><small class="dueHint"></small></button>').join('')+'</div></div>'
 }
 function previewDates(root){

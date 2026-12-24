@@ -112,7 +112,7 @@ const voiceSettings=(()=>{
     let terms=[]
     if(studyingList())terms=listSession.items.slice(listSession.pos,listSession.pos+10).map(x=>x.word)
     else {
-      const items=page==='us'?spokenList.slice(spokenPos):isFreePractice()?drill.keys.slice(drill.pos):daily()[stage]||[]
+      const items=page==='us'?spokenList.slice(spokenPos):isFreePractice()?drill.keys.slice(drill.pos):page==='vocab'?wordQueue().map(x=>x.item):daily()[stage]||[]
       terms=items.slice(0,10).map(id=>C[Array.isArray(id)?id[0]:id]?.w)
     }
     queue([c.w,c.ex?.[0],...(state.type==='Dialogue'?(state.dialog||[]):[]),...terms])

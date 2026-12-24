@@ -5,10 +5,12 @@ const focusTimer=(()=>{
   const valid=n=>Number.isInteger(n)&&n>=1&&n<=1440
   const display=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')
   function restore(){
-    const old=P.clock
+    const old=P.clock, today=old?.date===S.date
+    // A focus period that is still running goes on when a new study day begins.
+    const kept=running?session:0
     minutes=valid(old?.minutes)?old.minutes:30
-    elapsed=old?.date===S.date?Math.max(0,old.elapsed||0):0
-    session=old?.date===S.date?Math.min(elapsed,old.session??elapsed):0
+    elapsed=today?Math.max(0,old.elapsed||0):kept
+    session=today?Math.min(elapsed,old.session??elapsed):kept
     savedAt=elapsed
     anchor=Date.now()
     if(session>=minutes*60)running=false

@@ -151,10 +151,10 @@ const imports=(()=>{
       await send('choosePack',{id})
       activeListId=''
       listSession=null
-      stage=id==='original'?'':'focus'
+      stage=''
       page='vocab'
       freePractice=false
-      await load(stage)
+      await load()
       dialog.close()
     }catch(e){message(e.message)}
     finally{busy=false}

@@ -33,7 +33,7 @@ let C,S,P,K,page='today',stage='focus',state={},key,mode,kind,locked=false,runni
 const opts=['Fill in','Choose','Dictation','Recall','Dialogue']
 const notebooks=['Word notebook','Sentence notebook']
 const num=n=>n.toLocaleString('en-US'),topic=k=>C[k].t
-const send=async(action,x={})=>{let r=JSON.parse(await window.webkit.messageHandlers.practice.postMessage({action,...x}));if(r.error)throw Error(L(r.error));return r.ok}
+const send=async(action,x={})=>{let r=JSON.parse(await window.webkit.messageHandlers.practice.postMessage({action,...x}));if(r.error){if(r.error===staleDay)setTimeout(reopenPlan);throw Error(L(r.error))}return r.ok}
 function error(e){$('#err').innerHTML=esc(e.message||e)+' '+btn(L('Reload'),'refresh','border');locked=false}
 window.onunhandledrejection=e=>error(e.reason)
 window.onerror=m=>error(m)
@@ -248,10 +248,10 @@ function detail(c){
 }
 function guide(){
  const sections=[
-  ['today',[L('In My Progress, choose Edit plan to set a daily review limit, a total word goal and either a daily new-word target or an end date. Choose Vocabulary, Practice or Reading to continue studying. Learning Stats shows your results. Reviews shows what is due.'),
+  ['today',[L('In My Progress, choose Edit plan to set how many words you study each day, your total word goal or an end date. Choose Vocabulary, Practice or Reading to continue studying. Learning Stats and History show your results.'),
     L('Use Previous to revisit up to 200 completed questions. Back to study returns to your current question without changing your score or draft.')]],
-  ['vocab',[L('Review words and sentences, learn new words and see how they work in context.'),
-    L('New words from reading and saved words count toward your daily plan. Reviews have a separate daily limit. You can practice American slang and expressions anytime.'),
+  ['vocab',[L('Work through one daily set of words and sentences, and see how they work in context.'),
+    L('The app mixes new words with words you need to see again. Each word counts once a day. Finished early? Learn more words without changing your goal. You can practice American slang and expressions anytime.'),
     L('Your ratings help set the next review date. Words you forget come back sooner. If you miss a question and get it right later that day, the earlier review date still applies.')]],
   ['practice',[L('Choose an activity in Today’s practice, or use Free practice to pick your own material. In Notebook, select Practice this notebook to start a round with your saved entries.'),
     L('After a gap or choice, rate the whole sentence. The small word buttons are optional. Tap again to cancel. The large buttons submit and advance. The dates show your next scheduled review. Wrong answers and uncertain ratings go to your Notebook.'),
@@ -324,7 +324,7 @@ async function extra(a,v){
     const updated={...record,answers:[...answers(x),Number(v)],date:S.date,answerDates}
     const saved=await send('save',{key:k,val:updated})
     if(saved.recentStudy)P.recentStudy=saved.recentStudy
-    P[k]=updated
+    P[k]=saved.record||updated
     lab()
     $('#questions').scrollIntoView({block:'center'})
   }finally{locked=false}
@@ -387,6 +387,7 @@ function task(){
  let type=graded?mode:kind
  const label=studyingList()?esc(currentList().name):free?((drill.pos+1)+' / '+drill.keys.length):L(stepNames[stage])
  if(type=='句式')type='Fill in'
+ if(type=='选择')type='Choose'
  if(type=='听写')type='Dictation'
  if(c.spoken)type='口语表达'
  if((c.custom||!canGap(key))&&['Fill in','Choose'].includes(type))type=c.custom?'Dictation':'Recall'
@@ -517,11 +518,7 @@ async function handle(a,v){
  }
  if(a==='editWordGoal')return editWordGoal()
  if(a==='progressView')return showProgress(v)
- if(a==='reviewToday'){
-   activeListId=''
-   stage='due'
-   return handle('nav','vocab')
- }
+ if(a==='moreWords')return moreWords()
  if(a=='related'){
    const k=dlg.dataset.k
    await save(k,{...P[k],note:dlg.querySelector('textarea').value.trim()})
@@ -554,11 +551,12 @@ async function handle(a,v){
    if(a==='lesson')stage=''
    if(page==='today'){weekOffset=0;progressView='plan'}
    offset=0
-   if(['read','today','vocab','practice','us'].includes(v)&&reading[0]?.added!==S.date){
+   if(['read','today','vocab','practice','us'].includes(v)&&newestArticle()?.added!==S.date){
      locked=true
      try{
        const fresh=await send('feed')
-       if(fresh.articles[0]?.added===S.date&&fresh.articles[0]?.id!==reading[0]?.id){
+       const next=newestArticle(fresh.articles)
+       if(next?.added===S.date&&next.id!==newestArticle()?.id){
          await timeSave()
          await load()
          if(page==='read'&&a==='lesson'){
@@ -625,7 +623,6 @@ async function checkPhone(){
 }
 window.addEventListener('focus',checkPhone)
 setInterval(checkPhone,15000)
-window.addEventListener('focus',()=>{if(S&&new Date(Date.now()+28800000).toISOString().slice(0,10)!=S.date&&!dlg.open){if(pastDialog.open)pastDialog.close();running=false;load()}})
 document.addEventListener('click',e=>{let b=e.target.closest('[data-do]');if(!b||e.detail>1&&['mark','grade'].includes(b.dataset.do))return;if(b.dataset.do=='mark'){commitRating(b.closest('.ratings').dataset.word,Number(b.dataset.v));return}handle(b.dataset.do,b.dataset.v)})
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id=='check')handle('answer',$('.answer').value)})
 document.addEventListener('input',e=>{if(e.target.id=='search'){search=e.target.value;offset=0;list()}})
@@ -651,7 +648,7 @@ document.addEventListener('keydown',e=>{
    if(b){e.preventDefault();b.click()}
  }
 })
-async function load(initialStage){
+async function load(){
  locked=true;$('#err').textContent=''
  try{
   let res=await send('load')
@@ -669,11 +666,10 @@ async function load(initialStage){
   }else if(!opts.includes(drill.kind))drill=make('Fill in','Focus')
   const firstVisit=res.fresh
   await startCourse()
-  if(initialStage==="focus")stage=initialStage
   focusTimer.restore()
   reset()
   if(firstVisit)imports.welcome()
  }finally{locked=false}
 }
-</script><script src="zh-CN.js"></script><script src="focus.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="assistant.js"></script><script src="word-goal.js"></script><script src="course.js"></script><script src="review.js"></script><script src="lists.js"></script><script src="help.js"></script><script src="reader.js"></script><script>document.addEventListener('DOMContentLoaded',load,{once:true})
+</script><script src="zh-CN.js"></script><script src="focus.js"></script><script src="new-day.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="assistant.js"></script><script src="word-goal.js"></script><script src="course.js"></script><script src="review.js"></script><script src="lists.js"></script><script src="help.js"></script><script src="reader.js"></script><script>document.addEventListener('DOMContentLoaded',load,{once:true})
 </script></body></html>

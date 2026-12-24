@@ -1,7 +1,6 @@
 """Local study service."""
 import sys, os, sqlite3, json, re
 from pathlib import Path
-from datetime import datetime, timezone, timedelta
 os.umask(0o077)
 folder=Path.home()/'Library'/'Application Support'/'SikaiEnglish'
 res=Path(__file__).resolve().parent
@@ -82,6 +81,8 @@ def report():
     return dict(date=today,days=days,studied=studied,o=speaking,
         ocount=len(oral&first.keys()),vocabulary_tested=len(studied_words),activity=activity,
         newWordsToday=[k for k,d in studied_words.items() if d==today],
+        # A paired iPhone keeps its own uppercase attempt ids. The Mac's are lowercase.
+        phoneWords=[k for k, in db.execute("select distinct k from attempts where day=? and id=upper(id) and (source in ('due','q','focus','more','list','pack') or source like 'due/%')",(today,))],
         **recall.snapshot(db,today,cards))
 def put(k,v):
     db.execute('insert or replace into prefs values (?,?)',(k,json.dumps(v,ensure_ascii=False)))
@@ -109,17 +110,21 @@ def study(x):
         mode='句式'
         original=cards[parent]
         newcard=dict(w=answer,ex=[line],t='Sentence patterns',en=original['en'][:1],z=original['z'],parent=parent,usageCard=True,exam='Context',quick=True,src=original['src'],url=original.get('url'),title=original.get('title'),pattern=original.get('pattern'))
-    mark=x['mark']; correct=x.get('correct'); day=x['date']
-    if (k not in cards and not newcard) or mode not in (*m.MODES,'句式','搭配','填空','听写','口语表达'):raise ValueError('Invalid exercise')
+    # An answer counts for the day it is given, even from a page that still shows the day before.
+    mark=x['mark']; correct=x.get('correct'); day=str(m.TODAY)
+    if (k not in cards and not newcard) or mode not in (*m.MODES,'句式','选择','搭配','填空','听写','口语表达'):raise ValueError('Invalid exercise')
     grade={'Familiar':'独立','Unfamiliar':'眼熟','Unknown':'不会'}[mark]
     if correct is False:grade='不会'
     uid=str(uuid.UUID(x['uid']))
     if db.execute('select 1 from attempts where id=?',(uid,)).fetchone():return dict(stats=report(),prefs=prefs())
     p=prefs()
+    # A page that still shows the day before follows its own plan. The stored plan may already be for today.
+    behind=x.get('date')!=day
+    course=x.get('course') if behind else p.get('course')
     # Bonus speaking prompts use practice words outside the formal oral queue.
-    bonus=src=='o' and p.get('course',{}).get('bonusSpeak') and (k not in oral or p.get('builtin','original')!='original')
+    bonus=src=='o' and (course or {}).get('bonusSpeak') and (k not in oral or p.get('builtin','original')!='original')
     official=src in ('due','q','o') and not bonus and k in selected and mode in m.MODES
-    if official:
+    if official and not behind:
         st=report()
         scheduled = (src=='due' and any(row[:2]==[k,mode] for row in st['due']) or
                      src=='q' and mode=='识义' and k in quick
@@ -161,14 +166,15 @@ def study(x):
         if grade!='独立':errors.add(k)
         elif correct is True:errors.discard(k)
         put('errors',sorted(errors))
+        # A page that still shows the day before must not replace today's plan.
         for field in ('drill','course'):
-            if field in x:put(field,x[field])
+            if field in x and not behind:put(field,x[field])
     if official:m.mirror(day,k,mode,grade)
     if newcard:cards[k]=newcard
     return dict(stats=report(),prefs=prefs(),updated=k)
 def call(x):
     action=x['action']
-    today=datetime.now(timezone(timedelta(hours=8))).date()
+    today=m.TODAY=m.current_day(db)
     global cards
     if action in ('previewMaterial','importMaterial'):
         try:
@@ -215,8 +221,8 @@ def call(x):
     if action=='choosePack':
         return study_packs.switch(db,prefs(),x['id'],put,str(today))
     if action=='feed':return feed(folder)
+    if action=='day':return str(today)
     if action=='load':
-        m.TODAY=today
         p=prefs()
         with db:
             for id,v in p.items():
@@ -248,11 +254,9 @@ def call(x):
                     put(k,p[k])
         return dict(cards=cards,quickWords=[k for k in deck if k in quick],prefs=p,stats=st,reading=reading,personalReading=personal,lists=vocabulary_lists,packs=packs,fresh=fresh)
     if action=='preview':return preview(x)
-    if action=='study':
-        if today!=m.TODAY or x.get('date')!=today.isoformat():raise ValueError("It is a new day. Please reload.")
-        return study(x)
+    if action=='study':return study(x)
     if action=='saveWordGoal':
-        if m.TODAY!=today or x.get('date')!=str(today):raise ValueError("It is a new day. Please reload.")
+        if x.get('date')!=str(today):raise ValueError("It is a new day. Please reload.")
         m.validate_goal(x['goal'],today)
         with db:
             db.execute('BEGIN IMMEDIATE')
@@ -278,10 +282,14 @@ def call(x):
             p=prefs()
             answers=record.get('answers',[])
             if len(answers)==len(p.get(k,{}).get('answers',[]))+1:
+                record['date']=str(today)
+                if record.get('answerDates'):record['answerDates'][-1]=str(today)
                 with db:
                     put(k,record)
                     remember(p,dict(article=k[8:],day=record['date'],question=len(answers)-1,choice=answers[-1]))
-                return dict(recentStudy=prefs()['recentStudy'])
+                return dict(recentStudy=prefs()['recentStudy'],record=record)
+        # The page reloads on this error, so a plan that was not saved never looks saved.
+        if k=='course' and x['val'].get('date')!=str(today):raise ValueError("It is a new day. Please reload.")
         if k.startswith('usage/'):x['val']['sentence']=cards[k]
         save(k,x['val'])
         return True

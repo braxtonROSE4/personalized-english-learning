@@ -105,5 +105,6 @@ const articlePlayer = (() => {
     if (page !== 'read' || articleID !== active.article || !article(articleID)) close(true)
     else draw()
   }
-  return {playOrPause,sync}
+  const playing = () => !!active && active.status.state !== 'paused'
+  return {playOrPause,sync,playing}
 })()

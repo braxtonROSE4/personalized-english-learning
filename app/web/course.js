@@ -1,4 +1,4 @@
-const stepNames={due:'Review',focus:'New words',pick:'Choose',fill:'Fill in',spell:'Listen',o:'Speak',read:'Read'}
+const stepNames={due:'Words',focus:'Words',pick:'Choose',fill:'Fill in',spell:'Listen',o:'Speak',read:'Read'}
 const lessonSteps={vocab:['focus','due'],practice:['pick','fill','spell','o']}
 const stepType={focus:'识义',pick:'Choose',fill:'Fill in',spell:'Dictation',o:'提取'}
 const unique=a=>[...new Set(a)]
@@ -7,6 +7,8 @@ let builtins={}
 const activePack=()=>builtins[P.builtin]
 const packNames={general:'General English',ielts:'IELTS',toefl:'TOEFL',ai:'AI and LLMs',original:'Original plan'}
 const todayArticle=()=>article(P.course?.article)
+// Between midnight and 4:00 the feed can already hold the next day's article.
+const newestArticle=(list=reading)=>list.find(a=>a.added<=S.date)
 function canGap(k){
  const c=C[k]
  return c&&!c.spoken&&!c.custom&&c.ex.some(t=>wordRx(c.w).test(t))
@@ -42,11 +44,18 @@ function newWordCandidates(a,limit=Infinity,excluded=new Set()){
 }
 function planWords(plan,goal=wordGoal()){
  const pack=activePack()
- const {reviews,reviewed,remaining,seen}=wordBudget(goal,S)
+ const {extra=0,article:id}=plan
+ let budget=wordBudget(goal,S,extra)
+ let words=newWordCandidates(article(id),budget.remaining,budget.taken)
+ // When the collection runs short, words due again fill the rest of the day.
+ if(words.length<budget.remaining){
+   budget=wordBudget(goal,S,extra,words.length)
+   words=words.slice(0,budget.remaining)
+ }
+ const {reviews,reviewed}=budget
  plan.tasks.due=reviews
  plan.pos.due=0
  plan.before.due=reviewed
- const words=newWordCandidates(article(plan.article),remaining,seen)
  plan.tasks.focus=words
  plan.pos.focus=0
  plan.before.focus=S.newWordsToday.length
@@ -93,6 +102,20 @@ function daily(){
  }
  return result
 }
+// Weave both queues into one, in proportion, so neither arrives as a block.
+function wordQueue(remaining=daily()){
+ const steps=lessonSteps.vocab.map(id=>({id,items:remaining[id],...stageProgress(id,remaining)}))
+ const queue=[]
+ for(let n=steps.reduce((sum,s)=>sum+s.items.length,0);n>0;n--){
+   let next=null
+   for(const s of steps){
+     if(s.at===undefined)s.at=0
+     if(s.at<s.items.length&&(!next||(s.done+s.at)*next.total<(next.done+next.at)*s.total))next=s
+   }
+   queue.push({stage:next.id,item:next.items[next.at++]})
+ }
+ return queue
+}
 function stageProgress(id,remaining){
  const total=P.course.tasks[id].length+(P.course.before[id]||0)
  return {id,total,done:total-remaining[id].length}
@@ -100,14 +123,14 @@ function stageProgress(id,remaining){
 function dailyPlan(remaining){
  const sections=Object.entries(lessonSteps).map(([id,steps])=>{
    const active=steps.map(step=>stageProgress(step,remaining)).filter(s=>s.total>0)
-   // Words shows goal coverage. The dashboard counts each answered question only once.
+   // Count each answered question only once.
    const overlap=steps.filter(n=>n==='o'&&!P.course.bonusSpeak).reduce((sum,n)=>
      sum+Math.max(0,P.course.tasks[n].length-(P.course.pos[n]||0)-remaining[n].length+(P.course.overlap?.[n]||0)),0)
    return {
      id,
      total:active.reduce((sum,s)=>sum+s.total,0)-overlap,
      done:active.reduce((sum,s)=>sum+s.done,0)-overlap,
-     detail:unique(active.map(s=>s.id==='spell'&&inChinese()?'听写':L(stepNames[s.id]))).join(inChinese()?'、':', ')
+     detail:id==='vocab'?L('Meaning, spelling and use'):active.map(s=>s.id==='spell'&&inChinese()?'听写':L(stepNames[s.id])).join(inChinese()?'、':', ')
    }
  })
  const article=todayArticle()
@@ -116,7 +139,7 @@ function dailyPlan(remaining){
 }
 async function startCourse(){
  if(P.course?.date!=S.date||!P.course.tasks){P.course=arrange();spokenList=[];spokenPos=0}
- else if(!todayArticle()?.personal&&reading[0]?.added==S.date&&reading[0].examples&&P.course.article!==reading[0].id){
+ else if(!todayArticle()?.personal&&newestArticle()?.added==S.date&&newestArticle().examples&&P.course.article!==newestArticle().id){
    const fresh=arrange(), p=P.course
    p.article=fresh.article;p.tasks.read=fresh.tasks.read
    p.tasks.us=unique([...p.tasks.us.slice(0,p.pos.us||0),...fresh.tasks.us])
@@ -199,10 +222,9 @@ function studiedExpressions(){
 function today(){
  const pending=daily()
  const plan=dailyPlan(pending)
- const total=plan.reduce((sum,section)=>sum+section.total,0)
- const done=plan.reduce((sum,section)=>sum+section.done,0)
+ const words=wordProgress(pending)
  const next=plan.find(section=>section.done<section.total)
- const percent=total?Math.floor(100*done/total):0
+ const percent=words.total?Math.floor(100*words.done/words.total):0
  const counts=studyActivity()
  const streak=studyStreak(new Set(Object.keys(counts)))
  const {expressions,patterns,total:studied}=studiedExpressions()
@@ -211,24 +233,24 @@ function today(){
    '<div id="studyActivity"></div></section>'+
    '<section class="metric words-total"><h2>'+L('Words Studied')+'</h2><b>'+num(S.vocabulary_tested)+'</b><small>'+(inChinese()?'目标 ':'of ')+num(wordGoal().total)+' '+L('words')+'</small></section>'+
    '<section class="metric expressions-total"><h2>'+L('Expressions &amp; Patterns')+'</h2><b>'+num(studied)+'</b><small>'+details+'</small></section>'
- const action=next?btn(next.done?L('Continue'):L('Start'),'lesson','',next.id):btn(L('View stats'),'progressView','','stats')
+ const action=next?btn(next.done||words.done?L('Continue'):L('Start'),'lesson','',next.id):moreButton('')||btn(L('View stats'),'progressView','','stats')
  const progress='<section class="daily-total"><h2>'+L('Daily Progress')+'</h2>'+
    '<div class="progress-dial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/>'+
    (percent?'<circle class="finished-arc" cx="50" cy="50" r="46" pathLength="100" stroke-dasharray="'+percent+' 100"/>':'')+
    '</svg><b>'+percent+'%</b></div>'+
-   '<span>'+(total?done+' / '+total+(inChinese()?' 题':' questions'):L('No questions today'))+'</span>'+action+'</section>'
+   '<span>'+wordCount(words)+'</span>'+action+'</section>'
  $('#body').innerHTML='<div class="dashboard">'+cards+progress+'</div>'+
    '<div class="progress-views" role="group" aria-label="'+L('My Progress')+'">'+
    btn(L('Today’s Learning Plan'),'progressView','','plan')+
    btn(L('Learning Stats'),'progressView','','stats')+
-   btn(L('Reviews')+(pending.due.length?' <span>'+(inChinese()?'待复习 '+num(pending.due.length):num(pending.due.length)+' due')+'</span>':''),'progressView','','reviews')+
+   btn(L('History'),'progressView','','history')+
    '</div><section id="progressDetails"></section>'
  renderActivity(counts)
  showProgress(progressView,plan)
 }
 let progressView='plan'
 function showProgress(view,plan){
- const views={plan:learningPlan,stats:learningStats,reviews:reviewSchedule}
+ const views={plan:learningPlan,stats:learningStats,history:studyHistory}
  if(!Object.hasOwn(views,view))return
  progressView=view
  const details=$('#progressDetails')
@@ -277,7 +299,7 @@ function learningStats(){
    '<div class="stat-links">'+link('Sentence patterns','showLevel','Sentence patterns')+
    link(pages.us,'nav','us')+link('Missed questions','errors')+'</div></section></div>'
 }
-function reviewSchedule(){
+function studyHistory(){
  const days=Object.keys(S.days).sort().reverse().slice(0,14)
  const rows=days.map(d=>{
    const [total,independent]=S.days[d]
@@ -285,22 +307,21 @@ function reviewSchedule(){
    return '<tr><th scope="row">'+shortDate(d)+'</th><td>'+num(total)+'</td><td>'+num(independent)+'</td>'+
      '<td><div class="review-rate">'+track(independent,total)+'<span>'+rate+'%</span></div></td></tr>'
  }).join('')
- const due=daily().due.length
  const history=days.length?'<table><thead><tr><th scope="col">'+L('Date')+'</th><th scope="col">'+L('Formal answers')+'</th><th scope="col">'+L('Independent')+'</th><th scope="col">'+L('Independent %')+'</th></tr></thead><tbody>'+rows+'</tbody></table>':
    '<p class="small">'+L('Your results will appear here after your first formal answer.')+'</p>'
- return '<div class="review-summary"><div><h2>'+(due?(inChinese()?'今天有 '+num(due)+' 项待复习':num(due)+(due===1?' review':' reviews')+' due today'):L('No reviews due today'))+'</h2>'+
-   (S.upcoming?'<small>'+L('Next review')+' '+shortDate(S.upcoming)+'</small>':'')+'</div>'+
-   (due?btn(L('Start review'),'reviewToday','solid'):btn(L('View missed questions'),'errors','border'))+'</div>'+
-   '<div class="review-history"><div class="history-title"><h2>'+L('Review history')+'</h2><small>'+L('The last 14 study days. Independent answers use no hints.')+'</small></div>'+history+'</div>'
+ return '<div class="review-history"><div class="history-title"><div><h2>'+L('Study history')+'</h2><small>'+L('The last 14 study days. Independent answers use no hints.')+'</small></div>'+
+   btn(L('View missed questions'),'errors','border')+'</div>'+history+'</div>'
 }
 function lesson(header=''){
  const remaining=daily()
  const steps=lessonSteps[page]
+ const queue=page==='vocab'?wordQueue(remaining):null
  const available=steps.filter(id=>remaining[id].length)
  const group=id=>steps.filter(s=>stepNames[s]===stepNames[id])
  // Inside a shared tab, start with the first step that still has questions.
  if(stage)stage=group(stage).find(id=>remaining[id].length)||stage
  if(!available.includes(stage))stage=available[0]
+ if(queue)stage=queue[0]?.stage
  const tabs=unique(steps.map(id=>stepNames[id])).map(name=>{
    const ids=steps.filter(id=>stepNames[id]===name)
    const parts=ids.map(id=>stageProgress(id,remaining))
@@ -316,11 +337,14 @@ function lesson(header=''){
    return '<button data-do="stage" data-v="'+target+'" class="'+style+'" '+(complete?'disabled':'')+'>'+
      (name==='Listen'&&inChinese()?'听写':L(name))+' <small>'+done+'/'+total+'</small></button>'
  }).join('')
- $('#body').innerHTML=header+'<div class="journey" role="group" aria-label="'+L(pages[page])+'">'+tabs+'</div><div id="exercise"></div>'
+ const words=queue&&wordProgress(remaining)
+ const steer=queue?(words.total?'<div class="list-round"><small>'+wordCount(words)+'</small>'+track(words.done,words.total)+'</div>':''):
+   '<div class="journey" role="group" aria-label="'+L(pages[page])+'">'+tabs+'</div>'
+ $('#body').innerHTML=header+steer+'<div id="exercise"></div>'
  if(!stage){
    const next=dailyPlan(remaining).find(section=>section.done<section.total)
    const action=next?btn(L('Go to')+' '+L(pages[next.id]),'lesson','solid',next.id):btn(L('Back to')+' '+L(pages.today),'continue','solid')
-   $('#exercise').innerHTML='<div class="panel"><h2>'+L(pages[page])+' '+L('complete for today')+'</h2><div class="buttons">'+action+'</div></div>'
+   $('#exercise').innerHTML='<div class="panel"><h2>'+L(pages[page])+' '+L('complete for today')+'</h2><div class="buttons">'+action+(queue?moreButton():'')+'</div></div>'
    return
  }
  const item=remaining[stage][0]
@@ -345,7 +369,7 @@ function formGap(c){
  let lines=c.ex.filter(l=>wordRx(c.w).test(l))
  let line=lines[kind=='Fill in'&&lines.length>1?1:0]
  if(!line)return ['<span class="blank">　</span>',c.w]
- state.line=line
+ if(!dueAnswer())state.line=line
  let pieces=line.split(wordRx(c.w))
  return [pieces.map(esc).join('<span class="blank">　</span>'),c.w]
 }
@@ -418,6 +442,12 @@ async function commitRating(k,index,origin){
  }
  x.course=plan
  const res=await send('study',x)
+ // The answer was given after 4:00 and is saved under the new day. Load that day's plan.
+ if(res.stats.date!==x.date){
+   if(modal)dlg.close()
+   await load()
+   return
+ }
  S=res.stats;P=res.prefs
  if(P[res.updated]?.sentence){C[res.updated]=P[res.updated].sentence;if(!K.includes(res.updated))K.push(res.updated)}
  if(modal)dlg.close()
@@ -458,9 +488,11 @@ function notebookBar(){
 }
 async function recordMiss(){
  const c=C[key]
- const x={uid:uid(),k:key,date:S.date,mode:c.usageCard?'句式':'听写',source:'miss',mark:'Unknown',correct:false,guess:String(state.guess||'').slice(0,500)}
+ const x={uid:uid(),k:key,date:S.date,mode:dueAnswer()?mode:c.usageCard?'句式':'听写',source:'miss',mark:'Unknown',correct:false,guess:String(state.guess||'').slice(0,500)}
  if(state.line&&!c.usageCard)x.sentence={line:state.line,answer:state.answer}
  const res=await send('study',x)
+ // A new day began. The learner still rates this exercise, and that rating loads the new plan.
+ if(res.stats.date!==x.date)return
  S=res.stats;P=res.prefs
  if(P[res.updated]?.sentence){C[res.updated]=P[res.updated].sentence;if(!K.includes(res.updated))K.push(res.updated)}
 }
