@@ -1,9 +1,8 @@
-// Steps that share a name share one tab. focus (words from today's article and saved words) comes before q (the word list) inside New words.
-const stepNames={due:'Review',q:'New words',focus:'New words',pick:'Choose',fill:'Fill in',spell:'Listen',o:'Speak',read:'Read'}
-const lessonSteps={vocab:['due','focus','q'],practice:['pick','fill','spell','o']}
-const stepType={q:'识义',focus:'识义',pick:'Choose',fill:'Fill in',spell:'Dictation',o:'提取'}
+const stepNames={due:'Review',focus:'New words',pick:'Choose',fill:'Fill in',spell:'Listen',o:'Speak',read:'Read'}
+const lessonSteps={vocab:['focus','due'],practice:['pick','fill','spell','o']}
+const stepType={focus:'识义',pick:'Choose',fill:'Fill in',spell:'Dictation',o:'提取'}
 const unique=a=>[...new Set(a)]
-const vocabularyGoal=()=>P.target===20000?20000:15000
+let quickWords
 let builtins={}
 const activePack=()=>builtins[P.builtin]
 const packNames={general:'General English',ielts:'IELTS',toefl:'TOEFL',ai:'AI and LLMs',original:'Original plan'}
@@ -18,29 +17,51 @@ const sets=()=>Object.keys(S.skills)
 const recognised=()=>sets().filter(k=>isWord(k)&&S.skills[k]['识义']?.[3]>=2).length
 const spokenCount=()=>sets().filter(k=>isWord(k)&&['提取','换景'].some(m=>S.skills[k][m]?.[3]>=2)).length
 function arrange(){
- let a=reading.find(a=>a.examples&&a.added<=S.date)||reading[0]
- const pack=activePack()
- const candidates=pack?[]:unique([...(a?linked(a):[]),...K.filter(k=>P[k]?.star&&canGap(k)&&!C[k].usageCard)])
- const recent=candidates.slice(0,8)
- const tested=S.studied.filter(([k,m])=>m=='识义').map(x=>x[0])
- const seen=new Set([...tested,...S.o,...S.q,...S.studied.map(x=>x[0]),...S.due.map(x=>x[0])])
+ const a=reading.find(a=>a.examples&&a.added<=S.date)||reading[0]
  const speak=K.filter(k=>C[k].spoken&&C[k].article==a?.id&&!S.skills[k])
  const us=unique([...speak,...K.filter(k=>C[k].spoken&&!S.skills[k])]).slice(0,3)
- const pool=K.filter(k=>C[k].extended&&!C[k].builtIn&&!S.skills[k]&&!recent.includes(k))
- const remaining=Math.max(1,Math.round((Date.parse(S.end)-Date.parse(S.date))/86400000)+1)
- const quota=Math.min(100,Math.ceil(Math.max(0,pool.length-(20000-vocabularyGoal()))/remaining))
- const core=unique([...S.studied.map(x=>x[0]),...S.q,...S.o,...recent,...S.due.map(x=>x[0])]).filter(k=>canGap(k)&&!C[k].usageCard)
- const tasks={due:S.due.map(x=>x.slice(0,2)),q:S.q,focus:candidates.filter(k=>!seen.has(k)&&!S.skills[k]).slice(0,8),pick:[],fill:[],spell:[],o:S.o,read:a?[a.id]:[],us,more:pool.slice(0,quota)}
- if(pack){
-   const fresh=pack.filter(k=>!S.skills[k]?.['识义']).slice(0,20)
-   tasks.focus=fresh
-   tasks.q=[]
-   tasks.o=[]
-   const selected=new Set(pack)
-   const review=S.due.map(x=>x[0]).filter(k=>selected.has(k))
-   return {date:S.date,article:a?.id,tasks,core:unique([...review,...fresh]),pos:{},before:{q:0,o:0},locked:false}
+ const tasks={due:[],focus:[],pick:[],fill:[],spell:[],o:activePack()?[]:S.o,read:a?[a.id]:[],us}
+ return {date:S.date,article:a?.id,tasks,core:[],pos:{},before:{o:activePack()?0:S.studied.filter(x=>x[1]=='提取').length},locked:false}
+}
+function newWordCandidates(a,limit=Infinity,excluded=new Set()){
+ const unseen=k=>!excluded.has(k)&&C[k]&&!S.skills[k]?.['识义']
+ if(activePack())return activePack().filter(unseen).slice(0,limit)
+ const priority=unique([...(a?linked(a):[]),...K.filter(k=>P[k]?.star&&canGap(k))])
+   .filter(k=>unseen(k)&&isWord(k)&&!S.skills[k]&&!S.o.includes(k)).slice(0,Math.min(8,limit))
+ const pool=new Set(priority)
+ for(const k of quickWords){
+   if(pool.size>=limit)break
+   if(unseen(k))pool.add(k)
  }
- return {date:S.date,article:a?.id,tasks,core,pos:{},before:{q:tested.length,o:S.studied.filter(x=>x[1]=='提取').length},locked:false}
+ // Continue in the former extension pool once the main course runs out.
+ if(pool.size<limit)for(const k of K){
+   if(pool.size>=limit)break
+   if(C[k].extended&&unseen(k))pool.add(k)
+ }
+ return [...pool]
+}
+function planWords(plan,goal=wordGoal()){
+ const pack=activePack()
+ const {reviews,reviewed,remaining,seen}=wordBudget(goal,S)
+ plan.tasks.due=reviews
+ plan.pos.due=0
+ plan.before.due=reviewed
+ const words=newWordCandidates(article(plan.article),remaining,seen)
+ plan.tasks.focus=words
+ plan.pos.focus=0
+ plan.before.focus=S.newWordsToday.length
+ for(const field of [plan.tasks,plan.pos,plan.before,plan.overlap]){
+   if(field){delete field.q;delete field.more}
+ }
+ if(plan.locked)return
+ const due=reviews.map(x=>x[0])
+ if(pack){
+   const selected=new Set(pack)
+   plan.core=unique([...due,...S.newWordsToday,...words].filter(k=>selected.has(k)))
+ }else{
+   plan.core=unique([...S.studied.map(x=>x[0]),...S.newWordsToday,...words,...S.o,...due]).filter(k=>canGap(k)&&!C[k].usageCard)
+ }
+ sequence(plan)
 }
 function sequence(plan){
  if(plan.locked)return
@@ -62,11 +83,11 @@ function daily(){
  const p=P.course, result={}
  for(const [n,keys] of Object.entries(p.tasks)){
    result[n]=keys.slice(p.pos[n]||0).filter(x=>{
-     if((n==='focus'||n==='more')&&S.skills[x]?.['识义'])return false
+     if(n==='focus'&&S.skills[x]?.['识义'])return false
      if(n==='read')return article(x)&&answers(article(x)).length<article(x).quiz.length
      if(n==='due')return S.due.some(y=>x[0]===y[0]&&x[1]===y[1])
      // A review can also satisfy a first test after today's plan was saved.
-     if(n==='q'||(n==='o'&&!p.bonusSpeak))return C[x]&&S[n].includes(x)
+     if(n==='o'&&!p.bonusSpeak)return C[x]&&S[n].includes(x)
      return C[x]
    })
  }
@@ -80,7 +101,7 @@ function dailyPlan(remaining){
  const sections=Object.entries(lessonSteps).map(([id,steps])=>{
    const active=steps.map(step=>stageProgress(step,remaining)).filter(s=>s.total>0)
    // Words shows goal coverage. The dashboard counts each answered question only once.
-   const overlap=steps.filter(n=>n==='q'||(n==='o'&&!P.course.bonusSpeak)).reduce((sum,n)=>
+   const overlap=steps.filter(n=>n==='o'&&!P.course.bonusSpeak).reduce((sum,n)=>
      sum+Math.max(0,P.course.tasks[n].length-(P.course.pos[n]||0)-remaining[n].length+(P.course.overlap?.[n]||0)),0)
    return {
      id,
@@ -93,23 +114,15 @@ function dailyPlan(remaining){
  if(article)sections.push({id:'read',total:article.quiz.length,done:answers(article).length,detail:article.title})
  return sections.filter(section=>section.total>0)
 }
-function startCourse(){
+async function startCourse(){
  if(P.course?.date!=S.date||!P.course.tasks){P.course=arrange();spokenList=[];spokenPos=0}
  else if(!todayArticle()?.personal&&reading[0]?.added==S.date&&reading[0].examples&&P.course.article!==reading[0].id){
    const fresh=arrange(), p=P.course
    p.article=fresh.article;p.tasks.read=fresh.tasks.read
    p.tasks.us=unique([...p.tasks.us.slice(0,p.pos.us||0),...fresh.tasks.us])
-   p.tasks.focus=unique([...p.tasks.focus,...fresh.tasks.focus])
-   p.core=unique([...fresh.core,...p.core])
  }
- pruneStudied(P.course)
- sequence(P.course)
- save('course',P.course)
-}
-// A plan saved earlier today can hold words studied before. Drop them from what is left so New words only holds words not studied yet.
-function pruneStudied(plan){
- const start=plan.pos.focus||0
- plan.tasks.focus=[...plan.tasks.focus.slice(0,start),...plan.tasks.focus.slice(start).filter(k=>activePack()?!S.skills[k]?.['识义']:!S.skills[k])]
+ planWords(P.course)
+ await save('course',P.course)
 }
 let weekOffset=0
 const activityWeeks=15
@@ -184,7 +197,8 @@ function studiedExpressions(){
  return {expressions:expressions.size,patterns:patterns.size,total:expressions.size+patterns.size}
 }
 function today(){
- const plan=dailyPlan(daily())
+ const pending=daily()
+ const plan=dailyPlan(pending)
  const total=plan.reduce((sum,section)=>sum+section.total,0)
  const done=plan.reduce((sum,section)=>sum+section.done,0)
  const next=plan.find(section=>section.done<section.total)
@@ -195,7 +209,7 @@ function today(){
  const details=num(expressions)+((inChinese()?' 个表达':expressions===1?' expression':' expressions'))+(inChinese()?'，':' and ')+num(patterns)+((inChinese()?' 个句型':patterns===1?' pattern':' patterns'))
  const cards='<section class="study-streak"><div class="streak-line"><h2>'+L('Study Streak')+'</h2><b>'+streak+((inChinese()?' 天':streak===1?' day':' days'))+'</b></div>'+
    '<div id="studyActivity"></div></section>'+
-   '<section class="metric words-total"><h2>'+L('Words Studied')+'</h2><b>'+num(S.vocabulary_tested)+'</b><small>'+(inChinese()?'目标 ':'of ')+num(vocabularyGoal())+' '+L('words')+'</small></section>'+
+   '<section class="metric words-total"><h2>'+L('Words Studied')+'</h2><b>'+num(S.vocabulary_tested)+'</b><small>'+(inChinese()?'目标 ':'of ')+num(wordGoal().total)+' '+L('words')+'</small></section>'+
    '<section class="metric expressions-total"><h2>'+L('Expressions &amp; Patterns')+'</h2><b>'+num(studied)+'</b><small>'+details+'</small></section>'
  const action=next?btn(next.done?L('Continue'):L('Start'),'lesson','',next.id):btn(L('View stats'),'progressView','','stats')
  const progress='<section class="daily-total"><h2>'+L('Daily Progress')+'</h2>'+
@@ -207,7 +221,7 @@ function today(){
    '<div class="progress-views" role="group" aria-label="'+L('My Progress')+'">'+
    btn(L('Today’s Learning Plan'),'progressView','','plan')+
    btn(L('Learning Stats'),'progressView','','stats')+
-   btn(L('Reviews')+(S.due.length?' <span>'+(inChinese()?'待复习 '+num(S.due.length):num(S.due.length)+' due')+'</span>':''),'progressView','','reviews')+
+   btn(L('Reviews')+(pending.due.length?' <span>'+(inChinese()?'待复习 '+num(pending.due.length):num(pending.due.length)+' due')+'</span>':''),'progressView','','reviews')+
    '</div><section id="progressDetails"></section>'
  renderActivity(counts)
  showProgress(progressView,plan)
@@ -236,10 +250,10 @@ function learningPlan(plan=dailyPlan(daily())){
  })
 
  const complete=plan.every(section=>section.done>=section.total)
- return (complete?'<p class="plan-complete">'+L('All done for today')+'</p>':'')+'<div class="day-list">'+rows.join('')+'</div>'
+ return goalSummary()+(complete?'<p class="plan-complete">'+L('All done for today')+'</p>':'')+'<div class="day-list">'+rows.join('')+'</div>'
 }
 function learningStats(){
- const goal=vocabularyGoal()
+ const goal=wordGoal().total
  const read=[...reading,...personalReading].filter(a=>a.quiz.length&&answers(a).length===a.quiz.length).length
  const ratings=new Map(levels.map(label=>[label,0]))
  for(const k of K){
@@ -247,16 +261,14 @@ function learningStats(){
    const label=statusOf(k)
    if(ratings.has(label))ratings.set(label,ratings.get(label)+1)
  }
- const options=[15000,20000].map(n=>'<option value="'+n+'"'+(goal===n?' selected':'')+'>'+num(n)+' '+L('words')+'</option>').join('')
  const groups=levels.map((label,i)=>btn('<b>'+num(ratings.get(label))+'</b>'+L(label),'showLevel','r'+i,wordLevels[i])).join('')
  const row=(title,value)=>'<div class="stat-line"><span>'+title+'</span><b>'+value+'</b></div>'
  const link=(text,action,value='')=>btn(L(text)+ico('next'),action,'stat-link',value)
  return '<div class="stats-spread">'+
-   '<section><div class="goal-line"><h2>'+L('Vocabulary goal')+'</h2><select id="vocabularyTarget" aria-label="'+L('Six-month vocabulary goal')+'">'+options+'</select></div>'+
-   '<small>'+meta(L('Six months'),shortDate(S.start)+(inChinese()?' 至 ':' to ')+shortDate(S.end))+'</small>'+
+   '<section><div class="goal-line"><h2>'+L('Vocabulary goal')+'</h2>'+btn(L('Edit plan'),'editWordGoal','edit-goal')+'</div>'+
+   '<small>'+goalDescription()+'</small>'+
    track(S.vocabulary_tested,goal)+
    row(L('Recognized on repeat review'),num(recognised()))+
-   row(L('Extra words today'),num(P.course.tasks.more.length))+
    '<small class="ratings-label">'+L('All rated words')+'</small><div class="word-ratings" role="group" aria-label="'+L('Browse words by familiarity')+'">'+groups+'</div></section>'+
    '<section><h2>'+L('Speaking &amp; reading')+'</h2>'+
    row(L('Speaking tests completed'),num(S.ocount)+' / 252')+
@@ -273,7 +285,7 @@ function reviewSchedule(){
    return '<tr><th scope="row">'+shortDate(d)+'</th><td>'+num(total)+'</td><td>'+num(independent)+'</td>'+
      '<td><div class="review-rate">'+track(independent,total)+'<span>'+rate+'%</span></div></td></tr>'
  }).join('')
- const due=S.due.length
+ const due=daily().due.length
  const history=days.length?'<table><thead><tr><th scope="col">'+L('Date')+'</th><th scope="col">'+L('Formal answers')+'</th><th scope="col">'+L('Independent')+'</th><th scope="col">'+L('Independent %')+'</th></tr></thead><tbody>'+rows+'</tbody></table>':
    '<p class="small">'+L('Your results will appear here after your first formal answer.')+'</p>'
  return '<div class="review-summary"><div><h2>'+(due?(inChinese()?'今天有 '+num(due)+' 项待复习':num(due)+(due===1?' review':' reviews')+' due today'):L('No reviews due today'))+'</h2>'+
@@ -296,6 +308,9 @@ function lesson(header=''){
    const done=parts.reduce((sum,s)=>sum+s.done,0)
    if(!total)return ''
    const complete=done===total
+   if(complete&&ids.includes('o')&&P.course.tasks.o.some(k=>C[k])){
+     return '<button data-do="repeatSpeak" class="finished repeat-speak">'+L(name)+' <small>'+done+'/'+total+'</small><span>'+L('Practice again')+'</span></button>'
+   }
    const style=ids.includes(stage)?'here':complete?'finished':''
    const target=ids.find(id=>remaining[id].length)||ids[0]
    return '<button data-do="stage" data-v="'+target+'" class="'+style+'" '+(complete?'disabled':'')+'>'+
@@ -311,22 +326,6 @@ function lesson(header=''){
  const item=remaining[stage][0]
  if(stage==='due'){[key,mode]=item;kind='正式'}
  else{key=item;mode=stepType[stage];kind=['识义','提取'].includes(mode)?'正式':mode}
- task()
-}
-function extraWords(){
- const plan=P.course
- const total=plan.tasks.more.length
- const remaining=daily().more
- const completed=total-remaining.length
- $('#body').innerHTML='<div class="tight"><small>'+completed+' / '+total+' '+L('words')+'</small>'+track(completed,total)+'</div><div id="exercise"></div>'
- if(!remaining.length){
-   const title=total?L('Round complete'):L('No extra words due today')
-   $('#exercise').innerHTML='<div class="panel"><h2>'+title+'</h2><div class="buttons">'+btn(L('Back to')+' '+L(pages.today),'continue','border')+'</div></div>'
-   return
- }
- key=remaining[0]
- mode='识义'
- kind='正式'
  task()
 }
 let spokenList=[],spokenPos=0
@@ -369,10 +368,13 @@ async function commitRating(k,index,origin){
  const inList=advance&&studyingList()
  const schedule=advance&&!inList&&!practice&&!!lessonSteps[page]
  const spoken=advance&&page==='us'
- const extraWord=advance&&page==='more'
  const item=C[k], plan=JSON.parse(JSON.stringify(P.course))
  let skill=advance?exerciseSkill():item.usageCard?'句式':item.spoken?'口语表达':'识义'
- const source=inList?'list':schedule?(stage==='focus'&&activePack()?'pack':stage):extraWord?'more':spoken?'spoken':practice?'free':'library'
+ let source=inList?'list':schedule?stage:spoken?'spoken':practice?'free':'library'
+ if(source==='focus'){
+   if(activePack())source='pack'
+   else if(quickWords.has(k))source='q'
+ }
  const x={date:S.date,k,mode:skill,source,mark:levels[index],uid:uid()}
  if(advance){
   x.label=tr[state.type]||state.type
@@ -392,7 +394,7 @@ async function commitRating(k,index,origin){
     x.prompt=$('.turn:not(.own) p')?.textContent
     x.example=$('.turn.own p')?.textContent
   }else if(state.dialog)x.prompt=state.dialog[0]+(state.follow?' '+state.dialog[2]:'')
-  else if(['提取','换景','Recall'].includes(state.type))x.prompt=$('.prompt h2')?.textContent
+  else if(['提取','换景','Recall'].includes(state.type))x.prompt=$('.sentence-answer .answer-cue, .prompt h2')?.textContent
   x.task=({'Choose':'pick','Fill in':'fill','Dictation':'spell'})[state.type]
   if(state.correct!=null)x.correct=state.correct
   if(state.line&&!item.usageCard){x.sentence={line:state.line,answer:state.answer};x.wordMark=state.wordMark||''}
@@ -400,11 +402,10 @@ async function commitRating(k,index,origin){
  if(advance&&item.usageCard)x.wordMark=state.wordMark||''
  if(modal)x.note=dlg.querySelector('textarea').value.trim()
  if(practice)x.drill={...drill,pos:drill.pos+1}
- if(extraWord)plan.pos.more=plan.tasks.more.indexOf(k)+1
  if(schedule&&stage!='due'){
    const start=plan.pos[stage]||0
    const position=plan.tasks[stage].indexOf(k,start)
-   if(position>start&&(stage==='q'||(stage==='o'&&!plan.bonusSpeak))){
+   if(position>start&&stage==='o'&&!plan.bonusSpeak){
      plan.overlap=plan.overlap||{}
      plan.overlap[stage]=(plan.overlap[stage]||0)+position-start
    }
@@ -427,7 +428,10 @@ async function commitRating(k,index,origin){
  }
  if(inList)listSession.pos++
  if(practice)drill=P.drill
- if(!P.course.locked)sequence(P.course)
+ if((!schedule&&skill==='识义')||x.wordMark){
+   planWords(P.course)
+   await save('course',P.course)
+ }else if(!P.course.locked)sequence(P.course)
  if(spoken)spokenPos++
  if(schedule&&item.spoken){spokenList=[];spokenPos=0}
  if(page=='book'&&modal){
@@ -441,14 +445,6 @@ async function commitRating(k,index,origin){
  }finally{locked=false}
 }
 let bookNext=null
-async function changeGoal(n){
- if(![15000,20000].includes(n)||n===vocabularyGoal())return
- const prev=P.course.tasks.more.slice(0,P.course.pos.more||0)
- await save('target',n)
- const extra=arrange().tasks.more
- P.course.tasks.more=unique([...prev,...extra]).slice(0,Math.max(prev.length,extra.length))
- await save('course',P.course);render()
-}
 let bookOrder=[]
 function notebookBar(){
  const shelves=notebooks.map(name=>{

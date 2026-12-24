@@ -7,6 +7,7 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+COURSE_EXAMPLES = json.loads((ROOT/'word-examples.json').read_text(encoding='utf8'))
 GUIDE = json.loads((ROOT/'usage.json').read_text(encoding='utf8'))
 FORMS = {'p':'过去式','d':'过去分词','i':'现在分词','3':'第三人称单数',
          's':'复数','r':'比较级','t':'最高级'}
@@ -92,6 +93,30 @@ def related(w,forms):
             brief=POS[pos]+' · '+('、'.join(cn) or en)
         result.append([other,brief])
     return result
+
+@lru_cache(maxsize=1)
+def example_index():
+    path=ROOT/'example-pool.sqlite'
+    if path.is_file():
+        return sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1',uri=True)
+
+
+@lru_cache(maxsize=512)
+def example_pool(word):
+    guide=GUIDE.get(word,{})
+    if word in COURSE_EXAMPLES:
+        return [[text,'','English Practice'] for text in COURSE_EXAMPLES[word]]
+    rows=records('examples',word)
+    if guide.get('skipFirst'):rows=rows[1:]
+    if guide.get('example'):rows.insert(0,[guide['example'],'','English Practice'])
+    rows=[[v[2],v[3],'English Practice'] for v in guide.get('uses',[])]+rows
+    index=example_index()
+    if index:
+        extra=index.execute('select data from examples where word=?',(word,)).fetchone()
+        if extra:rows+=json.loads(extra[0])
+    whole=re.compile(r'(?<![a-z0-9])'+re.escape(word)+r'(?![a-z0-9])',re.I)
+    return [r for r in rows if len(r)>=3 and whole.search(r[0])]
+
 
 def lookup(text):
     if not isinstance(text,str) or len(text)>256:raise ValueError('请输入一个单词或短语。')

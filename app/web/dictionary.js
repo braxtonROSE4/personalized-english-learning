@@ -88,7 +88,7 @@ const openDictionary = (() => {
     const grammar=(r.guide.length?[]:structures.slice(0,3)).map(s=>'<p class="dictPattern">'+esc(w+' '+s)+'</p>').join('')
     const patterns=(r.pattern&&!r.guide.length?'<div class="dictPattern">'+esc(r.pattern)+'</div>':'')+grammar+
       (r.phrases?.length?rows(r.phrases.slice(0,3)):'')
-    const examples=exampleRows.length?more(exampleRows,2,s=>s,'更多例句'):''
+    const examples=exampleRows.length?more(exampleRows,3,s=>s,'更多例句'):''
     const senses=r.senses.map(([p,cn,en,ex,ids])=>'<li><span class="dictPos">'+esc(pos[p])+'</span><b>'+esc(cn.join('、'))+
       '</b><div>'+esc(en)+'</div>'+[...new Set(ids.map(n=>frames[n]).filter(Boolean))].map(f=>'<div class="dictPattern">'+esc(w+' '+f)+'</div>').join('')+
       ex.map(t=>sentence(t)).join('')+'</li>')
@@ -216,4 +216,38 @@ const openDictionary = (() => {
     if(dict==='ask')ask(b)
   })
   return open
+})()
+
+// Only offline sources. Keep these out of course tasks, answers and ratings.
+const dailyWordExamples = (() => {
+  const requests=new Map()
+  const identity=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,'')
+  return async (card,day,target) => {
+    const word=card.w.trim().toLowerCase()
+    if(!requests.has(word)){
+      if(requests.size>=256)requests.delete(requests.keys().next().value)
+      requests.set(word,send('examplePool',{text:word}))
+    }
+    let pool
+    try{pool=await requests.get(word)}
+    catch{requests.delete(word);pool=[]}
+    if(!target.isConnected)return
+    const seen=new Set(['',identity(card.ex?.[0]||'')])
+    const available=[]
+    for(const [line,cn,source] of [...(card.ex||[]).slice(1).map(t=>[t,'',card.src]),...pool]){
+      const id=identity(line)
+      if(!seen.has(id)){seen.add(id);available.push([line,source])}
+    }
+    const limit=card.ex?.[0]?2:3
+    if(available.length>limit){
+      const offset=Math.abs(Math.floor(Date.parse(day)/86400000))%available.length
+      available.push(...available.splice(0,offset))
+    }
+    const chosen=available.slice(0,limit)
+    if(!chosen.length)return
+    target.innerHTML='<small>'+esc(inChinese()?'其他语境':'Other contexts')+'</small>'+
+      chosen.map(([text])=>'<p>'+esc(text)+exampleSound(text)+'</p>').join('')+
+      '<details><summary>'+esc(inChinese()?'例句来源':'Example sources')+'</summary>'+
+      chosen.map(([,source])=>'<small>'+esc(creditText(source||'English Practice'))+'</small>').join('')+'</details>'
+  }
 })()

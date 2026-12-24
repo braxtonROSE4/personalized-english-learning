@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from dictionary_data import restore
+from dictionary_data import index_examples, restore
 
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build"
@@ -90,6 +90,7 @@ def package(arch, work, dictionary):
             ".*", "__pycache__", "*.pyc", "*.sqlite*", "*.wav", "*.safetensors"))
     shutil.copyfile(native / "main.swift", ui / "main.swift")
     shutil.copyfile(dictionary, ui / "dictionary.sqlite")
+    index_examples(dictionary, ui / "example-pool.sqlite")
     for name in ("LICENSE", "NOTICE"):
         shutil.copyfile(ROOT / name, ui / name)
     runtime(arch, work, ui / "runtime")

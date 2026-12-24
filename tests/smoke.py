@@ -35,6 +35,14 @@ def test_study(ui, env):
         state = send("load")
         assert state["fresh"] and not state["stats"]["skills"]
         assert send("dictionary", text="variance")
+        assert (ui / "example-pool.sqlite").is_file()
+        for word in ("config", "overcut", "session", "variance"):
+            rows = send("examplePool", text=word)
+            assert len({r[0].lower() for r in rows}) >= 3
+            assert all(word in r[0].lower() and r[2] for r in rows)
+            assert rows == send("examplePool", text=" " + word.upper() + " ")
+        assert send("examplePool", text="") == []
+        assert not send("load")["stats"]["skills"]
         for pack, count in [("general", 3000), ("ielts", 4042), ("toefl", 4870), ("ai", 3504)]:
             keys = state["packs"][pack]
             assert len(keys) == len(set(keys)) == count
@@ -47,6 +55,10 @@ def test_study(ui, env):
                       mark="Familiar", uid=str(uuid.uuid4()))
         for _ in range(2):
             assert send("study", **answer)["stats"]["vocabulary_tested"] == 1
+
+        goal = dict(mode="date", total=500, daily=20, reviewLimit=120, end=state["stats"]["date"])
+        course = dict(date=goal["end"], tasks={"focus": []})
+        assert send("saveWordGoal", date=goal["end"], goal=goal, course=course, revision=None)
 
         vocab = dict(kind="vocab", filename="words.json", target="", language="zh",
                      raw=json.dumps({"name": "Example", "words": [
@@ -65,6 +77,9 @@ def test_study(ui, env):
         key = state["lists"][0]["words"][0]["key"]
         assert key == word and key in state["stats"]["skills"]
         assert state["stats"]["vocabulary_tested"] == 1
+        assert state["stats"]["newWordsToday"] == [word]
+        assert state["prefs"]["wordGoal"] == goal
+        assert state["prefs"]["course"] == course
         assert state["personalReading"][0]["title"] == "A short article"
 
 

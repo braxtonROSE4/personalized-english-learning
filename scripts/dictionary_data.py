@@ -43,6 +43,34 @@ def restore(database):
             raise ValueError("Invalid dictionary")
 
 
+def index_examples(dictionary, output):
+    """Index additional attributed contexts once at build time, outside the study database."""
+    import re
+    from collections import defaultdict
+
+    source = sqlite3.connect(dictionary.as_uri() + "?mode=ro", uri=True)
+    pool = defaultdict(dict)
+    try:
+        for headword, data in source.execute("select word,data from examples order by word"):
+            for row in json.loads(data):
+                if len(row) < 3 or not row[2] or not 15 <= len(row[0]) <= 135:
+                    continue
+                for word in set(re.findall(r"[a-z]+", row[0].lower())):
+                    if word != headword and len(pool[word]) < 4:
+                        pool[word][row[0].casefold()] = row
+    finally:
+        source.close()
+    out = sqlite3.connect(output)
+    try:
+        with out:
+            out.execute("create table examples(word text primary key,data text) without rowid")
+            out.executemany("insert into examples values(?,?)", (
+                (k, json.dumps(list(pool[k].values()), ensure_ascii=False)) for k in sorted(pool)
+            ))
+    finally:
+        out.close()
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["restore", "export"])

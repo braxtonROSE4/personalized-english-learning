@@ -1,5 +1,5 @@
 """Local study service."""
-import sys, os, sqlite3, json, contextlib, io, re
+import sys, os, sqlite3, json, re
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 os.umask(0o077)
@@ -47,16 +47,6 @@ m.initialize(db,folder,selected)
 cards={}
 def report():
     hist=m.history(db)
-    list_first={k:datetime.fromisoformat(day).date() for k,day in db.execute(
-        "select k,min(day) from attempts where source in ('list','pack') and skill='识义' group by k")}
-    list_tests={k for k in list_first if k.startswith('单词/') or cards.get(k,{}).get('builtIn') or cards.get(k,{}).get('custom')=='word'}
-    # Exclude covered words before applying the daily limit, without seeding a second review.
-    planning=hist.copy()
-    for k in quick & list_tests:
-        planning.setdefault((k,'识义'),[(list_first[k],None)])
-    with contextlib.redirect_stdout(io.StringIO()):
-        q,o=m.plan(deck,quick,planning)
-    if m.TODAY<m.START:q,o=[],[]
     first={};days={}; today=str(m.TODAY); studied=[]
     for (k,mode),seq in hist.items():
         if k not in selected:continue
@@ -67,12 +57,20 @@ def report():
             if str(d)==today:studied.append([k,mode,g])
         if k in quick and mode=='识义' or k in oral and mode in ('提取','换景'):
             first[k]=min(first.get(k,m.TODAY),seq[0][0])
-    recognition_tests=quick&first.keys()
-    extra_tests={k for (k,) in db.execute("select distinct k from attempts where source='more' and skill='识义'")
-                 if cards.get(k,{}).get('extended')}
-    # Words from today's article and saved words are part of New words, so their first answer counts toward the goal too.
-    focus_tests={k for (k,) in db.execute("select distinct k from attempts where source='focus' and skill='识义'")
-                 if k in quick or cards.get(k,{}).get('extended')}
+    speaking=m.speaking_plan([k for k in deck[:8064] if k in oral],first)
+    # Count a word once across collections and the old Extra words page. A review
+    # or a second copy of a formal answer must never use another new-word slot.
+    studied_words={}
+    for k,src,day in db.execute("""
+        select k,source,min(day) from attempts a where skill='识义'
+        and source in ('log','q','focus','more','list','pack')
+        and (source!='log' or not exists (
+            select 1 from attempts b where b.day=a.day and b.k=a.k and b.skill=a.skill and b.source='due'
+        )) group by k,source
+    """):
+        if src=='log' and k not in quick:continue
+        if k.startswith('单词/') or cards.get(k,{}).get('builtIn') or cards.get(k,{}).get('custom')=='word':
+            studied_words[k]=min(day,studied_words.get(k,day))
     # A scheduled answer can appear both in the practice session and the imported log.
     activity=dict(db.execute("""
         select a.day,count(*) from attempts a
@@ -81,10 +79,9 @@ def report():
             and (b.source in ('due','q','o') or b.source like 'due/%')
         )) group by a.day
     """))
-    return dict(date=today,start=m.START,end=m.END,num=m.study_day(m.TODAY),days=days,studied=studied,q=q,o=o,
-        qcount=len(recognition_tests),ocount=len(oral&first.keys()),
-        vocabulary_tested=len(recognition_tests|extra_tests|focus_tests|list_tests),activity=activity,
-        new=sum(d==m.TODAY for d in first.values()),
+    return dict(date=today,days=days,studied=studied,o=speaking,
+        ocount=len(oral&first.keys()),vocabulary_tested=len(studied_words),activity=activity,
+        newWordsToday=[k for k,d in studied_words.items() if d==today],
         **recall.snapshot(db,today,cards))
 def put(k,v):
     db.execute('insert or replace into prefs values (?,?)',(k,json.dumps(v,ensure_ascii=False)))
@@ -125,7 +122,9 @@ def study(x):
     if official:
         st=report()
         scheduled = (src=='due' and any(row[:2]==[k,mode] for row in st['due']) or
-                     src=='q' and mode=='识义' and k in st['q'] or
+                     src=='q' and mode=='识义' and k in quick
+                     and k in p.get('course',{}).get('tasks',{}).get('focus',[])
+                     and '识义' not in st['skills'].get(k,{}) or
                      src=='o' and mode=='提取' and k in st['o'])
         if not scheduled:
             return dict(stats=st,prefs=p,rescheduled=True)
@@ -176,9 +175,23 @@ def call(x):
             return materials.handle(db,x,today,lambda: feed(folder)['articles'])
         except materials.Problem as e:
             raise ValueError(e.zh if x.get('language')=='zh-CN' else str(e))
+    if action=='examplePool':
+        import dictionary
+        text=x.get('text')
+        if not isinstance(text,str) or not 1<=len(text)<=120:return []
+        return dictionary.example_pool(' '.join(text.lower().split()))
     if action=='dictionary':
         import dictionary
         return dictionary.lookup(x.get('text'))
+    if action=='pairedStatus':
+        status=folder.parent/'EnglishPractice'/'PairedSync'/'status.json'
+        if not status.is_file():return None
+        try:
+            info=json.loads(status.read_text())
+            revision=db.execute("select value from prefs where id='pairedRevision'").fetchone()
+            return dict(revision=json.loads(revision[0]) if revision else None,
+                        at=info['at'],state=info.get('state','offline'))
+        except (OSError,ValueError,KeyError):return None
     if action=='listRevision':return lists.revision(db)
     if action=='deleteList':return lists.remove(db,x['id'])
     if action=='capture':
@@ -233,11 +246,21 @@ def call(x):
                 if k in cards and not p.get(k,{}).get('noted'):
                     p.setdefault(k,{})['noted']=st['last'][k][0]
                     put(k,p[k])
-        return dict(cards=cards,prefs=p,stats=st,reading=reading,personalReading=personal,lists=vocabulary_lists,packs=packs,fresh=fresh)
+        return dict(cards=cards,quickWords=[k for k in deck if k in quick],prefs=p,stats=st,reading=reading,personalReading=personal,lists=vocabulary_lists,packs=packs,fresh=fresh)
     if action=='preview':return preview(x)
     if action=='study':
         if today!=m.TODAY or x.get('date')!=today.isoformat():raise ValueError("It is a new day. Please reload.")
         return study(x)
+    if action=='saveWordGoal':
+        if m.TODAY!=today or x.get('date')!=str(today):raise ValueError("It is a new day. Please reload.")
+        m.validate_goal(x['goal'],today)
+        with db:
+            db.execute('BEGIN IMMEDIATE')
+            if 'revision' in x and prefs().get('pairedRevision')!=x['revision']:
+                raise ValueError("Progress changed on iPhone. Refresh and reopen the plan.")
+            put('wordGoal',x['goal'])
+            put('course',x['course'])
+        return True
     if action=='save':
         k=x['key']
         if isinstance(k,str) and k.startswith('clip/'):

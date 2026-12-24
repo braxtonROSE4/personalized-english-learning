@@ -15,6 +15,7 @@
   </header>
   <nav data-label="Main navigation" aria-label="Main navigation"></nav>
 </aside><main>…</main><div id="toast" role="status"></div><div id="err" role="alert"></div><dialog></dialog><dialog id="past" data-label="Previous questions" aria-label="Previous questions"></dialog>
+<dialog id="repeatSpeak" aria-labelledby="repeatTitle"></dialog>
 <script>
 'use strict'
 const $=s=>document.querySelector(s),main=$('main'),dlg=$('dialog'),esc=x=>String(x??'').replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]))
@@ -27,8 +28,8 @@ const creditText=source=>String(source||'').split(/\s+·\s+/).join(inChinese()?'
 const btn=(label,act,cl='',value='',title='')=>'<button class="'+cl+'" data-do="'+act+'" data-v="'+esc(value)+'" '+(title?'title="'+esc(title)+'" aria-label="'+esc(title)+'"':'')+'>'+label+'</button>'
 const track=(n,t)=>'<div class="track"><i style="width:'+Math.min(100,n*100/(t||1))+'%"></i></div>'
 icons.read='M4 4h16v16H4zM8 8h8m-8 4h8m-8 4h5'
-const pages={today:'My Progress',vocab:'Vocabulary',practice:'Practice',read:'Reading',us:'American Slang and Expressions',more:'Extra words',book:'Notebook',guide:'Help',settings:'Settings'}
-let C,S,P,K,page='today',stage='due',state={},key,mode,kind,locked=false,running=false,elapsed=0,toastID,drill,search='',filter='All',offset=0,freePractice=false
+const pages={today:'My Progress',vocab:'Vocabulary',practice:'Practice',read:'Reading',us:'American Slang and Expressions',book:'Notebook',guide:'Help',settings:'Settings'}
+let C,S,P,K,page='today',stage='focus',state={},key,mode,kind,locked=false,running=false,elapsed=0,toastID,drill,search='',filter='All',offset=0,freePractice=false
 const opts=['Fill in','Choose','Dictation','Recall','Dialogue']
 const notebooks=['Word notebook','Sentence notebook']
 const num=n=>n.toLocaleString('en-US'),topic=k=>C[k].t
@@ -52,10 +53,9 @@ const dayLabel=()=>new Date(S.date+'T12:00:00').toLocaleDateString(uiLanguage,{m
 icons.vocab='M3 5h7q2 0 2 2v14q0-2-2-2H3ZM21 5h-7q-2 0-2 2v14q0-2 2-2h7ZM6 9h3m-3 4h3m6-4h3m-3 4h3'
 icons.dictionary='M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13Zm5 11.5L21 21'
 icons.us=icons.audio
-icons.more='M3 18 9 4l6 14M5 13h8m6-5v8m-4-4h8'
 const navigationGroups=[
  {id:'dailyTitle',title:'Daily Learning',links:['today','vocab','practice','read']},
- {id:'extraTitle',title:'Extra',links:['us','more']},
+ {id:'extraTitle',title:'Extra',links:['us']},
  {id:'toolsTitle',title:'Study Tools',links:['dictionary','book','guide','settings']}
 ]
 function shell(){
@@ -73,13 +73,18 @@ function render(){
  voiceSettings.queue([])
  shell()
  articlePlayer.sync()
- if(page=='today')today()
+ if(page=='today'){
+   today()
+   const label=document.createElement('small')
+   label.id='pairedStatus'
+   $('#body').append(label)
+   setTimeout(checkPhone,0)
+ }
  if(page==='settings')renderSettings()
  if(page==='vocab')renderVocabulary()
  if(page==='practice')practice()
  if(page=='book')book()
  if(page=='us')usPage()
- if(page=='more')extraWords()
  if($('#exercise')&&!$('#exercise .paper'))$('#exercise .panel')?.insertAdjacentHTML('afterbegin',previousButton())
  if(page=='guide')guide()
  if(page=='read')lab()
@@ -243,14 +248,15 @@ function detail(c){
 }
 function guide(){
  const sections=[
-  ['today',[L('Choose Vocabulary, Practice or Reading in Today’s Learning Plan to pick up where you left off. Open Learning Stats to change your six-month goal or explore your vocabulary, speaking and reading results. Reviews shows what is due and how often you answered independently. Each reading question counts toward your daily progress. Darker blue squares show days with more answers. Each expression or sentence pattern counts once, even if you practice it again.'),
+  ['today',[L('In My Progress, choose Edit plan to set a daily review limit, a total word goal and either a daily new-word target or an end date. Choose Vocabulary, Practice or Reading to continue studying. Learning Stats shows your results. Reviews shows what is due.'),
     L('Use Previous to revisit up to 200 completed questions. Back to study returns to your current question without changing your score or draft.')]],
   ['vocab',[L('Review words and sentences, learn new words and see how they work in context.'),
-    L('Explore American slang and expressions or study extra words whenever you like. Extra words count toward your vocabulary goal.'),
+    L('New words from reading and saved words count toward your daily plan. Reviews have a separate daily limit. You can practice American slang and expressions anytime.'),
     L('Your ratings help set the next review date. Words you forget come back sooner. If you miss a question and get it right later that day, the earlier review date still applies.')]],
   ['practice',[L('Choose an activity in Today’s practice, or use Free practice to pick your own material. In Notebook, select Practice this notebook to start a round with your saved entries.'),
     L('After a gap or choice, rate the whole sentence. The small word buttons are optional. Tap again to cancel. The large buttons submit and advance. The dates show your next scheduled review. Wrong answers and uncertain ratings go to your Notebook.'),
-    L('Listen to both parts, switch scenes and answer out loud. Check the example before rating your own recall. This app does not record your voice.')]],
+    L('In Speak, read the meaning and recall the English word. Say a sentence using it, then show the answer and rate yourself. The app does not record or score your voice. Select Practice again to repeat completed questions without changing your ratings.')]],
+  ['us',[L('Listen to both parts, switch scenes and answer out loud. Check the example before rating your own recall. This app does not record your voice.')]],
   ['read',[L('Read today’s article and answer the three questions. You can revisit past articles in the reading library.')]],
   ['book',[L('Use the word and sentence notebooks to review saved items. Select a word and press ⌘K to look it up. Right-click to save it or add a note.')]]
  ]
@@ -379,7 +385,7 @@ function showPrevious(index){
 function task(){
  let c=listCard(key)||C[key],free=isFreePractice(),reveal=state.reveal,graded=kind=='正式',visible=!graded||reveal,question='',controls=''
  let type=graded?mode:kind
- const label=studyingList()?esc(currentList().name):free?((drill.pos+1)+' / '+drill.keys.length):page==='more'?L(pages.more):L(stepNames[stage])
+ const label=studyingList()?esc(currentList().name):free?((drill.pos+1)+' / '+drill.keys.length):L(stepNames[stage])
  if(type=='句式')type='Fill in'
  if(type=='听写')type='Dictation'
  if(c.spoken)type='口语表达'
@@ -389,6 +395,7 @@ function task(){
  if(type=='Dictation'&&c.usageCard)type='Fill in'
  state.type=type
  if(type=='口语表达')return speakTurn(c)
+ if(type==='提取'||type==='Recall')return sentencePractice(c,label)
  const b=()=>formGap(c)
  if(['Fill in','Choose'].includes(type)){
    let [gap,answer]=b();state.answer=answer
@@ -439,6 +446,12 @@ function task(){
  }
  if(graded&&!reveal&&mode=='识义')controls=btn(L('Show meaning ↵'),'reveal','border')+gradeControls(c)
  $('#exercise').innerHTML='<div class="paper exercise-'+layout+(reveal?' revealed':'')+'"><div class="split exercise-head"><div class="row"><span class="pill">'+esc(L(tr[type]||type))+'</span><span class="small">'+esc(topicLabel(c.t))+'</span><span class="small">'+label+'</span></div><div class="row study-tools">'+previousButton()+(!c.extra&&(reveal||!graded)?favorite(key)+note(key):'')+'</div></div><div class="prompt">'+question+'</div>'+controls+feedback+(reveal&&notes?'<p class="detail">'+L('My note')+'　'+esc(notes)+'</p>':'')+'</div><div class="split hint"><span>'+L('Ratings save and advance automatically.')+'</span>'+(free?btn(L('New round'),'again','quiet'):btn(L('Notebook'),'nav','quiet','book'))+'</div>'
+ if(layout==='meaning'&&!(graded&&mode==='识义'&&!reveal&&P.listening&&!state.show)){
+   const target=document.createElement('div')
+   target.className='daily-examples'
+   $('#exercise .prompt').append(target)
+   dailyWordExamples(c,S.date,target)
+ }
  voiceSettings.prepare(c)
  previewDates($('#exercise'))
  if($('.answer'))$('.answer').focus({preventScroll:true})
@@ -461,6 +474,14 @@ function list(){
 function notes(k){notebookModal(k,false)}
 async function handle(a,v){
  if(locked)return
+ if(a==='repeatSpeak')return repeatSentence(0)
+ if(repeatDialog.open){
+   if(a==='repeatClose')repeatDialog.close()
+   if(a==='repeatAnswer')repeatSentence(Number(v),true)
+   if(a==='repeatNext')repeatSentence(Number(v))
+   if(a==='say')return speak(v)
+   return
+ }
  if(pastDialog.open){
    if(a==='pastClose')pastDialog.close()
    if(a==='pastMove')showPrevious(pastIndex+Number(v))
@@ -494,6 +515,7 @@ async function handle(a,v){
    renderActivity()
    return
  }
+ if(a==='editWordGoal')return editWordGoal()
  if(a==='progressView')return showProgress(v)
  if(a==='reviewToday'){
    activeListId=''
@@ -532,7 +554,7 @@ async function handle(a,v){
    if(a==='lesson')stage=''
    if(page==='today'){weekOffset=0;progressView='plan'}
    offset=0
-   if(['read','today','vocab','practice','us','more'].includes(v)&&reading[0]?.added!==S.date){
+   if(['read','today','vocab','practice','us'].includes(v)&&reading[0]?.added!==S.date){
      locked=true
      try{
        const fresh=await send('feed')
@@ -571,13 +593,44 @@ async function handle(a,v){
  }
  if(a=='reveal'){if(C[key]?.spoken)state.speaking='check';state.reveal=true;task();return}
 }
+// A new phone revision must not discard a draft or interrupt a timed session.
+let phoneCheckRunning=false,phoneNotice=null
+async function checkPhone(){
+ if(!P||locked||phoneCheckRunning||document.hidden)return
+ phoneCheckRunning=true
+ try{
+   const info=await send('pairedStatus')
+   if(!info||locked)return
+   const changed=info.revision!==(P.pairedRevision||null)
+   const busy=running||$('dialog[open]')||document.activeElement?.matches('input,textarea,[contenteditable]')
+   if(changed&&!busy&&page==='today'){
+     await load()
+     toast(inChinese()?'已载入 iPhone 的学习进度':'Progress updated from iPhone')
+   }else if(changed&&!busy&&phoneNotice!==info.revision){
+     phoneNotice=info.revision
+     toast(inChinese()?'iPhone 有新进度，完成当前练习后点刷新。':'New iPhone progress. Refresh after this exercise.')
+   }
+   const label=$('#pairedStatus')
+   if(!label)return
+   const last=new Date(info.at)
+   const state=Date.now()-last.getTime()>180000?'offline':info.state
+   const text={
+     matched:inChinese()?'已同步':'Synced',
+     sent:inChinese()?'请打开手机应用接收进度':'Open the iPhone app to receive progress',
+     offline:inChinese()?'等待连接':'Waiting for connection',
+     conflict:inChinese()?'两端的修改有冲突，已保留原记录':'Conflicting edits preserved on both devices'
+   }
+   label.textContent='iPhone · '+(text[state]||text.offline)+' · '+last.toLocaleTimeString(uiLanguage,{hour:'2-digit',minute:'2-digit'})
+ }finally{phoneCheckRunning=false}
+}
+window.addEventListener('focus',checkPhone)
+setInterval(checkPhone,15000)
 window.addEventListener('focus',()=>{if(S&&new Date(Date.now()+28800000).toISOString().slice(0,10)!=S.date&&!dlg.open){if(pastDialog.open)pastDialog.close();running=false;load()}})
 document.addEventListener('click',e=>{let b=e.target.closest('[data-do]');if(!b||e.detail>1&&['mark','grade'].includes(b.dataset.do))return;if(b.dataset.do=='mark'){commitRating(b.closest('.ratings').dataset.word,Number(b.dataset.v));return}handle(b.dataset.do,b.dataset.v)})
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id=='check')handle('answer',$('.answer').value)})
 document.addEventListener('input',e=>{if(e.target.id=='search'){search=e.target.value;offset=0;list()}})
 document.addEventListener('change',e=>{
  if(e.target.id==='listPicker'&&!locked)return selectVocabularyList(e.target.value)
- if(e.target.id==='vocabularyTarget')return changeGoal(Number(e.target.value))
  if(e.target.id==='group'){
    const group=e.target.value
    const type=notebooks.includes(group)?'Auto':drill.kind==='Auto'?'Fill in':drill.kind
@@ -586,7 +639,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='filter'){filter=e.target.value;offset=0;book()}
 })
 document.addEventListener('keydown',e=>{
- if(pastDialog.open||listDialog.open||document.querySelector('#agentDialog[open],#capture[open],#dictionary[open],#importDialog[open]')||e.isComposing||e.repeat||e.metaKey||e.ctrlKey||dlg.open||!$('#exercise')||e.target.matches('input,select,textarea,summary')||e.target.matches('button')&&e.key=='Enter')return
+ if(repeatDialog.open||pastDialog.open||listDialog.open||document.querySelector('#agentDialog[open],#capture[open],#dictionary[open],#importDialog[open]')||e.isComposing||e.repeat||e.metaKey||e.ctrlKey||dlg.open||!$('#exercise')||e.target.matches('input,select,textarea,summary')||e.target.matches('button')&&e.key=='Enter')return
  let v=e.key
  if(e.shiftKey&&$('.wordbar')&&/^Digit[1-3]$/.test(e.code)){e.preventDefault();toggleWord(Number(e.code.slice(-1))-1);return}
  if(v=='Enter'){
@@ -604,6 +657,7 @@ async function load(initialStage){
   let res=await send('load')
   setVocabularyLists(res.lists)
   builtins=res.packs||{}
+  quickWords=new Set(res.quickWords)
   C=res.cards;S=res.stats;P=res.prefs;applyLanguage();K=Object.keys(C).filter(k=>!C[k].extra)
   personalReading=res.personalReading||[];reading=res.reading.articles;skipped=res.reading.skipped
   if(P.course?.date!==S.date){progressView='plan';articleID='';freePractice=false;stage='';weekOffset=0}
@@ -614,12 +668,12 @@ async function load(initialStage){
     if(drill.keys.some(k=>!supportsExercise(k,drill.kind)))drill={...drill,kind:'Auto'}
   }else if(!opts.includes(drill.kind))drill=make('Fill in','Focus')
   const firstVisit=res.fresh
-  startCourse()
+  await startCourse()
   if(initialStage==="focus")stage=initialStage
   focusTimer.restore()
   reset()
   if(firstVisit)imports.welcome()
  }finally{locked=false}
 }
-</script><script src="zh-CN.js"></script><script src="focus.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="assistant.js"></script><script src="course.js"></script><script src="review.js"></script><script src="lists.js"></script><script src="help.js"></script><script src="reader.js"></script><script>document.addEventListener('DOMContentLoaded',load,{once:true})
+</script><script src="zh-CN.js"></script><script src="focus.js"></script><script src="voices.js"></script><script src="settings.js"></script><script src="assistant.js"></script><script src="word-goal.js"></script><script src="course.js"></script><script src="review.js"></script><script src="lists.js"></script><script src="help.js"></script><script src="reader.js"></script><script>document.addEventListener('DOMContentLoaded',load,{once:true})
 </script></body></html>

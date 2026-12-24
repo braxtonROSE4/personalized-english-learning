@@ -25,7 +25,7 @@ function toggleWord(i){
 }
 function ratingBar(k,skill,formal){
  const labels=labelsBySkill[skill]||levels
- const heading={'听写':L('Could you spell the word?'),'句式':L('How well did you recall the word in this sentence?'),'提取':L('Could you say the word on your own?'),'口语表达':L('How did you answer?'),'换景':L('Could you use it in the new situation?')}[skill]||L('How well do you know this word?')
+ const heading={'听写':L('Could you spell the word?'),'句式':L('How well did you recall the word in this sentence?'),'提取':L('Did you say a full sentence using this word?'),'口语表达':L('How did you answer?'),'换景':L('Could you use it in the new situation?')}[skill]||L('How well do you know this word?')
  const optional=formal&&skill=='句式'&&C[C[k].parent||k]
  return '<div class="assess">'+(optional?optionalWord():'')+'<div class="split"><strong>'+heading+'</strong><small>'+L('Choose a rating to continue')+'</small></div><div class="ratings" data-word="'+esc(k)+'" data-skill="'+esc(skill)+'">'+labels.map((label,i)=>'<button type="button" class="rate r'+i+'" data-do="'+(formal?'grade':'mark')+'" data-v="'+i+'" title="'+L(levels[i])+'"><span>'+(formal?'<span class="key">'+(i+1)+'</span> ':'')+L(label)+'</span><small class="dueHint"></small></button>').join('')+'</div></div>'
 }
@@ -73,6 +73,58 @@ function notebookModal(k,edit){
  dlg.showModal();dlg.scrollTop=0
  if(edit)$('#personalNote').focus()
  else previewDates(dlg)
+}
+// A speaking answer is self-assessed. Replaying it never submits a rating.
+function sentencePrompt(c,action='reveal',value=''){
+ const example=c.ex?.[0]
+ const label=example?L('Show word and example'):L('Show word')
+ const hint=c.w.length>1?'<details class="letter-hint"><summary>'+L('Show first letter')+'</summary><b>'+esc(c.w[0])+'</b></details>':''
+ return `<div class="prompt">
+   <p class="sentence-task">${L('Which English word matches this meaning?')}</p>
+   <h2>${english(c)}</h2>
+   <p class="aloud">${L('Say a full sentence out loud using that word.')}</p>
+   <p class="self-check">${L('You don’t need to type. The app won’t record you. When you finish speaking, check your answer below.')}</p>
+ </div>
+ <div class="row">${btn(label+(action==='reveal'?' ↵':''),action,'solid',value)}${hint}</div>`
+}
+function sentenceAnswer(c){
+ const example=c.ex?.[0]
+ return `<div class="sentence-answer" aria-live="polite">
+   <div class="row"><h2>${esc(c.w)}</h2>${say(c.w)}</div>
+   <p class="answer-cue">${english(c)}</p>
+   ${example?`<div class="spoken-example"><b>${L('One possible sentence')}</b>
+     <p class="sentence">${esc(example)}${exampleSound(example)}</p></div>`:''}
+ </div>`
+}
+function sentencePractice(c,label){
+ const tools=previousButton()+(state.reveal&&!c.extra?favorite(key)+note(key):'')
+ const answer=state.reveal
+ const body=answer?sentenceAnswer(c)+gradeControls(c)+
+   '<details class="word-detail"><summary>'+L('More examples and notes')+'</summary>'+detail(c)+
+   (P[key]?.note?'<p>'+esc(P[key].note)+'</p>':'')+'</details>':sentencePrompt(c)
+ $('#exercise').innerHTML=`<div class="paper sentence-practice">
+   <div class="split exercise-head"><div class="row"><span class="pill">${label}</span>
+     <span class="small">${esc(topicLabel(c.t))}</span></div>
+     <div class="row study-tools">${tools}</div></div>
+   ${body}</div><div class="split hint"><span>${answer?L('Ratings save and advance automatically.'):''}</span>
+   ${isFreePractice()?btn(L('New round'),'again','quiet'):btn(L('Notebook'),'nav','quiet','book')}</div>`
+ voiceSettings.prepare(c)
+ if(answer)previewDates($('#exercise'))
+}
+const repeatDialog=$('#repeatSpeak')
+function repeatSentence(index,answer=false){
+ const words=P.course.tasks.o.filter(k=>C[k])
+ const c=C[words[index]]
+ if(!c)return repeatDialog.close()
+ const next=index+1<words.length?btn(L('Next word'),'repeatNext','solid',index+1):btn(L('Finish'),'repeatClose','solid')
+ repeatDialog.innerHTML=`<div class="sentence-practice">
+   <div class="split"><strong id="repeatTitle">${L('Speak')}　${index+1}/${words.length}</strong>${btn(L('Close'),'repeatClose','quiet')}</div>
+   <small>${L('Practicing again won’t change your ratings or review dates.')}</small>
+   ${answer?sentenceAnswer(c)+next:sentencePrompt(c,'repeatAnswer',index)}
+ </div>`
+ if(!repeatDialog.open)repeatDialog.showModal()
+ repeatDialog.scrollTop=0
+ repeatDialog.querySelector('.solid').focus({preventScroll:true})
 }
 function speakTurn(c){
  const [definition,scenario,prompt,task,reply,usage]=c.sceneData||[c.usage,c.en[0],c.opener,c.en[0],c.ex[0],c.usage]

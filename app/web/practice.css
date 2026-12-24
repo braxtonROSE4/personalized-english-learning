@@ -531,7 +531,6 @@ article.paper .reading{max-width:68ch;line-height:1.55;margin:20px 0}
 .stats-spread section{display:flex;flex-direction:column;min-width:0;gap:6px}
 .goal-line,.stat-line,.review-summary,.stat-link,.review-rate,.history-title{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .goal-line{flex-wrap:wrap}
-.goal-line select{color:var(--deep);font-size:14px;font-weight:600;padding:4px 8px;cursor:pointer}
 .stats-spread .track{height:7px;margin:5px 0 8px}
 .stat-line{font-size:14px;color:var(--text);line-height:1.5}
 .stat-line b{color:var(--ink);white-space:nowrap;font-size:16px}
@@ -705,3 +704,59 @@ button.exampleSound{vertical-align:middle;margin-left:5px;padding:4px 6px;line-h
  main>.split:first-child{flex-wrap:wrap}
  main>.split:first-child>.row{margin-left:auto}
 }
+
+/* Vocabulary plan */
+.plan-goal,.plan-goal>div,#wordGoalDialog footer,.goal-modes{display:flex;align-items:center;gap:12px}
+.plan-goal{justify-content:space-between;gap:8px;margin:0 2px 12px}
+.plan-goal>div{flex-wrap:wrap;gap:2px 14px}
+.plan-goal strong{font:600 15px/1.45 var(--ui)}
+.edit-goal{white-space:nowrap;padding:6px 13px;background:var(--pool);color:var(--deep);font-size:14px;font-weight:600}
+.edit-goal:hover{background:#c9e9f5}
+#wordGoalDialog{width:min(540px,90%);padding:24px 26px}
+#wordGoalDialog h2{font-size:26px}
+#wordGoalDialog small{display:block;line-height:1.5;margin-top:5px}
+.goal-modes{background:#eeeae3;padding:4px;border-radius:12px;gap:4px;margin:18px 0}
+.goal-modes button{flex:1;padding:7px 5px;font-size:14px;color:var(--text)}
+.goal-modes [aria-pressed=true]{background:var(--card);color:var(--deep);font-weight:600;box-shadow:0 1px 4px #61492b20}
+.goal-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.goal-fields label{display:grid;gap:5px;font:550 14px/1.5 var(--ui);min-width:0}
+.goal-fields input{min-width:0;padding:9px 12px;font:500 16px/1.4 var(--ui);font-variant-numeric:tabular-nums}
+.goal-fields input:read-only{background:var(--paper);color:var(--muted)}
+.goal-preview{margin:16px 0 10px;background:var(--sky-wash);border-radius:11px;color:var(--deep);font-size:14px;padding:11px 14px;line-height:1.55}
+#wordGoalDialog footer{justify-content:flex-end;margin-top:20px}
+
+/* Speak uses the same prompt in the daily lesson and in an ungraded replay. */
+.journey .repeat-speak span{color:var(--blue);padding-left:5px;border-left:1px solid var(--line)}
+.journey .repeat-speak:hover{background:var(--pool)}
+.sentence-practice .prompt{max-width:none;padding:18px 0 21px}
+.sentence-task,.self-check,.answer-cue{color:var(--text);margin:0}
+.sentence-practice h2{font-size:clamp(26px,2.6vw,34px);line-height:1.25}
+.sentence-practice .prompt h2{margin:8px 0 22px;max-width:42ch}
+.sentence-practice .aloud{font-size:18px;font-weight:600;margin:0 0 3px}
+.sentence-practice .self-check{color:var(--muted);font-size:14px}
+.letter-hint{color:var(--blue);padding:6px}
+.letter-hint summary{display:inline}
+.letter-hint summary:hover{text-decoration:underline}
+.letter-hint b{margin-left:8px;color:var(--ink)}
+.sentence-answer{margin:14px 0}
+.sentence-answer .answer-cue{margin:3px 0 12px}
+.spoken-example{padding:11px 16px;background:var(--sky-wash);border-radius:12px}
+.spoken-example b{font-size:13px;color:var(--deep)}
+.spoken-example .sentence{margin:3px 0 0;line-height:1.35;color:var(--ink)}
+.sentence-practice .assess .split{flex-wrap:wrap;gap:4px 12px}
+.sentence-practice .rate{white-space:normal}
+@media(max-height:690px){
+ .sentence-practice .prompt{padding-block:10px 14px}
+ .sentence-practice .prompt h2{margin-bottom:14px}
+ .sentence-answer{margin:6px 0}
+ .sentence-answer .answer-cue{margin-bottom:6px}
+ .spoken-example{padding:6px 12px}
+ .spoken-example .sentence{font-size:19px}
+ .sentence-practice .assess{padding-top:8px;margin-top:8px}
+}
+
+.daily-examples:empty{display:none}
+.daily-examples{margin-top:14px;max-width:100%;overflow-wrap:anywhere}
+.daily-examples p{margin:5px 0;font:400 18px/1.4 var(--ui)}
+.daily-examples small,.daily-examples summary{display:block;font:500 13px/1.45 var(--ui);color:var(--muted)}
+.daily-examples summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
