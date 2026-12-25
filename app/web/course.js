@@ -365,12 +365,36 @@ function usPage(){
  if(!k){$('#exercise').innerHTML='<div class="panel"><h2>'+L('Round complete')+'</h2>'+btn(L('Practice again'),'restartUS','border')+btn(L('Back to')+' '+L(pages.today),'continue','solid')+'</div>';return}
  key=k;mode=kind='口语表达';task()
 }
+// A word that was answered before is asked with a sentence the learner has not seen for it.
+// undefined: not answered yet, use the word's own sentence. null: there is no other sentence.
+// The choice stays the same until the answer is saved, even after a wrong answer is recorded.
+function otherSentence(){
+ if(!('other' in state))state.other=studyingList()?(listReview(listSession.items[listSession.pos])?null:undefined):S.sentences?.[C[key].parent||key]
+ return state.other
+}
+// Hide the word in its own definition, including forms such as "translating" for "translate".
+function hideWord(word,text){
+ const plain=word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')
+ const forms=/[a-z]{2}y$/i.test(word)?plain.slice(0,-1)+'[yi][a-z]*':word.length>4?plain.replace(/e$/i,'')+'[a-z]*':plain+'(?:s|es|d|ed|ing)?'
+ return text.replace(new RegExp('\\b'+forms+'\\b','gi'),'…')
+}
+const meaningCue=c=>hideWord(c.w,englishText(c.en?.[0])||c.z||'')
+const meanings=c=>(c.z||'').replace(/(^|[\s/])[a-z]{1,4}\./g,' ').split(/[，,、;；/\s]+/).filter(Boolean)
+// A choice that means the same as the answer would also be right.
+function sameMeaning(a,b){
+ const terms=new Set(meanings(a))
+ return meanings(b).some(t=>terms.has(t))||!!a.en?.[0]&&a.en[0]===b.en?.[0]
+}
 function formGap(c){
  let lines=c.ex.filter(l=>wordRx(c.w).test(l))
  let line=lines[kind=='Fill in'&&lines.length>1?1:0]
  if(!line)return ['<span class="blank">　</span>',c.w]
+ // The answer is saved to the word's own sentence, so another sentence never adds a review.
  if(!dueAnswer())state.line=line
- let pieces=line.split(wordRx(c.w))
+ const other=otherSentence()
+ if(other===null&&meaningCue(c))return ['',c.w]
+ state.shown=other||line
+ let pieces=state.shown.split(wordRx(c.w))
  return [pieces.map(esc).join('<span class="blank">　</span>'),c.w]
 }
 function contextInfo(k){
@@ -422,6 +446,7 @@ async function commitRating(k,index,origin){
   x.task=({'Choose':'pick','Fill in':'fill','Dictation':'spell'})[state.type]
   if(state.correct!=null)x.correct=state.correct
   if(state.line&&!item.usageCard){x.sentence={line:state.line,answer:state.answer};x.wordMark=state.wordMark||''}
+  if(state.shown)x.example=x.shown=state.shown
  }
  if(advance&&item.usageCard)x.wordMark=state.wordMark||''
  if(modal)x.note=dlg.querySelector('textarea').value.trim()
@@ -490,6 +515,7 @@ async function recordMiss(){
  const c=C[key]
  const x={uid:uid(),k:key,date:S.date,mode:dueAnswer()?mode:c.usageCard?'句式':'听写',source:'miss',mark:'Unknown',correct:false,guess:String(state.guess||'').slice(0,500)}
  if(state.line&&!c.usageCard)x.sentence={line:state.line,answer:state.answer}
+ if(state.shown)x.shown=state.shown
  const res=await send('study',x)
  // A new day began. The learner still rates this exercise, and that rating loads the new plan.
  if(res.stats.date!==x.date)return

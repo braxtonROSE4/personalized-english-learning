@@ -29,7 +29,7 @@ function toggleWord(i){
 }
 function ratingBar(k,skill,formal){
  const labels=labelsBySkill[skill]||levels
- const heading={'听写':L('Could you spell the word?'),'句式':L('How well did you recall the word in this sentence?'),'提取':L('Did you say a full sentence using this word?'),'口语表达':L('How did you answer?'),'换景':L('Could you use it in the new situation?')}[skill]||L('How well do you know this word?')
+ const heading={'听写':L('Could you spell the word?'),'句式':L(formal&&!state.shown?'How well do you know this word?':'How well did you recall the word in this sentence?'),'提取':L('Did you say a full sentence using this word?'),'口语表达':L('How did you answer?'),'换景':L('Could you use it in the new situation?')}[skill]||L('How well do you know this word?')
  const optional=formal&&skill=='句式'&&(C[k].usageCard||!dueAnswer())&&C[C[k].parent||k]
  return '<div class="assess">'+(optional?optionalWord():'')+'<div class="split"><strong>'+heading+'</strong><small>'+L('Choose a rating to continue')+'</small></div><div class="ratings" data-word="'+esc(k)+'" data-skill="'+esc(skill)+'">'+labels.map((label,i)=>'<button type="button" class="rate r'+i+'" data-do="'+(formal?'grade':'mark')+'" data-v="'+i+'" title="'+L(levels[i])+'"><span>'+(formal?'<span class="key">'+(i+1)+'</span> ':'')+L(label)+'</span><small class="dueHint"></small></button>').join('')+'</div></div>'
 }
@@ -63,7 +63,7 @@ function skillPanel(k){
    const row=S.outcomes?.[id]?.[t]
    return result(t=='pick'?'Multiple choice':'Fill in',row&&(!row[1]?'Incorrect':row[2]=='Familiar'?'Correct':'Correct but needs practice'),S.skills[id]?.['句式']?.[2])
  }
- return '<div class="skills">'+skill('Meaning','识义')+last('pick')+last('fill')+skill('Spelling','听写')+skill('Speaking','提取')+'</div><small>'+L('Review multiple-choice and fill-in answers in their original sentences. Meaning, spelling and speaking have separate review dates.')+'</small>'
+ return '<div class="skills">'+skill('Meaning','识义')+last('pick')+last('fill')+skill('Spelling','听写')+skill('Speaking','提取')+'</div><small>'+L('Multiple-choice and fill-in reviews use a different sentence when there is one. Meaning, spelling and speaking have separate review dates.')+'</small>'
 }
 function notebookModal(k,edit){
  const c=C[k], isPhrase=!isWord(k)
@@ -80,19 +80,19 @@ function notebookModal(k,edit){
 }
 // A speaking answer is self-assessed. Replaying it never submits a rating.
 function sentencePrompt(c,action='reveal',value=''){
+ const cue=meaningCue(c)
  const example=c.ex?.[0]
  const label=example?L('Show word and example'):L('Show word')
  const hint=c.w.length>1?'<details class="letter-hint"><summary>'+L('Show first letter')+'</summary><b>'+esc(c.w[0])+'</b></details>':''
  return `<div class="prompt">
    <p class="sentence-task">${L('Which English word matches this meaning?')}</p>
-   <h2>${english(c)}</h2>
+   <h2>${cue?esc(cue):english(c)}</h2>
    <p class="aloud">${L('Say a full sentence out loud using that word.')}</p>
    <p class="self-check">${L('You don’t need to type. The app won’t record you. When you finish speaking, check your answer below.')}</p>
  </div>
  <div class="row">${btn(label+(action==='reveal'?' ↵':''),action,'solid',value)}${hint}</div>`
 }
-function sentenceAnswer(c){
- const example=c.ex?.[0]
+function sentenceAnswer(c,example=c.ex?.[0]){
  return `<div class="sentence-answer" aria-live="polite">
    <div class="row"><h2>${esc(c.w)}</h2>${say(c.w)}</div>
    <p class="answer-cue">${english(c)}</p>
@@ -103,7 +103,8 @@ function sentenceAnswer(c){
 function sentencePractice(c,label){
  const tools=previousButton()+(state.reveal&&!c.extra?favorite(key)+note(key):'')
  const answer=state.reveal
- const body=answer?sentenceAnswer(c)+gradeControls(c)+
+ if(answer)state.shown=otherSentence()||c.ex?.[0]
+ const body=answer?sentenceAnswer(c,state.shown)+gradeControls(c)+
    '<details class="word-detail"><summary>'+L('More examples and notes')+'</summary>'+detail(c)+
    (P[key]?.note?'<p>'+esc(P[key].note)+'</p>':'')+'</details>':sentencePrompt(c)
  $('#exercise').innerHTML=`<div class="paper sentence-practice">

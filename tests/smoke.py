@@ -36,6 +36,7 @@ def test_study(ui, env):
         assert state["fresh"] and not state["stats"]["skills"]
         assert send("dictionary", text="variance")
         assert (ui / "example-pool.sqlite").is_file()
+        assert (ui / "study-sentences.jsonl").is_file()
         for word in ("config", "overcut", "session", "variance"):
             rows = send("examplePool", text=word)
             assert len({r[0].lower() for r in rows}) >= 3

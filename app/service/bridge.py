@@ -8,7 +8,7 @@ sys.path.insert(0,str(res))
 from reading import feed, enrich
 import recall, uuid, hashlib
 import vocabulary_lists as lists
-import materials, study_packs
+import materials, study_packs, study_sentences
 from learning import Library, Tutor
 lex=json.loads((res/'lex.json').read_text())
 folder.mkdir(mode=0o700,parents=True,exist_ok=True)
@@ -42,6 +42,7 @@ oral=set(deck[:8064])-quick
 library=Library(db,deck,lex)
 tutor=Tutor()
 recall.setup(db)
+study_sentences.setup(db)
 m.initialize(db,folder,selected)
 cards={}
 def report():
@@ -83,6 +84,7 @@ def report():
         newWordsToday=[k for k,d in studied_words.items() if d==today],
         # A paired iPhone keeps its own uppercase attempt ids. The Mac's are lowercase.
         phoneWords=[k for k, in db.execute("select distinct k from attempts where day=? and id=upper(id) and (source in ('due','q','focus','more','list','pack') or source like 'due/%')",(today,))],
+        sentences=study_sentences.upcoming(db,cards),
         **recall.snapshot(db,today,cards))
 def put(k,v):
     db.execute('insert or replace into prefs values (?,?)',(k,json.dumps(v,ensure_ascii=False)))
@@ -138,6 +140,7 @@ def study(x):
         if src in ('due','free') and task in ('pick','fill','spell'):
             src+='/'+task
         recall.observe(db,uid,day,k,mode,src,grade,correct,mark)
+        study_sentences.record(db,uid,x.get('shown'))
         if official:
             recall.observe(db,f'log|{day}|{k}|{mode}',day,k,mode,'log',grade)
         if src not in ('miss','library'):

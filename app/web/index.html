@@ -355,7 +355,7 @@ function showPrevious(index){
    subject=c.w
    audio=c.w
    if(c.usageCard){
-     example=c.ex[0]
+     example=entry.example||c.ex[0]
      audio=example
    }else if(c.spoken){
      example=entry.example||c.ex[0]
@@ -400,11 +400,12 @@ function task(){
  const b=()=>formGap(c)
  if(['Fill in','Choose'].includes(type)){
    let [gap,answer]=b();state.answer=answer
-   question='<div class="cue"><b>'+(type=='Fill in'?L('Fill the gap'):L('Choose the best fit'))+'</b> '+esc((englishText(c.en?.[0])||L('Use the context')).split(wordRx(c.w)).join('…'))+'</div><div class="eng">'+gap.replace('　</span>',reveal?esc(answer)+'</span>':'　</span>')+'</div>'
+   question=gap?'<div class="cue"><b>'+(type=='Fill in'?L('Fill the gap'):L('Choose the best fit'))+'</b> '+esc(hideWord(c.w,englishText(c.en?.[0]))||L('Use the context'))+'</div><div class="eng">'+gap.replace('　</span>',reveal?esc(answer)+'</span>':'　</span>')+'</div>':
+     '<div class="cue"><b>'+L('Which English word matches this meaning?')+'</b></div><div class="eng">'+esc(meaningCue(c))+'</div>'+(reveal?'<p class="sentence">'+esc(state.line||c.ex[0])+'</p>':'')
    if(type=='Choose'){
     if(!state.choices){
-      let pool=(activePack()||K).filter(k=>!C[k].custom&&topic(k)==c.t&&k!=key).map(k=>C[k].w)
-      if(pool.length<3)pool=(activePack()||K).slice(0,120).map(k=>C[k].w).filter(w=>w!=answer)
+      let pool=(activePack()||K).filter(k=>!C[k].custom&&topic(k)==c.t&&k!=key&&!sameMeaning(C[k],c)).map(k=>C[k].w)
+      if(pool.length<3)pool=(activePack()||K).slice(0,120).filter(k=>!sameMeaning(C[k],c)).map(k=>C[k].w).filter(w=>w!=answer)
       state.choices=shuffle([answer,...(answer=='assure'?['ensure','insure','assume']:shuffle(unique(pool).filter(w=>w!=answer)).slice(0,3))])
     }
     controls='<div class="options">'+state.choices.map((t,i)=>btn('<span class="key">'+(i+1)+'</span>'+esc(t),'answer','border',t)).join('')+'</div>'
@@ -417,14 +418,21 @@ function task(){
    question='<div class="cue">'+L('Answer naturally, then take a follow-up.')+'</div><div class="eng">'+esc(d[0])+'</div>'+say(d[0])+(state.follow?'<div class="detail">'+L('Follow-up')+'<p class="sentence">'+esc(d[2])+'</p>'+say(d[2])+'</div>':'')
    if(!state.follow)controls=btn(L('Next question'),'follow','solid')
  }else if(type=='识义'||type=='发音'){
-   question='<p class="cue">'+(type=='识义'?L(c.translation?'What does this term mean?':'What does this word mean here?'):L('Say it first, then listen.'))+'</p><div class="eng word">'+esc(c.w)+'</div>'+say(c.w)+'<p class="sentence">'+esc(c.ex[0]||'')+exampleSound(c.ex[0])+'</p>'
+   const other=otherSentence()
+   if(other!==null)state.shown=other||c.ex[0]
+   // Without another sentence, the word stands alone until the answer.
+   const line=state.shown||reveal&&c.ex[0]||''
+   question='<p class="cue">'+(type=='识义'?L(c.translation?'What does this term mean?':line?'What does this word mean here?':'What does this word mean?'):L('Say it first, then listen.'))+'</p><div class="eng word">'+esc(c.w)+'</div>'+say(c.w)+'<p class="sentence">'+esc(line)+exampleSound(line)+'</p>'
  }else{
    question='<p class="cue">'+(mode=='换景'?L('Use the expression in a different situation.'):L('Say a full sentence using the expression that fits.'))+'</p><h2>'+english(c)+'</h2>'
    if(c.dialog)question+=btn(ico('audio')+L('Listen to the opener'),'say','listen',c.dialog[0])
  }
  if(type=='Dictation'||type=='Fill in')controls='<form class="row" id="check"><input class="answer" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" placeholder="'+L('Type your answer')+'" aria-label="'+L('Your answer')+'" required>'+ '<button class="solid" type="submit">'+L('Check ↵')+'</button></form>'+btn(L('Show answer'),'answer','quiet tight','')
  if(graded&&mode=='识义'&&!reveal){
-   if(P.listening&&!state.show)question='<p class="cue">'+L('Listen without looking. What does the word mean?')+'</p>'+say(c.w)+btn(L('Show word'),'see','quiet')
+   if(P.listening&&!state.show){
+     question='<p class="cue">'+L('Listen without looking. What does the word mean?')+'</p>'+say(c.w)+btn(L('Show word'),'see','quiet')
+     state.shown=undefined
+   }
    const toggle='<button class="quiet" data-do="listening" role="switch" aria-checked="'+!!P.listening+'">'+L('Listen first')+'<span class="switch-track" aria-hidden="true"></span></button>'
    question='<div class="split listen-setting">'+question.replace('</p>','</p>'+toggle+'</div>')
  }
@@ -447,7 +455,8 @@ function task(){
  }
  if(graded&&!reveal&&mode=='识义')controls=btn(L('Show meaning ↵'),'reveal','border')+gradeControls(c)
  $('#exercise').innerHTML='<div class="paper exercise-'+layout+(reveal?' revealed':'')+'"><div class="split exercise-head"><div class="row"><span class="pill">'+esc(L(tr[type]||type))+'</span><span class="small">'+esc(topicLabel(c.t))+'</span><span class="small">'+label+'</span></div><div class="row study-tools">'+previousButton()+(!c.extra&&(reveal||!graded)?favorite(key)+note(key):'')+'</div></div><div class="prompt">'+question+'</div>'+controls+feedback+(reveal&&notes?'<p class="detail">'+L('My note')+'　'+esc(notes)+'</p>':'')+'</div><div class="split hint"><span>'+L('Ratings save and advance automatically.')+'</span>'+(free?btn(L('New round'),'again','quiet'):btn(L('Notebook'),'nav','quiet','book'))+'</div>'
- if(layout==='meaning'&&!(graded&&mode==='识义'&&!reveal&&P.listening&&!state.show)){
+ // These sentences also give the word away, so an answered word shows them after the answer.
+ if(layout==='meaning'&&(reveal||otherSentence()===undefined)&&!(graded&&mode==='识义'&&!reveal&&P.listening&&!state.show)){
    const target=document.createElement('div')
    target.className='daily-examples'
    $('#exercise .prompt').append(target)
