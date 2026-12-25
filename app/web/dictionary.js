@@ -6,12 +6,18 @@ const openDictionary = (() => {
   panel.dataset.label='Dictionary'
   panel.innerHTML='<header><div class="row"><button data-dict="back" data-label="Back" aria-label="Back" data-title="Back" title="Back">←</button>'+
     '<strong data-caption="Dictionary">Dictionary</strong><small>⌘K</small><button data-dict="close" data-label="Close" aria-label="Close" data-title="Close (Esc)" title="Close (Esc)">✕</button></div>'+
-    '<form><input type="search" data-label="Search dictionary" aria-label="Search dictionary" maxlength="96" data-placeholder="Search a word or phrase" placeholder="Search a word or phrase" spellcheck="false" autocomplete="off" autofocus>'+
-    '<button type="submit" data-caption="Search">Search</button></form></header><div id="dictBody" tabindex="0" lang="zh-CN"></div>'
+    '<form><input type="search" data-label="Search dictionary" aria-label="Search dictionary" maxlength="600" data-placeholder="Search a word or phrase" placeholder="Search a word or phrase" spellcheck="false" autocomplete="off" autofocus>'+
+    '<button type="submit" data-caption="Search">Search</button></form>'+
+    '<div class="dictTrail" role="navigation" data-label="Earlier lookups" aria-label="Earlier lookups" hidden></div></header>'+
+    '<div id="dictBody" tabindex="0" lang="zh-CN"></div><button type="button" class="dictPick" data-dict="pick" hidden></button>'
   document.body.append(panel)
   const input=panel.querySelector('input'), body=panel.querySelector('#dictBody')
   const back=panel.querySelector('[data-dict="back"]')
-  let history=[], current='', revision=0, job=null
+  const trail=panel.querySelector('.dictTrail'), pick=panel.querySelector('.dictPick')
+  // Each earlier lookup keeps its rendered page, so Back returns to the same place and answer.
+  let history=[], current='', revision=0, job=null, whole=false, loading=false
+  const tidy=s=>String(s||'').replace(/\s+/gu,' ').trim()
+  const wordRx=/[A-Za-z]+(?:['’-][A-Za-z]+)*/g
   const pos={n:'名词',v:'动词',a:'形容词',r:'副词'}
   const frames={1:'事物作主语，不接宾语',2:'人作主语，不接宾语',8:'+ 事物',9:'+ 人',10:'+ 人',11:'+ 事物',
     12:'to + 人',13:'on + 事物',14:'+ 人 + 事物',15:'+ 事物 + to + 人',16:'+ 事物 + from + 人',
@@ -36,10 +42,14 @@ const openDictionary = (() => {
   const list=data=>'<ol>'+data.map(meaning).join('')+'</ol>'
   const askButton=()=>'<div class="dictAsk">'+action('ask','',L('Ask Agent'))+
     '<small data-agent-hint>'+esc(assistant.hint())+'</small></div><div class="dictAnswer" role="status"></div>'
+  function cardFor(r){
+    const direct=C?.['单词/'+r.query]
+    return direct?.ex?.length ? direct : C?.['单词/'+r.word] || Object.values(C||{}).find(c=>c.spoken&&c.w.toLowerCase()===r.word)
+  }
+  const known=r=>!!(r.meanings.length||r.senses.length||r.guide.length||cardFor(r))
   function render(r){
     const w=r.word
-    const direct=C?.['单词/'+r.query]
-    const card=direct?.ex?.length ? direct : C?.['单词/'+w] || Object.values(C||{}).find(c=>c.spoken&&c.w.toLowerCase()===w)
+    const card=cardFor(r)
     const group=family({w})
     const words=new Set([w,r.query,...r.forms.map(row=>row[0])])
     const sentence=(line,cn='',src='')=>{
@@ -101,7 +111,7 @@ const openDictionary = (() => {
     bars.push(action('jump','tutor',L('Ask Agent')))
     return head+'<div class="row dictJump">'+bars.join('')+'</div>'+original+overview+blocks.join('')+
       '<div id="dict-tutor">'+askButton()+'</div>'+details('词典与语料来源',
-      '<p>中文释义和词形取自 ECDICT，部分用法来自课程和补充学习材料。分义和词族关系取自 Princeton WordNet、Chinese Open Wordnet 和 MorphyNet。句法由 spaCy 在本机分析，可能有误。例句使用课程、Tatoeba 和 Wikipedia 语料，作者或文章地址见各条例句。语料例句展示原句中的用法，可能对应其他义项。</p>')
+      '<p data-plain>中文释义和词形取自 ECDICT，部分用法来自课程和补充学习材料。分义和词族关系取自 Princeton WordNet、Chinese Open Wordnet 和 MorphyNet。句法由 spaCy 在本机分析，可能有误。例句使用课程、Tatoeba 和 Wikipedia 语料，作者或文章地址见各条例句。语料例句展示原句中的用法，可能对应其他义项。</p>')
   }
   function stop(){
     revision++
@@ -112,7 +122,9 @@ const openDictionary = (() => {
     const out=body.querySelector('.dictAnswer')
     const label=L('Ask Agent')
     if(job!==null){stop();button.textContent=label;out.textContent=L('Stopped');return}
-    const request=inChinese()?'请用中文讲解这个英语单词或短语。按常用程度逐条列出词性和中文义项，每义配一个自然搭配、一句英语例句和中文翻译。区分派生词和词形变化，派生词注明词性和中文义。优先软件、工作和日常语境。不确定的内容不编造。若拼写有误先指出。':'Explain this English word or phrase in simple English. Include the most common meanings, parts of speech, a natural collocation and a short example for each. Point out any likely spelling issue.'
+    const request=whole?
+      (inChinese()?'请把这段英语翻译成自然的中文，再讲解句子结构、关键搭配和容易误解的地方。如果它只是一个短语，按常用程度列出义项，每义配一句英语例句和中文翻译。不确定的内容不编造。':'Translate this English text into natural Chinese, then explain its structure, key collocations and anything easy to misread, in simple English. If it is only a phrase, list its common meanings with a short example for each.'):
+      inChinese()?'请用中文讲解这个英语单词或短语。按常用程度逐条列出词性和中文义项，每义配一个自然搭配、一句英语例句和中文翻译。区分派生词和词形变化，派生词注明词性和中文义。优先软件、工作和日常语境。不确定的内容不编造。若拼写有误先指出。':'Explain this English word or phrase in simple English. Include the most common meanings, parts of speech, a natural collocation and a short example for each. Point out any likely spelling issue.'
     let query
     try{query=await assistant.prepare(current,request)}catch(e){out.textContent=e.message;return}
     if(!query)return
@@ -136,25 +148,204 @@ const openDictionary = (() => {
     }catch(e){if(id===revision)out.textContent=e.message}
     finally{if(id===revision){job=null;button.disabled=false;button.textContent=label}}
   }
-  async function lookup(text,push=true){
-    stop()
-    const id=revision
-    text=text.trim()
-    if(push&&current&&current!==text)history.push([current,body.scrollTop])
-    current=text
-    input.value=text
+
+  // Any English word in an entry can be opened. The text stays plain, so copying,
+  // selecting and the Study assistant work as they do in the rest of the app.
+  const paint=!!(window.Highlight&&window.CSS?.highlights&&CSS.supports('selector(::highlight(dict-word))'))
+  let hover=null, moved=null, timer=0, last=0, pressed=false, hadSelection=false
+  function wordAt(x,y){
+    const caret=document.caretRangeFromPoint?.(x,y)
+    const node=caret?.startContainer
+    if(node?.nodeType!==3||!body.contains(node))return null
+    if(node.parentElement.closest('button,summary,h2,mark,small,[data-plain],.dictCredit'))return null
+    for(const m of node.data.matchAll(wordRx)){
+      if(m.index>caret.startOffset)break
+      if(caret.startOffset>m.index+m[0].length||m[0].length<2)continue
+      const range=document.createRange()
+      range.setStart(node,m.index)
+      range.setEnd(node,m.index+m[0].length)
+      const inside=[...range.getClientRects()].some(b=>x>=b.left-1&&x<=b.right+1&&y>=b.top&&y<=b.bottom)
+      return inside?{text:m[0],range}:null
+    }
+    return null
+  }
+  function chosen(){
+    const s=getSelection()
+    if(!s.rangeCount||s.isCollapsed)return null
+    const range=s.getRangeAt(0)
+    if(!body.contains(range.commonAncestorContainer))return null
+    const text=tidy(s.toString()).slice(0,600)
+    return /[A-Za-z]/.test(text)?{text,range}:null
+  }
+  function point(word){
+    if(word?.text===hover?.text&&word?.range.startContainer===hover?.range.startContainer&&
+      word?.range.startOffset===hover?.range.startOffset)return
+    hover=word
+    body.classList.toggle('dictPoint',!!word)
+    if(!paint)return
+    if(word)CSS.highlights.set('dict-word',new Highlight(word.range))
+    else CSS.highlights.delete('dict-word')
+  }
+  // At most one hit test every 24 ms. The last position always gets its turn.
+  function track(){
+    timer=0
+    last=performance.now()
+    point(moved.buttons||chosen()?null:wordAt(moved.x,moved.y))
+  }
+  body.addEventListener('mousemove',e=>{
+    moved={x:e.clientX,y:e.clientY,buttons:e.buttons}
+    if(timer)return
+    const wait=24-(performance.now()-last)
+    if(wait<=0)track()
+    else timer=setTimeout(track,wait)
+  })
+  body.addEventListener('mouseleave',()=>point(null))
+  // Selecting more than one word offers a lookup for the phrase or the whole sentence.
+  function offer(){
+    const picked=pressed?null:chosen()
+    if(!picked){pick.hidden=true;return}
+    pick.dataset.value=picked.text
+    pick.innerHTML=ico('dictionary')+esc(L('Look up'))
+    pick.setAttribute('aria-label',L('Look up')+' '+picked.text)
+    pick.hidden=false
+    const boxes=[...picked.range.getClientRects()].filter(b=>b.width>0)
+    const first=boxes[0], last=boxes.at(-1)
+    if(!last){pick.hidden=true;return}
+    const frameBox=panel.getBoundingClientRect(), view=body.getBoundingClientRect()
+    let top=last.bottom+7
+    if(top+pick.offsetHeight>view.bottom-6)top=first.top-pick.offsetHeight-7
+    if(top<view.top+4||last.bottom<view.top||first.top>view.bottom){pick.hidden=true;return}
+    const left=Math.max(frameBox.left+12,Math.min(last.right-pick.offsetWidth/2,frameBox.right-pick.offsetWidth-12))
+    pick.style.left=left-frameBox.left+'px'
+    pick.style.top=top-frameBox.top+'px'
+  }
+  body.addEventListener('scroll',()=>{point(null);offer()},{passive:true})
+  document.addEventListener('selectionchange',()=>{if(panel.open)offer()})
+  panel.addEventListener('mousedown',e=>{
+    if(e.target.closest('.dictPick')){e.preventDefault();return}
+    pressed=body.contains(e.target)
+    hadSelection=!!chosen()
+    if(pressed)pick.hidden=true
+  },true)
+  document.addEventListener('mouseup',()=>{
+    if(!pressed)return
+    pressed=false
+    if(panel.open)offer()
+  },true)
+
+  function showTrail(){
     back.disabled=!history.length
+    trail.hidden=!history.length
+    trail.innerHTML=history.map((step,i)=>action('trail',String(i),esc(step.text),'',step.text)+'<span aria-hidden="true">›</span>').join('')+
+      '<b>'+esc(current)+'</b>'
+    trail.scrollLeft=trail.scrollWidth
+  }
+  function snapshot(){
+    // An unfinished agent request is cancelled on the way out. Leave no stale status behind.
+    const button=body.querySelector('[data-dict="ask"]'), out=body.querySelector('.dictAnswer')
+    if(button&&(job!==null||button.disabled)){
+      button.disabled=false
+      button.textContent=L('Ask Agent')
+      if(out)out.textContent=''
+    }
+    point(null)
+    return {text:current,top:body.scrollTop,html:body.innerHTML,whole,loading}
+  }
+  function restore(index){
+    const step=history[index]
+    if(!step)return
+    history.length=index
+    // A page left before it finished loading has nothing to show. Look it up again.
+    if(step.loading)return lookup(step.text,false)
+    stop()
+    pick.hidden=true
+    point(null)
+    current=step.text
+    whole=step.whole
+    input.value=current
+    body.innerHTML=step.html
+    body.scrollTop=step.top
+    showTrail()
+    body.focus({preventScroll:true})
+  }
+  // A phrase or sentence the dictionary does not list: show it with each word explained.
+  const common=new Set(('a an the to of in on at for with by from and or but if so as is are was were be been am do does did '+
+    'has have had it its this that these those i you he she we they me him her us them my your his our their not no').split(' '))
+  // A word pair with a pronoun or an auxiliary is rarely the phrase the dictionary lists (you see, do it).
+  const loose=new Set(('and or but if so is are was were be been am do does did has have had it its this that these those '+
+    'i you he she we they me him her us them my your his our their not no').split(' '))
+  // The sentence decides which part of speech applies, so show the first two.
+  const brief=r=>r.meanings.length?r.meanings.slice(0,2).map(([label,text])=>
+      '<span class="dictGloss"><span class="dictPos">'+esc(label)+'</span>'+esc(text.split('、').slice(0,3).join('、'))+'</span>').join(''):
+    gloss(r.guide[0]?.[0]||r.senses[0]?.[1]?.join('、')||r.senses[0]?.[2]||'')
+  const parts=items=>'<div class="dictFamily">'+items.map(([w,html])=>link(w)+'<span>'+html+'</span>').join('')+'</div>'
+  async function expression(text,id){
+    whole=true
+    body.innerHTML='<div class="dictQuote"><div class="dictSentence" lang="en">'+esc(text)+' '+play(text)+'</div></div>'+
+      '<div class="dictHint">词典里没有这一整条。上面的每个单词都可以点开单独查，下面列出句中的短语和单词。要整句的翻译和讲解，可以让 Agent 来做。</div>'+
+      '<div id="dictParts"><small>正在逐词查…</small></div><div id="dict-tutor">'+askButton()+'</div>'
+    const find=async value=>{
+      try{const r=await send('dictionary',{text:value});return r.meanings.length||r.guide.length||r.senses.length?r:null}
+      catch{return null}
+    }
+    // Phrases never cross punctuation.
+    const runs=text.split(/[^A-Za-z'’ -]+/).map(run=>(run.match(wordRx)||[]).map(w=>w.toLowerCase())).filter(run=>run.length)
+    const phrases=[], words=[], seen=new Set([text.toLowerCase()])
+    let budget=60
+    for(const run of runs)for(let i=0;i<run.length;i++)for(const n of [3,2]){
+      const group=run.slice(i,i+n), value=group.join(' ')
+      if(group.length<n||seen.has(value)||group.every(w=>common.has(w))||group.some(w=>loose.has(w))||budget<=0)continue
+      seen.add(value)
+      budget--
+      const r=await find(value)
+      if(id!==revision)return
+      if(r&&r.word.includes(' ')&&!phrases.some(row=>row[0]===r.word))phrases.push([r.word,brief(r)])
+    }
+    for(const word of new Set(runs.flat())){
+      if(word.length<2||common.has(word)||words.length>=40)continue
+      const r=await find(word)
+      if(id!==revision)return
+      if(r&&!words.some(row=>row[0]===r.word))words.push([r.word,brief(r)])
+    }
+    const target=body.querySelector('#dictParts')
+    if(!target)return
+    target.innerHTML=(phrases.length?section('phrases','句中的短语和搭配',parts(phrases)):'')+
+      (words.length?section('words','逐词释义',parts(words)):'')||'<small>本地词典没有查到其中的单词。</small>'
+  }
+  async function lookup(text,push=true){
+    text=tidy(text).slice(0,600)
+    pick.hidden=true
+    if(push&&current&&current!==text)history.push(snapshot())
+    stop()
+    point(null)
+    const id=revision
+    current=text
+    whole=false
+    input.value=text
+    showTrail()
     body.scrollTop=0
+    loading=false
     if(!text){
-      body.innerHTML='<div class="dictEmpty"><h3>查一个单词或短语</h3><p>输入英文后按回车，或在学习时选中文字按 ⌘K。按 Esc 回到刚才的位置。</p>'+
+      body.innerHTML='<div class="dictEmpty"><h3>查一个单词或短语</h3><p data-plain>输入英文后按回车，或在学习时选中文字按 ⌘K。词条里的英文单词都可以直接点开；选中一个短语或一整句，可以查这段文字；右键可以收藏或问 Agent。← 回到上一个词，按 Esc 回到刚才的位置。</p>'+
         links(['reproduce','screen','variance','sign in'])+'</div>'
       return
     }
     body.textContent='正在查词…'
+    loading=true
+    const several=(text.match(wordRx)||[]).length>1
     try{
-      const result=await send('dictionary',{text})
-      if(id===revision)body.innerHTML=render(result)
-    }catch(e){if(id===revision)body.textContent=e.message}
+      // The local dictionary takes at most 96 characters. Longer text is read word by word.
+      const result=text.length<=96?await send('dictionary',{text}):null
+      if(id!==revision)return
+      if(result&&(known(result)||!several))body.innerHTML=render(result)
+      else if(several)await expression(text,id)
+      else body.textContent='请输入一个单词、短语或句子。'
+    }catch(e){
+      if(id!==revision)return
+      if(several)await expression(text,id)
+      else body.textContent=e.message
+    }
+    if(id===revision)loading=false
   }
   function open(text=''){
     if(!panel.open){
@@ -171,15 +362,33 @@ const openDictionary = (() => {
     if(el.matches('input,textarea'))return el.value.slice(el.selectionStart,el.selectionEnd).trim()
     return String(getSelection()).trim()
   }
+  function shut(){
+    stop()
+    pick.hidden=true
+    point(null)
+    panel.close()
+  }
   document.addEventListener('keydown',e=>{
     if(e.isComposing||document.querySelector('#agentDialog[open]'))return
-    if((e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey&&e.key.toLowerCase()==='k'){
+    // The Study assistant can sit on top of the dictionary. Its own keys come first.
+    const above=document.querySelector('#capture[open][data-over]')
+    const command=(e.metaKey||e.ctrlKey)&&!e.altKey&&!e.shiftKey
+    if(command&&e.key.toLowerCase()==='k'){
       e.preventDefault()
-      if(panel.open&&document.activeElement===input){input.select();return}
+      if(above){above.querySelector('[data-cap="lookup"]').click();return}
+      if(panel.open){
+        const picked=document.activeElement===input?null:chosen()
+        if(picked)lookup(picked.text)
+        else{input.focus({preventScroll:true});input.select()}
+        return
+      }
       open(selected()||document.querySelector('#capture[open] #capText')?.textContent||'')
-    }else if(panel.open&&e.key==='Escape'){
+    }else if(panel.open&&!above&&command&&e.key==='['&&history.length){
       e.preventDefault()
-      stop();panel.close()
+      restore(history.length-1)
+    }else if(panel.open&&!above&&e.key==='Escape'){
+      e.preventDefault()
+      shut()
     }
   },true)
   let selection=''
@@ -193,25 +402,27 @@ const openDictionary = (() => {
     }
   })
   panel.querySelector('form').addEventListener('submit',e=>{e.preventDefault();lookup(input.value)})
-  panel.addEventListener('cancel',stop)
-  panel.addEventListener('click',async e=>{
+  panel.addEventListener('cancel',()=>{stop();pick.hidden=true;point(null)})
+  panel.addEventListener('click',e=>{
     if(e.target===panel){
       const r=panel.getBoundingClientRect()
-      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom){stop();panel.close()}
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)shut()
       return
     }
     const b=e.target.closest('[data-dict]')
-    if(!b)return
-    const {dict,value}=b.dataset
-    if(dict==='close'){stop();panel.close()}
-    if(dict==='word')lookup(value)
-    if(dict==='jump')document.getElementById('dict-'+value)?.scrollIntoView({block:'start'})
-    if(dict==='back'&&history.length){
-      const [text,top]=history.pop()
-      const expected=revision+1
-      await lookup(text,false)
-      if(revision===expected)body.scrollTop=top
+    if(!b){
+      // A click that only clears a selection, or the second click of a double click, opens nothing.
+      if(!body.contains(e.target)||e.detail>1||hadSelection||chosen())return
+      const word=wordAt(e.clientX,e.clientY)
+      if(word)lookup(word.text)
+      return
     }
+    const {dict,value}=b.dataset
+    if(dict==='close')shut()
+    if(dict==='word'||dict==='pick')lookup(value)
+    if(dict==='jump')document.getElementById('dict-'+value)?.scrollIntoView({block:'start'})
+    if(dict==='back')restore(history.length-1)
+    if(dict==='trail')restore(+value)
     if(dict==='listen')speak(value).catch(err=>{b.title=err.message})
     if(dict==='ask')ask(b)
   })

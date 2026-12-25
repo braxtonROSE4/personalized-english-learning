@@ -60,6 +60,8 @@
   },true)
   function inspect(e) {
     let el=e.target
+    // A dictionary entry is built from short blocks. Its nearest block is the sentence.
+    const entry=el.closest('#dictionary')
     const chosen=prior?.target===el&&Date.now()-prior.time<2000?prior.text:selection(e)
     prior=null
     let term='',line='',context=''
@@ -77,7 +79,7 @@
       const n=caret?.startContainer
       if(n?.nodeType===3 && el.contains(n) && !n.parentElement.closest('.key')){
         let pos=caret.startOffset, text=n.data
-        const block=n.parentElement.closest('p,h1,h2,h3,.sentence,.eng,.pick,summary,li,.reading')
+        const block=n.parentElement.closest(entry?'button,div,p,li,summary,h2,h3':'p,h1,h2,h3,.sentence,.eng,.pick,summary,li,.reading')
         if(block && !option){
           const range=document.createRange()
           range.selectNodeContents(block)
@@ -98,10 +100,10 @@
     }
     if(!term)term=line
     if(!term||!/[\p{L}\p{N}]/u.test(term))return
-    const source=page==='read'&&article(articleID)?[article(articleID).title,article(articleID).url].filter(Boolean).join(' '):
+    const source=entry?'Dictionary · '+entry.querySelector('input').value:page==='read'&&article(articleID)?[article(articleID).title,article(articleID).url].filter(Boolean).join(' '):
       dlg.open?'My words':pages[page]+(isFreePractice()?' ('+drill.kind+')':'')
     const long=line || chosen || term
-    return {term,line:long,context,source,asPhrase:/\s/.test(term)}
+    return {term,line:long,context,source,asPhrase:/\s/.test(term),inside:!!entry}
   }
   function stop() {
     generation++
@@ -128,6 +130,8 @@
   function show(data,x,y){
     stop()
     active={...data,x,y}
+    // Opened from a dictionary entry, this panel sits on top of the dictionary.
+    panel.toggleAttribute('data-over',!!data.inside)
     const phrase=data.line!==data.term
     panel.innerHTML='<div class="split capHead"><small>'+L('Study assistant')+'</small><div class="row">'+
       button('copy',L('Copy'))+button('listen',L('Listen'))+button('close',L('Close'))+'</div></div>'+
@@ -155,12 +159,19 @@
     if(panel.open)position()
   }
   document.addEventListener('contextmenu',e=>{
-    if(!K || e.target.closest('select,option,svg,#timer,#dictionary,#agentDialog'))return
-    if(panel.open && !e.target.closest('#capResult,#capText'))return
+    if(!K || e.target.closest('select,option,svg,#timer,#dictionary header,#agentDialog'))return
+    const entry=e.target.closest('#dictionary')
+    if(panel.open && !entry && !e.target.closest('#capResult,#capText'))return
     const data=inspect(e)
     if(!data)return
     e.preventDefault()
     e.stopPropagation()
+    // This panel can be open underneath the dictionary with a question or an answer in it.
+    // Keep that work and open the word in the dictionary directly.
+    if(entry && panel.open && (job!==null || find('textarea').value.trim() || !find('#capResult').hidden)){
+      openDictionary(data.term)
+      return
+    }
     if(panel.open)close()
     show(data,e.clientX,e.clientY)
   },true)
@@ -190,15 +201,16 @@
     const message=note?L('Note saved'):result.already?L('Already saved'):
       (inChinese()?'已收藏到'+shelf:'Saved to '+shelf)
     close()
-    if(dlg.open){
-      if(note&&dlg.dataset.k===k){
+    const entry=document.querySelector('#dictionary[open]')
+    if(dlg.open||entry){
+      if(dlg.open&&note&&dlg.dataset.k===k){
         const area=dlg.querySelector('textarea')
         if(!area.value.includes(note))area.value=[area.value,note].filter(Boolean).join('\n\n')
       }
       const tip=document.createElement('small')
       tip.className='captureTip'
       tip.textContent=message
-      dlg.append(tip)
+      ;(entry||dlg).append(tip)
       setTimeout(()=>tip.remove(),2200)
     } else toast(message)
   }
@@ -244,7 +256,11 @@
     finally{if(current===generation){job=null;busy(false);position()}}
   }
   async function handleAction(action){
-    if(action==='lookup')return openDictionary(active.text)
+    if(action==='lookup'){
+      const text=active.text
+      if(active.inside)close()
+      return openDictionary(text)
+    }
     if(action==='close')return close()
     if(action==='term'||action==='line')return select(action)
     if(action==='listen')return speak(active.text)

@@ -188,6 +188,7 @@ const zhLabels = {
   "Ratings save and advance automatically.": "评价后自动保存并进入下一题。",
   "New round": "新一轮",
   "Look up": "查找",
+  "Earlier lookups": "之前查过的词",
   "Search words, phrases and notes": "搜索单词、短语和笔记",
   "Saved words": "收藏的单词",
   "Right-click any word or select a phrase to save it.": "右键点击单词或选中短语即可收藏。",

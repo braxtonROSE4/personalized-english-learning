@@ -52,3 +52,18 @@
   #dictBody{padding:16px 20px 24px}
 }
 #dictBody .dictNote{font-size:13px;color:var(--deep);margin-top:6px}#dictBody .dictNote small{font-size:12px}
+/* Lookups inside an entry: a hovered word, the trail of earlier words and the selection chip. */
+#dictBody.dictPoint{cursor:pointer}
+::highlight(dict-word){background-color:var(--pool);color:var(--deep)}
+#dictionary .dictTrail{display:flex;align-items:center;gap:1px;margin:10px -6px -6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:13px;color:var(--muted)}
+#dictionary .dictTrail[hidden]{display:none}
+#dictionary .dictTrail::-webkit-scrollbar{display:none}
+#dictionary .dictTrail button{display:block;flex:none;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;padding:3px 6px}
+#dictionary .dictTrail b{flex:none;max-width:190px;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--ink);padding:3px 6px}
+#dictionary .dictPick{position:absolute;z-index:2;background:var(--ink);color:#fff;border-radius:9px;padding:6px 12px;font-size:13px;font-weight:600;box-shadow:0 6px 20px #2a303438}
+#dictionary .dictPick[hidden]{display:none}
+#dictionary .dictPick svg{width:15px;height:15px}
+#dictBody .dictQuote .dictSentence{font-size:23px;line-height:1.36;margin:0 0 4px}
+#dictBody #dictParts{margin-top:14px}
+#dictionary>.captureTip{flex:none;margin:0 14px 12px}
+#dictBody .dictGloss{display:inline-block;margin-right:14px}
