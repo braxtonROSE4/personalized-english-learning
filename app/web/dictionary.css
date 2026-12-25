@@ -64,6 +64,9 @@
 #dictionary .dictPick[hidden]{display:none}
 #dictionary .dictPick svg{width:15px;height:15px}
 #dictBody .dictQuote .dictSentence{font-size:23px;line-height:1.36;margin:0 0 4px}
+#dictBody .dictQuote .dictCN{font-size:16px;line-height:1.7;margin-top:8px;white-space:pre-line}
+#dictBody .dictPair+.dictPair{margin-top:20px}
+#dictBody .dictLong .dictSentence{font-size:18px;line-height:1.5;white-space:pre-line}
 #dictBody #dictParts{margin-top:14px}
 #dictionary>.captureTip{flex:none;margin:0 14px 12px}
 #dictBody .dictGloss{display:inline-block;margin-right:14px}

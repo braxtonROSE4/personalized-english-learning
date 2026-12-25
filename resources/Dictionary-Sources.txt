@@ -4,6 +4,11 @@ ECDICT 提供英文词条、中文释义、音标、词频、短语和词形。
 https://github.com/skywind3000/ECDICT
 MIT，原授权保存在 ECDICT-LICENSE.txt。
 
+CC-CEDICT 提供中文词条、拼音和英文释义，和 ECDICT 的中文释义合并成中文查英文的索引（chinese.sqlite）。
+https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+这份索引沿用 CC BY-SA 4.0。
+https://creativecommons.org/licenses/by-sa/4.0/
+
 Princeton WordNet 3.0 提供分义、词形关系、例句和动词句型。
 https://wordnet.princeton.edu/
 原授权保存在 WordNet-LICENSE.txt。
