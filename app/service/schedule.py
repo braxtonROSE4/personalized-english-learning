@@ -1,5 +1,5 @@
 """SQLite is authoritative. Existing users can keep their previous report as a mirror."""
-import fcntl,time
+import ctypes,fcntl,time
 from collections import defaultdict
 from datetime import date,datetime,timedelta,timezone
 import recall
@@ -9,9 +9,11 @@ MODES=('识义','提取','听辨','发音','换景')
 DAY_START_HOUR=4
 TODAY=None
 REPORT=None
+# The Intel runtime in the app is built without time.tzset, so call the system one directly.
+tzset=getattr(time,'tzset',None) or ctypes.CDLL(None).tzset
 
 def now():
-    time.tzset() # The service keeps running while the Mac moves to another time zone.
+    tzset() # The service keeps running while the Mac moves to another time zone.
     return datetime.now(timezone.utc)
 
 def study_date(moment,zone,recorded):
