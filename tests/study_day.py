@@ -21,19 +21,18 @@ import schedule
 # The iPhone unit tests hold the same table. The third column is the days that already have answers.
 CASES = [
     ("2026-12-24 23:59:59", "Asia/Shanghai", None, "2026-12-24"),
-    ("2026-12-25 00:14:00", "Asia/Shanghai", None, "2026-12-24"),
-    ("2026-12-25 03:59:59", "Asia/Shanghai", None, "2026-12-24"),
-    ("2026-12-25 04:00:00", "Asia/Shanghai", None, "2026-12-25"),
+    ("2026-12-25 00:00:00", "Asia/Shanghai", None, "2026-12-25"),
+    ("2026-12-25 03:59:59", "Asia/Shanghai", None, "2026-12-25"),
     ("2026-12-25 10:00:00", "America/Los_Angeles", "2026-12-26", "2026-12-26"),
     ("2026-12-25 10:00:00", "America/Los_Angeles", "2026-12-27", "2026-12-25"),
     ("2026-12-25 10:00:00", "America/Los_Angeles", "2026-12-20", "2026-12-25"),
-    ("2026-03-08 03:30:00", "America/Los_Angeles", None, "2026-03-07"),
-    ("2026-03-08 04:00:00", "America/Los_Angeles", None, "2026-03-08"),
-    ("2026-01-01 02:00:00", "Asia/Shanghai", None, "2025-12-31"),
+    ("2026-03-07 23:59:59", "America/Los_Angeles", None, "2026-03-07"),
+    ("2026-03-08 00:00:00", "America/Los_Angeles", None, "2026-03-08"),
+    ("2026-01-01 00:00:00", "Asia/Shanghai", None, "2026-01-01"),
     # A far-off date from a wrong clock does not hide the answer that is one day ahead.
     ("2026-12-25 10:00:00", "America/Los_Angeles", "2026-12-30 2026-12-26", "2026-12-26"),
-    # The first night after the update: the old version already recorded answers after midnight.
-    ("2026-12-25 01:00:00", "Asia/Shanghai", "2026-12-25", "2026-12-25"),
+    # The night of the update: answers after midnight are still recorded under the day before.
+    ("2026-12-25 01:00:00", "Asia/Shanghai", "2026-12-24", "2026-12-25"),
 ]
 # Start the real service with a clock this test controls.
 START = """import runpy, sys
@@ -120,32 +119,33 @@ class Service(unittest.TestCase):
         more.setdefault("uid", str(uuid.uuid4()))
         return self.send("study", k=key, mode=mode, source=source, date=page, mark=mark, **more)
 
-    def test_day_changes_at_four(self):
+    def test_day_changes_at_midnight(self):
         self.assertEqual(self.send("load")["stats"]["date"], "2026-12-24")
-        for wall, expected in (("2026-12-24T23:59:59", "2026-12-24"), ("2026-12-25T00:14:00", "2026-12-24"),
-                               ("2026-12-25T03:59:59", "2026-12-24"), ("2026-12-25T04:00:00", "2026-12-25")):
+        for wall, expected in (("2026-12-24T23:59:59", "2026-12-24"), ("2026-12-25T00:00:00", "2026-12-25"),
+                               ("2026-12-25T23:59:59", "2026-12-25"), ("2026-12-26T00:00:00", "2026-12-26")):
             self.at(wall)
             self.assertEqual(self.send("day"), expected)
             self.assertEqual(self.send("load")["stats"]["date"], expected)
 
-    def test_answers_after_midnight_use_the_evening_allowance(self):
+    def test_answers_after_midnight_count_for_the_new_day(self):
         words = self.words()
         self.at("2026-12-24T23:50:00")
         self.answer(words[0], "2026-12-24")
-        self.at("2026-12-25T00:14:00")
-        stats = self.answer(words[1], "2026-12-24")["stats"]
-        self.assertEqual((stats["date"], sorted(stats["newWordsToday"])), ("2026-12-24", sorted(words[:2])))
-        self.at("2026-12-25T21:00:00")
+        self.at("2026-12-25T00:00:00")
         stats = self.send("load")["stats"]
         self.assertEqual((stats["date"], stats["newWordsToday"], stats["events"]), ("2026-12-25", [], []))
+        self.at("2026-12-25T00:14:00")
+        stats = self.answer(words[1], "2026-12-25")["stats"]
+        self.assertEqual((stats["date"], stats["newWordsToday"]), ("2026-12-25", [words[1]]))
         self.assertEqual(stats["vocabulary_tested"], 2)
-        self.assertEqual(self.rows("select distinct day from attempts"), [("2026-12-24",)])
+        self.assertEqual(self.rows("select distinct day from attempts order by day"),
+                         [("2026-12-24",), ("2026-12-25",)])
 
     def test_page_one_day_behind(self):
         words = self.words()
         plan = dict(date="2026-12-25", tasks={}, mine="today")
         drill = dict(kind="Choose", pos=1)
-        self.at("2026-12-25T04:00:00")
+        self.at("2026-12-25T00:00:00")
         self.assertTrue(self.send("save", key="course", val=plan))
         self.assertTrue(self.send("save", key="drill", val=drill))
         old = dict(date="2026-12-24", tasks={}, mine="yesterday", extra=20)
@@ -170,13 +170,13 @@ class Service(unittest.TestCase):
         self.send("choosePack", id="original")
         state = self.send("load")
         spoken = state["stats"]["o"][-1]
-        self.at("2026-12-25T04:00:00")
+        self.at("2026-12-25T00:00:00")
         result = self.answer(spoken, "2026-12-24", source="o", mode="提取", mark="Unknown")
         self.assertNotIn("rescheduled", result)
         due = result["stats"]["skills"][spoken]["提取"][2]
         self.at(due + "T23:00:00")
         self.assertIn([spoken, "提取", due], self.send("load")["stats"]["due"])
-        self.at(str(date.fromordinal(date.fromisoformat(due).toordinal() + 1)) + "T04:00:00")
+        self.at(str(date.fromordinal(date.fromisoformat(due).toordinal() + 1)) + "T00:00:00")
         result = self.answer(spoken, due, source="due", mode="提取")
         self.assertNotIn("rescheduled", result)
         self.assertEqual(result["stats"]["last"][spoken][0], result["stats"]["date"])
@@ -194,7 +194,7 @@ class Service(unittest.TestCase):
     def test_new_words_from_a_page_one_day_behind_are_recorded(self):
         words, plan = self.planned_words("2026-12-24", 0)
         self.answer(words[0], "2026-12-24", source="q", course=plan)
-        self.at("2026-12-25T04:00:00")
+        self.at("2026-12-25T00:00:00")
         # The page asked for more words, the service refused the old plan, and the learner answers one anyway.
         extra = self.send("load")["quickWords"][10]
         more = dict(plan, tasks=dict(focus=[extra]))
@@ -209,7 +209,7 @@ class Service(unittest.TestCase):
 
     def test_a_plan_already_written_for_today_does_not_reject_the_old_page(self):
         words, plan = self.planned_words("2026-12-24", 0)
-        self.at("2026-12-25T04:00:00")
+        self.at("2026-12-25T00:00:00")
         # The sync job writes the new day's plan while the page still shows the day before.
         _, fresh = self.planned_words("2026-12-25", 20)
         result = self.answer(words[0], "2026-12-24", source="q", course=plan)
@@ -230,7 +230,7 @@ class Service(unittest.TestCase):
     def test_plan_from_the_day_before_is_refused(self):
         self.send("load")
         goal = dict(mode="fixed", total=500, daily=20, end="")
-        self.at("2026-12-25T04:00:00")
+        self.at("2026-12-25T00:00:00")
         request = dict(goal=goal, course=dict(date="2026-12-24", tasks={}))
         self.assertEqual(self.reply("saveWordGoal", date="2026-12-24", **request),
                          {"error": "It is a new day. Please reload."})
@@ -243,7 +243,7 @@ class Service(unittest.TestCase):
         key = "reading-" + self.send("load")["reading"]["articles"][0]["id"]
         first = dict(answers=[1], date="2026-12-24", answerDates=["2026-12-24"])
         self.assertEqual(self.send("save", key=key, val=first)["record"], first)
-        self.at("2026-12-25T04:00:00")
+        self.at("2026-12-25T00:00:00")
         second = dict(answers=[1, 2], date="2026-12-24", answerDates=["2026-12-24", "2026-12-24"])
         saved = self.send("save", key=key, val=second)
         expected = dict(answers=[1, 2], date="2026-12-25", answerDates=["2026-12-24", "2026-12-25"])

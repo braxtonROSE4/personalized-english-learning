@@ -7,7 +7,7 @@ let builtins={}
 const activePack=()=>builtins[P.builtin]
 const packNames={general:'General English',ielts:'IELTS',toefl:'TOEFL',ai:'AI and LLMs',original:'Original plan'}
 const todayArticle=()=>article(P.course?.article)
-// Between midnight and 4:00 the feed can already hold the next day's article.
+// The feed can already hold the next day's article.
 const newestArticle=(list=reading)=>list.find(a=>a.added<=S.date)
 function canGap(k){
  const c=C[k]
@@ -442,7 +442,7 @@ async function commitRating(k,index,origin){
  }
  x.course=plan
  const res=await send('study',x)
- // The answer was given after 4:00 and is saved under the new day. Load that day's plan.
+ // The answer was given after midnight and is saved under the new day. Load that day's plan.
  if(res.stats.date!==x.date){
    if(modal)dlg.close()
    await load()

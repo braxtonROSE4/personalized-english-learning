@@ -5,8 +5,6 @@ from datetime import date,datetime,timedelta,timezone
 import recall
 
 MODES=('识义','提取','听辨','发音','换景')
-# A study day starts at 4:00 on the Mac's own clock, so practice after midnight belongs to the evening before.
-DAY_START_HOUR=4
 TODAY=None
 REPORT=None
 # The Intel runtime in the app is built without time.tzset, so call the system one directly.
@@ -17,10 +15,9 @@ def now():
     return datetime.now(timezone.utc)
 
 def study_date(moment,zone,recorded):
-    """The day that answers, daily limits and the plan belong to. The iPhone app has the same rule."""
-    local=moment.astimezone(zone)
-    day=local.date()
-    if local.hour<DAY_START_HOUR:day-=timedelta(days=1)
+    """The day that answers, daily limits and the plan belong to. It starts at midnight on the
+    Mac's own clock. The iPhone app has the same rule."""
+    day=moment.astimezone(zone).date()
     # Never go back a day after flying west or correcting the clock.
     # Dates further ahead came from a wrong clock and are left out, whatever else was recorded.
     tomorrow=day+timedelta(days=1)
