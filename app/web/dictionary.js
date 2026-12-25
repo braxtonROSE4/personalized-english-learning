@@ -149,26 +149,9 @@ const openDictionary = (() => {
     finally{if(id===revision){job=null;button.disabled=false;button.textContent=label}}
   }
 
-  // Any English word in an entry can be opened. The text stays plain, so copying,
-  // selecting and the Study assistant work as they do in the rest of the app.
-  const paint=!!(window.Highlight&&window.CSS?.highlights&&CSS.supports('selector(::highlight(dict-word))'))
-  let hover=null, moved=null, timer=0, last=0, pressed=false, hadSelection=false
-  function wordAt(x,y){
-    const caret=document.caretRangeFromPoint?.(x,y)
-    const node=caret?.startContainer
-    if(node?.nodeType!==3||!body.contains(node))return null
-    if(node.parentElement.closest('button,summary,h2,mark,small,[data-plain],.dictCredit'))return null
-    for(const m of node.data.matchAll(wordRx)){
-      if(m.index>caret.startOffset)break
-      if(caret.startOffset>m.index+m[0].length||m[0].length<2)continue
-      const range=document.createRange()
-      range.setStart(node,m.index)
-      range.setEnd(node,m.index+m[0].length)
-      const inside=[...range.getClientRects()].some(b=>x>=b.left-1&&x<=b.right+1&&y>=b.top&&y<=b.bottom)
-      return inside?{text:m[0],range}:null
-    }
-    return null
-  }
+  // Text in an entry opens only through a selection and its Look up button. A plain click
+  // does nothing, so clicking near a word while selecting never leaves the page.
+  let pressed=false
   function chosen(){
     const s=getSelection()
     if(!s.rangeCount||s.isCollapsed)return null
@@ -177,30 +160,7 @@ const openDictionary = (() => {
     const text=tidy(s.toString()).slice(0,600)
     return /[A-Za-z]/.test(text)?{text,range}:null
   }
-  function point(word){
-    if(word?.text===hover?.text&&word?.range.startContainer===hover?.range.startContainer&&
-      word?.range.startOffset===hover?.range.startOffset)return
-    hover=word
-    body.classList.toggle('dictPoint',!!word)
-    if(!paint)return
-    if(word)CSS.highlights.set('dict-word',new Highlight(word.range))
-    else CSS.highlights.delete('dict-word')
-  }
-  // At most one hit test every 24 ms. The last position always gets its turn.
-  function track(){
-    timer=0
-    last=performance.now()
-    point(moved.buttons||chosen()?null:wordAt(moved.x,moved.y))
-  }
-  body.addEventListener('mousemove',e=>{
-    moved={x:e.clientX,y:e.clientY,buttons:e.buttons}
-    if(timer)return
-    const wait=24-(performance.now()-last)
-    if(wait<=0)track()
-    else timer=setTimeout(track,wait)
-  })
-  body.addEventListener('mouseleave',()=>point(null))
-  // Selecting more than one word offers a lookup for the phrase or the whole sentence.
+  // A selected word, phrase or whole sentence offers a lookup.
   function offer(){
     const picked=pressed?null:chosen()
     if(!picked){pick.hidden=true;return}
@@ -219,12 +179,11 @@ const openDictionary = (() => {
     pick.style.left=left-frameBox.left+'px'
     pick.style.top=top-frameBox.top+'px'
   }
-  body.addEventListener('scroll',()=>{point(null);offer()},{passive:true})
+  body.addEventListener('scroll',offer,{passive:true})
   document.addEventListener('selectionchange',()=>{if(panel.open)offer()})
   panel.addEventListener('mousedown',e=>{
     if(e.target.closest('.dictPick')){e.preventDefault();return}
     pressed=body.contains(e.target)
-    hadSelection=!!chosen()
     if(pressed)pick.hidden=true
   },true)
   document.addEventListener('mouseup',()=>{
@@ -248,7 +207,6 @@ const openDictionary = (() => {
       button.textContent=L('Ask Agent')
       if(out)out.textContent=''
     }
-    point(null)
     return {text:current,top:body.scrollTop,html:body.innerHTML,whole,loading}
   }
   function restore(index){
@@ -259,7 +217,6 @@ const openDictionary = (() => {
     if(step.loading)return lookup(step.text,false)
     stop()
     pick.hidden=true
-    point(null)
     current=step.text
     whole=step.whole
     input.value=current
@@ -282,7 +239,7 @@ const openDictionary = (() => {
   async function expression(text,id){
     whole=true
     body.innerHTML='<div class="dictQuote"><div class="dictSentence" lang="en">'+esc(text)+' '+play(text)+'</div></div>'+
-      '<div class="dictHint">词典里没有这一整条。上面的每个单词都可以点开单独查，下面列出句中的短语和单词。要整句的翻译和讲解，可以让 Agent 来做。</div>'+
+      '<div class="dictHint">词典里没有这一整条。选中上面的单词或短语可以单独查，下面列出句中的短语和单词。要整句的翻译和讲解，可以让 Agent 来做。</div>'+
       '<div id="dictParts"><small>正在逐词查…</small></div><div id="dict-tutor">'+askButton()+'</div>'
     const find=async value=>{
       try{const r=await send('dictionary',{text:value});return r.meanings.length||r.guide.length||r.senses.length?r:null}
@@ -317,7 +274,6 @@ const openDictionary = (() => {
     pick.hidden=true
     if(push&&current&&current!==text)history.push(snapshot())
     stop()
-    point(null)
     const id=revision
     current=text
     whole=false
@@ -326,7 +282,7 @@ const openDictionary = (() => {
     body.scrollTop=0
     loading=false
     if(!text){
-      body.innerHTML='<div class="dictEmpty"><h3>查一个单词或短语</h3><p data-plain>输入英文后按回车，或在学习时选中文字按 ⌘K。词条里的英文单词都可以直接点开；选中一个短语或一整句，可以查这段文字；右键可以收藏或问 Agent。← 回到上一个词，按 Esc 回到刚才的位置。</p>'+
+      body.innerHTML='<div class="dictEmpty"><h3>查一个单词或短语</h3><p data-plain>输入英文后按回车，或在学习时选中文字按 ⌘K。在词条里选中单词、短语或整句，点「'+L('Look up')+'」继续查；右键可以收藏或问 Agent。← 回到上一个词，按 Esc 回到刚才的位置。</p>'+
         links(['reproduce','screen','variance','sign in'])+'</div>'
       return
     }
@@ -365,7 +321,6 @@ const openDictionary = (() => {
   function shut(){
     stop()
     pick.hidden=true
-    point(null)
     panel.close()
   }
   document.addEventListener('keydown',e=>{
@@ -402,7 +357,7 @@ const openDictionary = (() => {
     }
   })
   panel.querySelector('form').addEventListener('submit',e=>{e.preventDefault();lookup(input.value)})
-  panel.addEventListener('cancel',()=>{stop();pick.hidden=true;point(null)})
+  panel.addEventListener('cancel',()=>{stop();pick.hidden=true})
   panel.addEventListener('click',e=>{
     if(e.target===panel){
       const r=panel.getBoundingClientRect()
@@ -410,13 +365,7 @@ const openDictionary = (() => {
       return
     }
     const b=e.target.closest('[data-dict]')
-    if(!b){
-      // A click that only clears a selection, or the second click of a double click, opens nothing.
-      if(!body.contains(e.target)||e.detail>1||hadSelection||chosen())return
-      const word=wordAt(e.clientX,e.clientY)
-      if(word)lookup(word.text)
-      return
-    }
+    if(!b)return
     const {dict,value}=b.dataset
     if(dict==='close')shut()
     if(dict==='word'||dict==='pick')lookup(value)

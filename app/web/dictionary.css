@@ -52,9 +52,7 @@
   #dictBody{padding:16px 20px 24px}
 }
 #dictBody .dictNote{font-size:13px;color:var(--deep);margin-top:6px}#dictBody .dictNote small{font-size:12px}
-/* Lookups inside an entry: a hovered word, the trail of earlier words and the selection chip. */
-#dictBody.dictPoint{cursor:pointer}
-::highlight(dict-word){background-color:var(--pool);color:var(--deep)}
+/* Lookups inside an entry: the trail of earlier words and the selection chip. */
 #dictionary .dictTrail{display:flex;align-items:center;gap:1px;margin:10px -6px -6px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;font-size:13px;color:var(--muted)}
 #dictionary .dictTrail[hidden]{display:none}
 #dictionary .dictTrail::-webkit-scrollbar{display:none}
