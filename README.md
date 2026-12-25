@@ -4,7 +4,7 @@
 
 > **仅限个人免费学习和自用。** 你可以修改源码供自己使用，也可以分享官方链接。未经事先书面授权，禁止以商业为目的下载或使用、提供付费下载、转售、二次分发和组织内部部署。[查看完整许可](LICENSE)
 
-[下载 Apple Silicon 版（arm64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.1/English-Practice-1.7.1-macos-arm64.zip)　[下载 Intel 版（x86_64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.1/English-Practice-1.7.1-macos-x86_64.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)　[从源码构建](#从源码构建)
+[下载 Apple Silicon 版（arm64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.8.0/English-Practice-1.8.0-macos-arm64.zip)　[下载 Intel 版（x86_64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.8.0/English-Practice-1.8.0-macos-x86_64.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)　[从源码构建](#从源码构建)
 
 假设你能用英语演示产品，却不知道怎么回答客户的一个问题。
 
@@ -20,8 +20,8 @@
 
 | Mac 机型 | 架构 | 安装包 |
 | --- | --- | --- |
-| Apple Silicon（M 系列） | `arm64` | [English-Practice-1.7.1-macos-arm64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.1/English-Practice-1.7.1-macos-arm64.zip) |
-| Intel | `x86_64` | [English-Practice-1.7.1-macos-x86_64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.7.1/English-Practice-1.7.1-macos-x86_64.zip) |
+| Apple Silicon（M 系列） | `arm64` | [English-Practice-1.8.0-macos-arm64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.8.0/English-Practice-1.8.0-macos-arm64.zip) |
+| Intel | `x86_64` | [English-Practice-1.8.0-macos-x86_64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.8.0/English-Practice-1.8.0-macos-x86_64.zip) |
 
 1. 下载并解压对应的安装包，阅读「个人使用许可.txt」，再把「英语练习」拖入「应用程序」。
 2. 在「应用程序」中双击「英语练习」。如果看到欢迎页，直接跳到[第一次使用](#第一次使用)。
@@ -76,13 +76,15 @@
 
 ## 用一篇文章练阅读和听力
 
-在「阅读」里点击「导入」，拖入 Markdown 文章。第一行写 `# 英文标题`，下面分段放入英文正文。导入后可以听全文，遇到生词时选中它，按 ⌘K 查词，或右键保存到笔记本。
+在「阅读」里点击「导入」，拖入 Markdown 文章。第一行写 `# 英文标题`，下面分段放入英文正文。导入后可以听全文，遇到生词时选中它，按 ⌘K 查词，或右键保存到笔记本。词条里的英文单词可以直接点开继续查，也可以选中短语或整句再按 ⌘K，按 ⌘[ 返回上一个词。
 
 想做阅读理解，可以把原文和「制作阅读课」里的指令交给 AI。拿到 JSON 文件后，点击「导入课程 (.json)」。每篇阅读课包含重点词和 3 道题。
 
 ## 每天怎么练
 
-- 「我的进度」显示今天要复习的内容，应用会根据你的回答安排下次复习。
+- 在「我的进度」里点击「调整计划」，设置每天学多少个词，也可以填写累计目标和结束日期，由应用算出每天的词数。
+- 应用会把新词和到期要再看的词混在一起，每个词一天只计一次，并根据你的回答安排下次复习。提前学完后还可以再学 20 个词，每日目标不变。
+- 新的一天从凌晨 4 点开始，零点后继续学的内容仍算在前一天。
 - 在「练习」里做选择、填空、听写或口语练习。口语练习时先自己回答，再对照示例自评，应用不会录音。
 - 点击右上角的时间，按整分钟设置专注时长。默认 30 分钟，到点停止。
 
