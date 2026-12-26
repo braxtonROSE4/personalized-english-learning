@@ -2,7 +2,7 @@ English Practice vocabulary data
 
 The general and exam collections combine the existing course and base vocabulary by normalized spelling. IELTS and TOEFL membership follows existing ECDICT tags. The collections are study selections, not official test lists. Definitions and examples include original material, WordNet and attributed Tatoeba sentences. See Dictionary-Sources.txt and the accompanying license files.
 
-study-sentences.jsonl holds other example sentences for words that are asked again. A language model wrote them, with a second pass to review them. They are matched to a card by its Chinese meaning.
+study-sentences.jsonl holds other example sentences for words that are asked again. A language model wrote them, with a second pass to review them. They are matched to a card by its Chinese meaning and its own sentence.
 
 GIST, Glossary of Multilingual AI Scientific Terminology.
 Jiarui Liu, Iman Ouzzani, Wenkai Li, Lechen Zhang, Tianyue Ou, Houda Bouamor, Zhijing Jin and Mona Diab. Towards Global AI Inclusivity: A Large-Scale Multilingual Terminology Dataset (GIST).

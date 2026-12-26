@@ -16,9 +16,10 @@ def setup(db):
 def checked():
     found={}
     if FILE.is_file():
-        for line in FILE.read_text().splitlines():
-            row=json.loads(line)
-            for meaning in row['meanings']:found[row['word'],meaning]=[en for en,_ in row['sentences']]
+        with FILE.open(encoding='utf-8') as rows:
+            for row in map(json.loads,rows):
+                lines=[en for en,_ in row['sentences']]
+                for meaning in row['meanings']:found[row['word'],meaning]=lines
     return found
 
 def fits(word,line):
