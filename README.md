@@ -76,7 +76,7 @@
 
 ## 用一篇文章练阅读和听力
 
-在「阅读」里点击「导入」，拖入 Markdown 文章。第一行写 `# 英文标题`，下面分段放入英文正文。导入后可以听全文，遇到生词时选中它，按 ⌘K 查词，或右键保存到笔记本。词条里的英文单词可以直接点开继续查，也可以选中短语或整句再按 ⌘K，按 ⌘[ 返回上一个词。
+在「阅读」里点击「导入」，拖入 Markdown 文章。第一行写 `# 英文标题`，下面分段放入英文正文。导入后可以听全文，遇到生词时选中它，按 ⌘K 查词，或右键保存到笔记本。在词条里选中单词、短语或整句，点「查找」或按 ⌘K 可以继续查，按 ⌘[ 返回上一个词。
 
 想做阅读理解，可以把原文和「制作阅读课」里的指令交给 AI。拿到 JSON 文件后，点击「导入课程 (.json)」。每篇阅读课包含重点词和 3 道题。
 
@@ -105,7 +105,8 @@
 ## 语音、AI 和学习数据
 
 - 两个版本都默认使用 macOS 系统语音。使用 Apple Silicon 且运行 macOS 14 或更高版本的 Mac，还可以在「设置」里选择「自然语音」。如果本机没有可用模型，确认后才会下载约 4.03 GB 的文件。
-- 日常学习、查词和复习可以离线使用。通过「设置」里的「AI 助手」可连接已安装并登录的 Codex、Claude Code 或 DeepSeek Harness。使用「询问 Agent」时，所选文字和问题会交给你选择的工具，可能消耗账号额度。
+- 日常学习、查词和复习可以离线使用。词典也能用中文查英文单词。整句、长段落和词典没有收录的新词由在线翻译服务翻译，需要联网和服务凭证。没有凭证时，应用不会发送任何文字，页面上仍会逐词列出释义。
+- 通过「设置」里的「AI 助手」可连接已安装并登录的 Codex、Claude Code 或 DeepSeek Harness。使用「询问 Agent」时，所选文字和问题会交给你选择的工具，可能消耗账号额度。
 - 词库、笔记和学习记录保存在当前 Mac 用户的本地目录，不会自动同步到其他设备。更新时只需替换应用。需要备份时，请先退出应用，再复制 `~/Library/Application Support/SikaiEnglish/` 目录。
 
 ## 从源码构建
@@ -140,6 +141,7 @@ python3 -B tests/smoke.py dist/*.zip
 | `app/service/` | Python 学习服务、复习调度、导入、查词、AI 助手和语音管理 |
 | `resources/` | 内置词库、示例文章、字体、图片、语音下载清单和数据来源 |
 | `data/dictionary/` | 离线词典的七张表，每张表保存为一个 gzip 压缩的 JSON Lines 文件 |
+| `data/chinese-index.jsonl.gz` | 中文查英文的索引，由 `scripts/chinese_data.py` 用 CC-CEDICT 和 ECDICT 生成 |
 | `scripts/` 和 `tests/` | 双架构构建、词典转换和安装包测试 |
 
 构建时会自动还原词典。单独查看词典可运行 `python3 -B scripts/dictionary_data.py restore dictionary.sqlite`。修改词典后，用 `python3 -B scripts/dictionary_data.py export dictionary.sqlite` 重新生成七个压缩文件。导出会覆盖仓库里的词典数据。

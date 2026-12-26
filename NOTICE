@@ -15,6 +15,8 @@ Offline dictionary and course data: Dictionary-Sources.txt,
 Vocabulary-Sources.txt, Chinese-Wordnet-LICENSE.txt, ECDICT-LICENSE.txt,
 WordNet-LICENSE.txt and GIST-Apache-2.0.txt. The compressed dictionary
 tables in data/dictionary/ contain the same data as the packaged database.
+The Chinese lookup index (data/chinese-index.jsonl.gz, chinese.sqlite) is
+derived from CC-CEDICT and is available under CC BY-SA 4.0.
 
 Spaced repetition scheduler: fsrs/LICENSE and fsrs/NOTICE.
 Newsreader and Young Serif fonts: newsreader-OFL.txt and youngserif-OFL.txt.

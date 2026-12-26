@@ -35,6 +35,9 @@ def test_study(ui, env):
         state = send("load")
         assert state["fresh"] and not state["stats"]["skills"]
         assert send("dictionary", text="variance")
+        assert "postpone" in [row[0] for row in send("chinese", text="推迟")["words"]]
+        # A new installation has no translation credential and must send nothing.
+        assert send("translate", **{"text": "Hello there.", "as": "passage"}) == {"failed": "off"}
         assert (ui / "example-pool.sqlite").is_file()
         assert (ui / "study-sentences.jsonl").is_file()
         for word in ("config", "overcut", "session", "variance"):

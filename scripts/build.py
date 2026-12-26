@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from chinese_data import restore as restore_chinese
 from dictionary_data import index_examples, restore
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -91,6 +92,7 @@ def package(arch, work, dictionary):
     shutil.copyfile(native / "main.swift", ui / "main.swift")
     shutil.copyfile(dictionary, ui / "dictionary.sqlite")
     index_examples(dictionary, ui / "example-pool.sqlite")
+    restore_chinese(ROOT / "data/chinese-index.jsonl.gz", ui / "chinese.sqlite")
     for name in ("LICENSE", "NOTICE"):
         shutil.copyfile(ROOT / name, ui / name)
     runtime(arch, work, ui / "runtime")

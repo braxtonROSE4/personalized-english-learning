@@ -6,7 +6,7 @@ const openDictionary = (() => {
   panel.dataset.label='Dictionary'
   panel.innerHTML='<header><div class="row"><button data-dict="back" data-label="Back" aria-label="Back" data-title="Back" title="Back">←</button>'+
     '<strong data-caption="Dictionary">Dictionary</strong><small>⌘K</small><button data-dict="close" data-label="Close" aria-label="Close" data-title="Close (Esc)" title="Close (Esc)">✕</button></div>'+
-    '<form><input type="search" data-label="Search dictionary" aria-label="Search dictionary" maxlength="600" data-placeholder="Search a word or phrase" placeholder="Search a word or phrase" spellcheck="false" autocomplete="off" autofocus>'+
+    '<form><input type="search" data-label="Search dictionary" aria-label="Search dictionary" maxlength="5000" data-placeholder="Search a word or phrase" placeholder="Search a word or phrase" spellcheck="false" autocomplete="off" autofocus>'+
     '<button type="submit" data-caption="Search">Search</button></form>'+
     '<div class="dictTrail" role="navigation" data-label="Earlier lookups" aria-label="Earlier lookups" hidden></div></header>'+
     '<div id="dictBody" tabindex="0" lang="zh-CN"></div><button type="button" class="dictPick" data-dict="pick" hidden></button>'
@@ -18,6 +18,16 @@ const openDictionary = (() => {
   let history=[], current='', revision=0, job=null, whole=false, loading=false
   const tidy=s=>String(s||'').replace(/\s+/gu,' ').trim()
   const wordRx=/[A-Za-z]+(?:['’-][A-Za-z]+)*/g
+  const hanRx=/[\u3400-\u9fff]/g
+  const longest=5000
+  const count=(text,rx)=>(text.match(rx)||[]).length
+  const chinese=text=>count(text,hanRx)>count(text,wordRx)
+  // A long passage keeps its paragraphs. A line wrapped in the middle of a sentence is joined.
+  const passage=s=>{
+    const text=String(s||'').replace(/\r\n?/g,'\n').trim()
+    if(text.length<200||!text.includes('\n'))return tidy(text)
+    return text.split(/\n\s*\n|(?<=[.!?:。！？：]["'”’)]*)[^\S\n]*\n/u).map(tidy).filter(Boolean).join('\n\n')
+  }
   const pos={n:'名词',v:'动词',a:'形容词',r:'副词'}
   const frames={1:'事物作主语，不接宾语',2:'人作主语，不接宾语',8:'+ 事物',9:'+ 人',10:'+ 人',11:'+ 事物',
     12:'to + 人',13:'on + 事物',14:'+ 人 + 事物',15:'+ 事物 + to + 人',16:'+ 事物 + from + 人',
@@ -122,7 +132,8 @@ const openDictionary = (() => {
     const out=body.querySelector('.dictAnswer')
     const label=L('Ask Agent')
     if(job!==null){stop();button.textContent=label;out.textContent=L('Stopped');return}
-    const request=whole?
+    const request=chinese(current)?
+      (inChinese()?'请把这段中文翻译成自然的英语，给出两三种不同语气的说法，说明各自适合的场合，再讲解其中的关键搭配。不确定的内容不编造。':'Translate this Chinese text into natural English. Give two or three versions with different tones, say when to use each, and explain the key collocations in simple English.'):whole?
       (inChinese()?'请把这段英语翻译成自然的中文，再讲解句子结构、关键搭配和容易误解的地方。如果它只是一个短语，按常用程度列出义项，每义配一句英语例句和中文翻译。不确定的内容不编造。':'Translate this English text into natural Chinese, then explain its structure, key collocations and anything easy to misread, in simple English. If it is only a phrase, list its common meanings with a short example for each.'):
       inChinese()?'请用中文讲解这个英语单词或短语。按常用程度逐条列出词性和中文义项，每义配一个自然搭配、一句英语例句和中文翻译。区分派生词和词形变化，派生词注明词性和中文义。优先软件、工作和日常语境。不确定的内容不编造。若拼写有误先指出。':'Explain this English word or phrase in simple English. Include the most common meanings, parts of speech, a natural collocation and a short example for each. Point out any likely spelling issue.'
     let query
@@ -149,58 +160,18 @@ const openDictionary = (() => {
     finally{if(id===revision){job=null;button.disabled=false;button.textContent=label}}
   }
 
-  // Any English word in an entry can be opened. The text stays plain, so copying,
-  // selecting and the Study assistant work as they do in the rest of the app.
-  const paint=!!(window.Highlight&&window.CSS?.highlights&&CSS.supports('selector(::highlight(dict-word))'))
-  let hover=null, moved=null, timer=0, last=0, pressed=false, hadSelection=false
-  function wordAt(x,y){
-    const caret=document.caretRangeFromPoint?.(x,y)
-    const node=caret?.startContainer
-    if(node?.nodeType!==3||!body.contains(node))return null
-    if(node.parentElement.closest('button,summary,h2,mark,small,[data-plain],.dictCredit'))return null
-    for(const m of node.data.matchAll(wordRx)){
-      if(m.index>caret.startOffset)break
-      if(caret.startOffset>m.index+m[0].length||m[0].length<2)continue
-      const range=document.createRange()
-      range.setStart(node,m.index)
-      range.setEnd(node,m.index+m[0].length)
-      const inside=[...range.getClientRects()].some(b=>x>=b.left-1&&x<=b.right+1&&y>=b.top&&y<=b.bottom)
-      return inside?{text:m[0],range}:null
-    }
-    return null
-  }
+  // Text in an entry opens only through a selection and its Look up button. A plain click
+  // does nothing, so clicking near a word while selecting never leaves the page.
+  let pressed=false
   function chosen(){
     const s=getSelection()
     if(!s.rangeCount||s.isCollapsed)return null
     const range=s.getRangeAt(0)
     if(!body.contains(range.commonAncestorContainer))return null
-    const text=tidy(s.toString()).slice(0,600)
+    const text=passage(s.toString()).slice(0,longest)
     return /[A-Za-z]/.test(text)?{text,range}:null
   }
-  function point(word){
-    if(word?.text===hover?.text&&word?.range.startContainer===hover?.range.startContainer&&
-      word?.range.startOffset===hover?.range.startOffset)return
-    hover=word
-    body.classList.toggle('dictPoint',!!word)
-    if(!paint)return
-    if(word)CSS.highlights.set('dict-word',new Highlight(word.range))
-    else CSS.highlights.delete('dict-word')
-  }
-  // At most one hit test every 24 ms. The last position always gets its turn.
-  function track(){
-    timer=0
-    last=performance.now()
-    point(moved.buttons||chosen()?null:wordAt(moved.x,moved.y))
-  }
-  body.addEventListener('mousemove',e=>{
-    moved={x:e.clientX,y:e.clientY,buttons:e.buttons}
-    if(timer)return
-    const wait=24-(performance.now()-last)
-    if(wait<=0)track()
-    else timer=setTimeout(track,wait)
-  })
-  body.addEventListener('mouseleave',()=>point(null))
-  // Selecting more than one word offers a lookup for the phrase or the whole sentence.
+  // A selected word, phrase or whole sentence offers a lookup.
   function offer(){
     const picked=pressed?null:chosen()
     if(!picked){pick.hidden=true;return}
@@ -219,12 +190,11 @@ const openDictionary = (() => {
     pick.style.left=left-frameBox.left+'px'
     pick.style.top=top-frameBox.top+'px'
   }
-  body.addEventListener('scroll',()=>{point(null);offer()},{passive:true})
+  body.addEventListener('scroll',offer,{passive:true})
   document.addEventListener('selectionchange',()=>{if(panel.open)offer()})
   panel.addEventListener('mousedown',e=>{
     if(e.target.closest('.dictPick')){e.preventDefault();return}
     pressed=body.contains(e.target)
-    hadSelection=!!chosen()
     if(pressed)pick.hidden=true
   },true)
   document.addEventListener('mouseup',()=>{
@@ -248,7 +218,6 @@ const openDictionary = (() => {
       button.textContent=L('Ask Agent')
       if(out)out.textContent=''
     }
-    point(null)
     return {text:current,top:body.scrollTop,html:body.innerHTML,whole,loading}
   }
   function restore(index){
@@ -259,10 +228,9 @@ const openDictionary = (() => {
     if(step.loading)return lookup(step.text,false)
     stop()
     pick.hidden=true
-    point(null)
     current=step.text
     whole=step.whole
-    input.value=current
+    input.value=tidy(current)
     body.innerHTML=step.html
     body.scrollTop=step.top
     showTrail()
@@ -279,11 +247,87 @@ const openDictionary = (() => {
       '<span class="dictGloss"><span class="dictPos">'+esc(label)+'</span>'+esc(text.split('、').slice(0,3).join('、'))+'</span>').join(''):
     gloss(r.guide[0]?.[0]||r.senses[0]?.[1]?.join('、')||r.senses[0]?.[2]||'')
   const parts=items=>'<div class="dictFamily">'+items.map(([w,html])=>link(w)+'<span>'+html+'</span>').join('')+'</div>'
+  // Null when the learner has moved on to another lookup.
+  async function translation(text,kind,id){
+    try{
+      let reply=await send('translate',{text,as:kind})
+      while(reply.token&&id===revision){
+        await new Promise(resolve=>setTimeout(resolve,120))
+        if(id===revision)reply=await send('translated',{token:reply.token})
+      }
+      return id===revision?reply:null
+    }catch{return id===revision?{failed:'error'}:null}
+  }
+  // A few words without a full stop can be an idiom or a new term. Anything longer is a passage.
+  const short=text=>text.length<=60&&!/[.!?。！？\n]/.test(text)&&(chinese(text)?text.length<=12:count(text,wordRx)<=6)
+  const partOfSpeech={n:'名词',v:'动词',adj:'形容词',adv:'副词',prep:'介词',conj:'连词',interj:'感叹词',phrase:'短语',name:'专名',abbr:'缩写'}
+  const onlineCredit='在线词典（模型编写）'
+  const onlineMeanings=reply=>reply.meanings.map(m=>[partOfSpeech[m.pos]||m.pos,m.zh])
+  const quote=(text,lang)=>'<div class="dictQuote'+(text.length>600?' dictLong':'')+'"><div class="dictSentence" lang="'+lang+'">'+
+    esc(text)+(lang==='en'?' '+play(text):'')+'</div>'
+  const offline='现在连不上翻译服务。联网后再查一次，就能看到译文。'
   async function expression(text,id){
     whole=true
-    body.innerHTML='<div class="dictQuote"><div class="dictSentence" lang="en">'+esc(text)+' '+play(text)+'</div></div>'+
-      '<div class="dictHint">词典里没有这一整条。上面的每个单词都可以点开单独查，下面列出句中的短语和单词。要整句的翻译和讲解，可以让 Agent 来做。</div>'+
+    body.innerHTML=quote(text,'en')+'<div class="dictCN" data-plain><small>正在翻译…</small></div></div><div id="dictOnline"></div>'+
+      '<div class="dictHint">选中上面的单词或短语可以单独查，下面列出句中的短语和单词。要讲解句子结构，可以让 Agent 来做。</div>'+
       '<div id="dictParts"><small>正在逐词查…</small></div><div id="dict-tutor">'+askButton()+'</div>'
+    await Promise.all([translateInto(text,id),breakdown(text,id)])
+  }
+  async function translateInto(text,id){
+    const reply=await translation(text,short(text)?'entry':'passage',id)
+    const line=body.querySelector('.dictQuote .dictCN')
+    if(!reply||!line)return
+    if(reply.failed||!reply.translation){
+      line.remove()
+      body.querySelector('.dictHint').textContent=reply.failed==='error'?offline+'选中上面的单词或短语可以单独查。':
+        '词典里没有这一整条。选中上面的单词或短语可以单独查，下面列出句中的短语和单词。要整句的翻译和讲解，可以让 Agent 来做。'
+      return
+    }
+    const from=text.split('\n\n'), to=reply.translation.split(/\n\s*\n/)
+    // Each paragraph sits above its own translation, so a long passage reads without scrolling back.
+    if(from.length>1&&from.length===to.length)body.querySelector('.dictQuote').innerHTML=from.map((part,i)=>
+      '<div class="dictPair"><div class="dictSentence" lang="en">'+esc(part)+' '+play(part)+'</div><div class="dictCN" data-plain>'+esc(to[i])+'</div></div>').join('')
+    else line.textContent=reply.translation
+    if(!reply.meanings?.length)return
+    body.querySelector('#dictOnline').innerHTML=list(onlineMeanings(reply))+
+      section('usage','例句',reply.examples.map(e=>'<div class="dictEntry"><div class="dictSentence" lang="en">'+esc(e.en)+' '+play(e.en)+
+        '</div><div class="dictCN">'+esc(e.zh)+'</div><span class="dictCredit">'+onlineCredit+'</span></div>').join(''))
+  }
+  // Chinese in, English out. The local index answers first and the online answer adds when to use which.
+  async function fromChinese(text,id){
+    whole=true
+    const local=await send('chinese',{text}).catch(()=>null)
+    if(id!==revision)return
+    const words=rows=>rows.length?section('words','对应的英语',rows.every(row=>row[1])?'<div class="dictFamily">'+
+      rows.map(([w,z])=>link(w)+'<span>'+gloss(z)+'</span>').join('')+'</div>':links(rows.map(row=>row[0]))):''
+    const more=local?.other.length?'<p data-plain lang="en">'+esc(local.other.join('; '))+'</p>':''
+    body.innerHTML=quote(text,'zh-CN')+(local?.pinyin?'<small>'+esc(local.pinyin)+'</small>':'')+
+      '<div data-online><small>正在翻译…</small></div></div><div id="dictParts">'+words(local?.words||[])+more+'</div>'+
+      '<div id="dict-tutor">'+askButton()+'</div>'
+    const reply=await translation(text,short(text)?'entry':'passage',id)
+    const line=body.querySelector('[data-online]')
+    if(!reply||!line)return
+    if(!reply.translation){
+      line.remove()
+      if(!local)body.querySelector('#dictParts').innerHTML='<div class="dictHint">'+
+        (reply.failed==='error'?offline:'本地词典没有查到这个词。可以让 Agent 来翻译。')+'</div>'
+      return
+    }
+    line.innerHTML='<div class="dictSentence" lang="en">'+esc(reply.translation)+' '+play(reply.translation)+'</div>'
+    if(!reply.choices?.length)return
+    const listed=new Set(reply.choices.map(c=>c.en.toLowerCase()))
+    const rest=(local?.words||[]).filter(row=>!listed.has(row[0]))
+    body.querySelector('#dictParts').innerHTML=words(reply.choices.map(c=>[c.en,c.zh]))+
+      (rest.length||more?details('离线词典里的其他对应词',(rest.length?rows(rest):'')+more):'')
+  }
+  // A word the offline dictionary does not list, such as new slang, in the usual entry layout.
+  async function newWord(r,id){
+    const reply=await translation(r.query,'entry',id)
+    if(!reply?.meanings?.length)return
+    body.innerHTML=render({...r,phonetic:reply.phonetic,meanings:onlineMeanings(reply),
+      examples:reply.examples.map(e=>[e.en,e.zh,onlineCredit])})
+  }
+  async function breakdown(text,id){
     const find=async value=>{
       try{const r=await send('dictionary',{text:value});return r.meanings.length||r.guide.length||r.senses.length?r:null}
       catch{return null}
@@ -313,31 +357,38 @@ const openDictionary = (() => {
       (words.length?section('words','逐词释义',parts(words)):'')||'<small>本地词典没有查到其中的单词。</small>'
   }
   async function lookup(text,push=true){
-    text=tidy(text).slice(0,600)
+    text=passage(text).slice(0,longest)
     pick.hidden=true
     if(push&&current&&current!==text)history.push(snapshot())
     stop()
-    point(null)
     const id=revision
     current=text
     whole=false
-    input.value=text
+    input.value=tidy(text)
     showTrail()
     body.scrollTop=0
     loading=false
     if(!text){
-      body.innerHTML='<div class="dictEmpty"><h3>查一个单词或短语</h3><p data-plain>输入英文后按回车，或在学习时选中文字按 ⌘K。词条里的英文单词都可以直接点开；选中一个短语或一整句，可以查这段文字；右键可以收藏或问 Agent。← 回到上一个词，按 Esc 回到刚才的位置。</p>'+
+      body.innerHTML='<div class="dictEmpty"><h3>查一个单词或短语</h3><p data-plain>输入英文或中文后按回车，或在学习时选中文字按 ⌘K。在词条里选中单词、短语或整句，点「'+L('Look up')+'」继续查；右键可以收藏或问 Agent。← 回到上一个词，按 Esc 回到刚才的位置。</p>'+
         links(['reproduce','screen','variance','sign in'])+'</div>'
       return
     }
     body.textContent='正在查词…'
     loading=true
-    const several=(text.match(wordRx)||[]).length>1
+    const several=count(text,wordRx)>1
     try{
+      if(chinese(text)){
+        await fromChinese(text,id)
+        if(id===revision)loading=false
+        return
+      }
       // The local dictionary takes at most 96 characters. Longer text is read word by word.
       const result=text.length<=96?await send('dictionary',{text}):null
       if(id!==revision)return
-      if(result&&(known(result)||!several))body.innerHTML=render(result)
+      if(result&&(known(result)||!several)){
+        body.innerHTML=render(result)
+        if(!known(result))await newWord(result,id)
+      }
       else if(several)await expression(text,id)
       else body.textContent='请输入一个单词、短语或句子。'
     }catch(e){
@@ -365,7 +416,6 @@ const openDictionary = (() => {
   function shut(){
     stop()
     pick.hidden=true
-    point(null)
     panel.close()
   }
   document.addEventListener('keydown',e=>{
@@ -401,8 +451,22 @@ const openDictionary = (() => {
       selection=''
     }
   })
-  panel.querySelector('form').addEventListener('submit',e=>{e.preventDefault();lookup(input.value)})
-  panel.addEventListener('cancel',()=>{stop();pick.hidden=true;point(null)})
+  // A one-line field drops line breaks and joins the words around them. Keep the pasted text for the lookup.
+  let pasted=''
+  input.addEventListener('paste',e=>{
+    const text=e.clipboardData?.getData('text/plain')||''
+    if(!text.includes('\n'))return
+    e.preventDefault()
+    const [from,to]=[input.selectionStart,input.selectionEnd]
+    const full=from===0&&to===input.value.length
+    input.setRangeText(tidy(text).slice(0,longest-input.value.length+to-from),from,to,'end')
+    pasted=full?passage(text).slice(0,longest):''
+  })
+  panel.querySelector('form').addEventListener('submit',e=>{
+    e.preventDefault()
+    lookup(pasted&&tidy(pasted)===tidy(input.value)?pasted:input.value)
+  })
+  panel.addEventListener('cancel',()=>{stop();pick.hidden=true})
   panel.addEventListener('click',e=>{
     if(e.target===panel){
       const r=panel.getBoundingClientRect()
@@ -410,13 +474,7 @@ const openDictionary = (() => {
       return
     }
     const b=e.target.closest('[data-dict]')
-    if(!b){
-      // A click that only clears a selection, or the second click of a double click, opens nothing.
-      if(!body.contains(e.target)||e.detail>1||hadSelection||chosen())return
-      const word=wordAt(e.clientX,e.clientY)
-      if(word)lookup(word.text)
-      return
-    }
+    if(!b)return
     const {dict,value}=b.dataset
     if(dict==='close')shut()
     if(dict==='word'||dict==='pick')lookup(value)

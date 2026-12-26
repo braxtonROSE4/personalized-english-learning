@@ -65,6 +65,22 @@ def suggest(w):
     prefix=db.execute('select word from terms where word>=? and word<? order by word limit 5',(w,w+'\uffff'))
     return list(dict.fromkeys(options+[r[0] for r in prefix]))[:7]
 
+def brief(word,translation):
+    text=GUIDE.get(word,{}).get('brief')
+    rows=meanings(translation)
+    if text and '. ' in text:
+        tag,gloss=text.split('. ',1)
+        text=POS.get(tag,tag)+' · '+gloss
+    if not text and rows:
+        label,line=next((row for row in rows if row[0] in POS.values()),rows[0])
+        text=(label+' · ' if label else '')+'、'.join(line.split('、')[:2])
+    if not text:
+        senses=records('senses',word)
+        if not senses:return ''
+        pos,cn,en,*_=senses[0]
+        text=POS[pos]+' · '+('、'.join(cn) or en)
+    return text
+
 def related(w,forms):
     group=GUIDE.get(w,{}).get('family',[])
     morph=records('morphology',w)
@@ -78,20 +94,9 @@ def related(w,forms):
         if other==w or other in forms or other in GUIDE.get(w,{}).get('exclude',[]):continue
         translation,_,exchange=term(other)
         if exchange.get('0') and exchange['0']!=other and other not in GUIDE:continue
-        rows=meanings(translation)
-        brief=GUIDE.get(other,{}).get('brief')
-        if brief and '. ' in brief:
-            tag,gloss=brief.split('. ',1)
-            brief=POS.get(tag,tag)+' · '+gloss
-        if not brief and rows:
-            label,text=next((row for row in rows if row[0] in POS.values()),rows[0])
-            brief=(label+' · ' if label else '')+'、'.join(text.split('、')[:2])
-        if not brief:
-            senses=records('senses',other)
-            if not senses:continue
-            pos,cn,en,*_=senses[0]
-            brief=POS[pos]+' · '+('、'.join(cn) or en)
-        result.append([other,brief])
+        text=brief(other,translation)
+        if not text:continue
+        result.append([other,text])
     return result
 
 @lru_cache(maxsize=1)
@@ -117,6 +122,22 @@ def example_pool(word):
     whole=re.compile(r'(?<![a-z0-9])'+re.escape(word)+r'(?![a-z0-9])',re.I)
     return [r for r in rows if len(r)>=3 and whole.search(r[0])]
 
+
+@lru_cache(maxsize=1)
+def chinese_index():
+    path=ROOT/'chinese.sqlite'
+    if path.is_file():
+        return sqlite3.connect(path.as_uri()+'?mode=ro&immutable=1',uri=True)
+
+def chinese(text):
+    """English words for a Chinese word, each with its own Chinese meaning."""
+    if not isinstance(text,str) or len(text)>40:return None
+    q=re.sub(r'\s','',unicodedata.normalize('NFKC',text)).strip('.,!?:;，。！？、‘’“”()（）《》…')
+    index=chinese_index()
+    row=index.execute('select data from chinese where word=?',(q,)).fetchone() if index and q else None
+    if not row:return None
+    pinyin,words,other=json.loads(row[0])
+    return dict(word=q,pinyin=pinyin,words=[[w,brief(w,term(w)[0])] for w in words],other=other)
 
 def lookup(text):
     if not isinstance(text,str) or len(text)>256:raise ValueError('请输入一个单词或短语。')

@@ -10,6 +10,7 @@ import recall, uuid, hashlib
 import vocabulary_lists as lists
 import materials, study_packs, study_sentences
 from learning import Library, Tutor
+from translator import Translator
 lex=json.loads((res/'lex.json').read_text())
 folder.mkdir(mode=0o700,parents=True,exist_ok=True)
 db=sqlite3.connect(folder/'study.sqlite')
@@ -41,6 +42,7 @@ quick={k for k in deck[:8064] if catalog[k]['quick']}
 oral=set(deck[:8064])-quick
 library=Library(db,deck,lex)
 tutor=Tutor()
+translator=Translator(folder)
 recall.setup(db)
 study_sentences.setup(db)
 m.initialize(db,folder,selected)
@@ -192,6 +194,11 @@ def call(x):
     if action=='dictionary':
         import dictionary
         return dictionary.lookup(x.get('text'))
+    if action=='chinese':
+        import dictionary
+        return dictionary.chinese(x.get('text'))
+    if action=='translate':return translator.ask(x.get('text'),x.get('as'))
+    if action=='translated':return translator.poll(x.get('token'))
     if action=='pairedStatus':
         status=folder.parent/'EnglishPractice'/'PairedSync'/'status.json'
         if not status.is_file():return None
