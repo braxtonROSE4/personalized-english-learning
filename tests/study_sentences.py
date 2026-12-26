@@ -67,6 +67,13 @@ class Rule(unittest.TestCase):
         found = self.upcoming([line("own"), line("A")], [line("A"), line("B")], keys=["单词/word", "usage/1"])
         self.assertEqual(found, {"单词/word": line("B")})
 
+    def test_a_repeat_keeps_its_place_in_the_order(self):
+        answers, listed = [line("own"), line("A")], [line("A"), line("B"), line("C")]
+        with mock.patch.dict(study_sentences.repeats, {"单词/word": [(2, line("B")), (2, line("C"))]}):
+            for expected in ("A", "B", "C", "A"):
+                self.assertEqual(self.upcoming(answers, listed), {"单词/word": line(expected)})
+                answers.append(line(expected))
+
     def test_the_card_must_have_the_checked_meaning(self):
         card = dict(w="word", z="另一个意思", ex=[line("own")])
         self.assertEqual(self.upcoming([None], [line("A")], card), {"单词/word": None})
@@ -169,6 +176,15 @@ class Service(unittest.TestCase):
                           uid=str(uuid.uuid4()), shown=line, sentence=more["sentence"])
             stats = answer(word, mode, source, shown=line, **more)
         self.assertNotIn(stats["sentences"][word], shown)
+        # Practising again saves no answer. Each time it shows a sentence that was not just asked.
+        for _ in range(2):
+            line = stats["sentences"][word]
+            found = self.send("repeat", k=word)
+            self.assertEqual(found["line"], line)
+            self.assertNotEqual(found["next"], line)
+            self.assertNotEqual(found["next"], own)
+            stats["sentences"][word] = found["next"]
+        self.assertEqual(self.send("load")["stats"]["sentences"][word], stats["sentences"][word])
         self.assertEqual(stats["skills"][word]["识义"][2], due)
         # Choose and Fill in belong to one sentence card, whichever sentences were shown.
         uses = [k for k in stats["skills"] if k.startswith("usage/")]

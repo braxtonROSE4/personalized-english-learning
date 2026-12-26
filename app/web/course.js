@@ -369,8 +369,15 @@ function usPage(){
 // undefined: not answered yet, use the word's own sentence. null: there is no other sentence.
 // The choice stays the same until the answer is saved, even after a wrong answer is recorded.
 function otherSentence(){
- if(!('other' in state))state.other=studyingList()?(listReview(listSession.items[listSession.pos])?null:undefined):S.sentences?.[C[key].parent||key]
+ if(!('other' in state))state.other=studyingList()?listSentence(listSession.items[listSession.pos]):S.sentences?.[C[key].parent||key]
  return state.other
+}
+// A study list has its own meaning for each word, and it can differ from the meaning on the word's card.
+// The sentences belong to the card's meaning, so they are used only when both definitions are the same.
+function listSentence(entry){
+ if(!listReview(entry))return undefined
+ const other=S.sentences?.[entry.key], same=x=>(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()
+ return other&&other!==entry.example&&same(entry.meaning)===same(C[entry.key].en?.[0])?other:null
 }
 // Hide the word in its own definition, including forms such as "translating" for "translate".
 function hideWord(word,text){

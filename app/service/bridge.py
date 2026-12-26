@@ -258,6 +258,7 @@ def call(x):
         return dict(cards=cards,quickWords=[k for k in deck if k in quick],prefs=p,stats=st,reading=reading,personalReading=personal,lists=vocabulary_lists,packs=packs,fresh=fresh)
     if action=='preview':return preview(x)
     if action=='study':return study(x)
+    if action=='repeat':return dict(line=study_sentences.repeat(db,cards,x['k']),next=study_sentences.upcoming(db,cards).get(x['k']))
     if action=='saveWordGoal':
         if x.get('date')!=str(today):raise ValueError("It is a new day. Please reload.")
         m.validate_goal(x['goal'],today)

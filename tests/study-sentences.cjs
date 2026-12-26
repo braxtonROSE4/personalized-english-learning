@@ -33,7 +33,7 @@ function page(sentences={}){
  const html=read('index.html'), review=read('review.js')
  const part=(text,start,end)=>text.slice(text.indexOf(start),text.indexOf(end))
  const code=[read('course.js'),part(html,'function task(){','function book(){'),
-   part(html,'async function handle(a,v){','// A new phone revision'),review.replace(/const repeatDialog=.*/,'const repeatDialog={}')]
+   part(html,'async function handle(a,v){','// A new phone revision'),review.replace(/const repeatDialog=.*/,'var repeatDialog={}')]
  for(const text of code)vm.runInContext(text,ctx)
  vm.runInContext("quickWords=new Set();builtins={}",ctx)
  ctx.K=Object.keys(ctx.C)
@@ -115,6 +115,37 @@ test('without another sentence, the word stands alone or the meaning asks for it
    assert.equal(p.sent.at(-1).sentence.line,own)
    p.S.sentences={[word]:null}
  }
+})
+
+test('practising a spoken word again shows another sentence and saves no answer',async()=>{
+ const p=page({[word]:other})
+ p.P.course.tasks.o=[word]
+ const calls=[]
+ p.send=async(action,x)=>{calls.push([action,x.k]);return {line:p.S.sentences[word],next:third}}
+ const dialog=p.repeatDialog=Object.assign(p.repeatDialog,{innerHTML:'',open:true,close(){},querySelector:()=>({focus(){}})})
+ await p.repeatSentence(0)
+ assert.ok(!/ensur/i.test(dialog.innerHTML))
+ await p.repeatSentence(0,true)
+ assert.ok(dialog.innerHTML.includes(other)&&!dialog.innerHTML.includes(own))
+ await p.repeatSentence(0,true)
+ assert.ok(dialog.innerHTML.includes(third)&&!dialog.innerHTML.includes(own))
+ assert.deepEqual(calls,[['repeat',word],['repeat',word]])
+ assert.equal(p.sent.length,0)
+})
+
+test('a study list uses a checked sentence only when its meaning is the one on the card',()=>{
+ const p=page({[word]:other})
+ const entry={key:word,word:'ensure',meaning:'Make certain that something happens, ensuring it.',example:own}
+ let answered=false
+ p.listReview=()=>answered
+ p.studyingList=()=>true
+ p.listSession={items:[entry],pos:0}
+ const cue=()=>{p.state={};return p.otherSentence()}
+ assert.equal(cue(),undefined)
+ answered=true
+ assert.equal(cue(),other)
+ assert.equal((entry.example=other,cue()),null)
+ assert.equal((entry.example=own,entry.meaning='to promise something',cue()),null)
 })
 
 test('a definition never contains the word it asks for',()=>{

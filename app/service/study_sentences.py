@@ -37,21 +37,30 @@ def record(db,uid,line):
     if isinstance(line,str) and 0<len(line)<=4000:
         db.execute('insert or replace into paired_details values(?,?)',(uid,json.dumps({'sentence':line},ensure_ascii=False)))
 
-def upcoming(db,cards):
-    """The sentence for the next question about each answered word, or None when there is no other one.
+# Practising a word again saves no answer. Its sentence still counts as shown until the app closes.
+repeats={}
 
-    An answer to a sentence card counts for its word. An answer without a recorded sentence
-    showed the word's own sentence.
-    """
+def repeat(db,cards,k):
+    line=upcoming(db,cards).get(k)
+    if line:repeats.setdefault(k,[]).append((len(answered(db,cards).get(k,[])),line))
+    return line
+
+def answered(db,cards):
+    """The sentence of each answer. An answer without one showed the word's own sentence."""
     shown={}
     for k,detail in db.execute('select a.k,d.value from attempts a left join paired_details d on d.id=a.id order by a.day,a.rowid'):
         k=cards.get(k,{}).get('parent') or k
-        if k not in cards or not is_word(k,cards[k]):continue
-        lines=shown.setdefault(k,[])
-        line=json.loads(detail).get('sentence') if detail else None
-        if line:lines.append(line)
+        if k in cards and is_word(k,cards[k]):shown.setdefault(k,[]).append(json.loads(detail).get('sentence') if detail else None)
+    return shown
+
+def upcoming(db,cards):
+    """The sentence for the next question about each answered word, or None when there is no other one.
+
+    An answer to a sentence card counts for its word.
+    """
     out={}
-    for k,lines in shown.items():
+    for k,lines in answered(db,cards).items():
+        for at,line in reversed(repeats.get(k,[])):lines.insert(at,line)
         card=cards[k]
         own={line.casefold() for line in card.get('ex',[])}
         others=[x for x in checked().get((card['w'].lower(),card.get('z') or ''),[]) if x.casefold() not in own and fits(card['w'],x)]

@@ -117,15 +117,25 @@ function sentencePractice(c,label){
  if(answer)previewDates($('#exercise'))
 }
 const repeatDialog=$('#repeatSpeak')
-function repeatSentence(index,answer=false){
+async function repeatSentence(index,answer=false){
  const words=P.course.tasks.o.filter(k=>C[k])
- const c=C[words[index]]
+ const k=words[index], c=C[k]
  if(!c)return repeatDialog.close()
+ // The answer shows a sentence the learner has not just seen. No rating is saved.
+ let line
+ if(answer){
+  locked=true
+  try{
+   const shown=await send('repeat',{k})
+   line=shown.line||undefined
+   S.sentences={...S.sentences,[k]:shown.next}
+  }finally{locked=false}
+ }
  const next=index+1<words.length?btn(L('Next word'),'repeatNext','solid',index+1):btn(L('Finish'),'repeatClose','solid')
  repeatDialog.innerHTML=`<div class="sentence-practice">
    <div class="split"><strong id="repeatTitle">${L('Speak')}　${index+1}/${words.length}</strong>${btn(L('Close'),'repeatClose','quiet')}</div>
    <small>${L('Practicing again won’t change your ratings or review dates.')}</small>
-   ${answer?sentenceAnswer(c)+next:sentencePrompt(c,'repeatAnswer',index)}
+   ${answer?sentenceAnswer(c,line)+next:sentencePrompt(c,'repeatAnswer',index)}
  </div>`
  if(!repeatDialog.open)repeatDialog.showModal()
  repeatDialog.scrollTop=0
