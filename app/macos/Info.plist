@@ -13,16 +13,16 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.8.0</string>
+	<string>1.9.0</string>
 	<key>CFBundleVersion</key>
-	<string>11</string>
-	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 braxtonROSE4. Personal non-commercial use only. 仅限个人非商业使用。</string>
+	<string>12</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSDesktopFolderUsageDescription</key>
 	<string>Read your study materials and save only the ratings you submit.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 braxtonROSE4. Personal non-commercial use only. 仅限个人非商业使用。</string>
 </dict>
 </plist>

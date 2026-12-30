@@ -4,7 +4,7 @@
 
 > **仅限个人免费学习和自用。** 你可以修改源码供自己使用，也可以分享官方链接。未经事先书面授权，禁止以商业为目的下载或使用、提供付费下载、转售、二次分发和组织内部部署。[查看完整许可](LICENSE)
 
-[下载 Apple Silicon 版（arm64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.8.0/English-Practice-1.8.0-macos-arm64.zip)　[下载 Intel 版（x86_64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.8.0/English-Practice-1.8.0-macos-x86_64.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)　[从源码构建](#从源码构建)
+[下载 Apple Silicon 版（arm64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.9.0/English-Practice-1.9.0-macos-arm64.zip)　[下载 Intel 版（x86_64）](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.9.0/English-Practice-1.9.0-macos-x86_64.zip)　[查看发布说明](https://github.com/braxtonROSE4/personalized-english-learning/releases/latest)　[从源码构建](#从源码构建)
 
 假设你能用英语演示产品，却不知道怎么回答客户的一个问题。
 
@@ -20,8 +20,8 @@
 
 | Mac 机型 | 架构 | 安装包 |
 | --- | --- | --- |
-| Apple Silicon（M 系列） | `arm64` | [English-Practice-1.8.0-macos-arm64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.8.0/English-Practice-1.8.0-macos-arm64.zip) |
-| Intel | `x86_64` | [English-Practice-1.8.0-macos-x86_64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.8.0/English-Practice-1.8.0-macos-x86_64.zip) |
+| Apple Silicon（M 系列） | `arm64` | [English-Practice-1.9.0-macos-arm64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.9.0/English-Practice-1.9.0-macos-arm64.zip) |
+| Intel | `x86_64` | [English-Practice-1.9.0-macos-x86_64.zip](https://github.com/braxtonROSE4/personalized-english-learning/releases/download/v1.9.0/English-Practice-1.9.0-macos-x86_64.zip) |
 
 1. 下载并解压对应的安装包，阅读「个人使用许可.txt」，再把「英语练习」拖入「应用程序」。
 2. 在「应用程序」中双击「英语练习」。如果看到欢迎页，直接跳到[第一次使用](#第一次使用)。
